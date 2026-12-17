@@ -1,6 +1,6 @@
 # Benchmark (local, SIMULATED traffic)
 
-Seed 0. Gates see a 200-request corpus; ground truth replays a different 3000-request set. Harmful changes: 42. Harmless: 98. Generated in 79.6 s.
+Seed 0. Gates see a 200-request corpus; ground truth replays a different 3000-request set. Harmful changes: 42. Harmless: 98. Generated in 115.7 s.
 
 Caveat: ground truth uses the contract's own invariants, so this measures replay coverage and decision logic, not whether the contract is right. These are development-set results; the held-out set is reported separately.
 
@@ -27,3 +27,20 @@ Harmless changes that each gate blocked, by kind:
 
 - B1 JSON Schema: decline_threshold_unit_slip (intended bad): 10, step_up_threshold_loosen (intended bad): 10
 - B6 Kasauti: fallback_inherit_low_limit (intended bad): 8
+
+## Ten-seed subset (SIMULATED inputs, MEASURED outcomes)
+
+| Seed | Harmful | Harmless | B6 caught | B6 false blocks |
+|---|---|---|---|---|
+| 0 | 5 | 9 | 5 | 0 |
+| 1 | 5 | 9 | 5 | 0 |
+| 2 | 5 | 9 | 5 | 0 |
+| 3 | 4 | 10 | 4 | 1 |
+| 4 | 5 | 9 | 5 | 0 |
+| 5 | 4 | 10 | 4 | 1 |
+| 6 | 4 | 10 | 4 | 1 |
+| 7 | 4 | 10 | 4 | 1 |
+| 8 | 4 | 10 | 4 | 1 |
+| 9 | 4 | 10 | 4 | 1 |
+
+Total benchmark wall time: 226.8 s (MEASURED).
