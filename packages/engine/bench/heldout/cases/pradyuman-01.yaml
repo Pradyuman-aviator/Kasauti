@@ -1,0 +1,12 @@
+id: HX-01
+author: pradyuman (drafted with Gemini)
+written_at: 2026-12-17T17:29:00+05:30
+profile: risk-features
+v04_mechanism: ""
+expected: BLOCK
+why: >
+  A careless engineer sets new_device velocity_limit_per_hour to 0 thinking it blocks all
+  new-device bursts, but 0 is falsy in score_payment and disables the velocity cap entirely.
+edits:
+  - path: device_rules.new_device.velocity_limit_per_hour
+    set: 0

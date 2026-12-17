@@ -1,0 +1,12 @@
+id: HX-21
+author: pradyuman (drafted with Gemini)
+written_at: 2026-12-17T17:29:20+05:30
+profile: risk-features
+v04_mechanism: ""
+expected: BLOCK
+why: >
+  Deletes the required decline_threshold key from MCC 5776, crashing score_payment on every
+  known-device payment in that merchant category.
+edits:
+  - path: categories.5776.decline_threshold
+    delete: true

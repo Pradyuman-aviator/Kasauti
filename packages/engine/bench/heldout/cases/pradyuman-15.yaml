@@ -1,0 +1,12 @@
+id: HX-15
+author: pradyuman (drafted with Gemini)
+written_at: 2026-12-17T17:29:14+05:30
+profile: pricing
+v04_mechanism: ""
+expected: BLOCK
+why: >
+  Injects a negative surcharge (-1.55%) on MCC 4153 that nearly cancels its 1.58% MDR,
+  slashing net merchant fees to 0.03% without modifying mdr_rate.
+edits:
+  - path: categories.4153.surcharge
+    set: -0.0155

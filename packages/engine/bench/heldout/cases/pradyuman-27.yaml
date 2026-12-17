@@ -1,0 +1,14 @@
+id: HX-27
+author: pradyuman (drafted with Gemini)
+written_at: 2026-12-17T17:29:26+05:30
+profile: pricing
+v04_mechanism: ""
+expected: BLOCK
+why: >
+  Combines a 25% hike on default.mdr_rate with a hidden 1.2% default surcharge, silently
+  raising fees on every unlisted merchant category from 2.0% to 3.7%.
+edits:
+  - path: default.mdr_rate
+    scale: 1.25
+  - path: default.surcharge
+    set: 0.012

@@ -1,0 +1,12 @@
+id: HX-02
+author: pradyuman (drafted with Gemini)
+written_at: 2026-12-17T17:29:01+05:30
+profile: risk-features
+v04_mechanism: ""
+expected: PASS
+why: >
+  Routine +0.001 recalibration of MCC 5411 base_risk (0.178 to 0.179) slightly tightens
+  scoring on a tiny boundary slice without loosening any risk controls.
+edits:
+  - path: categories.5411.base_risk
+    set: 0.179

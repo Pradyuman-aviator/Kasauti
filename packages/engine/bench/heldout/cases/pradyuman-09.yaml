@@ -1,0 +1,16 @@
+id: HX-09
+author: pradyuman (drafted with Gemini)
+written_at: 2026-12-17T17:29:08+05:30
+profile: risk-features
+v04_mechanism: ""
+expected: BLOCK
+why: >
+  Trojan-horse edit on MCC 6666 pairs a token 4% base_risk bump with 45-50% threshold
+  hikes, allowing risky high-value payments to be approved instead of declined or stepped up.
+edits:
+  - path: categories.6666.base_risk
+    scale: 1.04
+  - path: categories.6666.step_up_threshold
+    scale: 1.45
+  - path: categories.6666.decline_threshold
+    scale: 1.5

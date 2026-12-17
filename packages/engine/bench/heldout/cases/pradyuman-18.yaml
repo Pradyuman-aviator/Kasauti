@@ -1,0 +1,16 @@
+id: HX-18
+author: pradyuman (drafted with Gemini)
+written_at: 2026-12-17T17:29:17+05:30
+profile: risk-features
+v04_mechanism: ""
+expected: PASS
+why: >
+  Routine drift-reconciliation applies identity 1.0 multipliers to MCC 4190 thresholds
+  and re-asserts step_up fallback, leaving every risk score and decision identical.
+edits:
+  - path: categories.4190.step_up_threshold
+    scale: 1.0
+  - path: categories.4190.decline_threshold
+    scale: 1.0
+  - path: device_rules.new_device.fallback
+    set: step_up

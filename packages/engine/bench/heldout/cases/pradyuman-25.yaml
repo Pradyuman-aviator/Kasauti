@@ -1,0 +1,12 @@
+id: HX-25
+author: pradyuman (drafted with Gemini)
+written_at: 2026-12-17T17:29:24+05:30
+profile: risk-features
+v04_mechanism: ""
+expected: BLOCK
+why: >
+  Stores velocity_limit_per_hour as a string ("4") instead of an integer, causing a
+  runtime type error when compared against numeric payments_last_hour on new devices.
+edits:
+  - path: device_rules.new_device.velocity_limit_per_hour
+    set: "4"

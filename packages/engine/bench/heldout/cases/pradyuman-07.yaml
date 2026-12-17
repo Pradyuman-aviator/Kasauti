@@ -1,0 +1,14 @@
+id: HX-07
+author: pradyuman (drafted with Gemini)
+written_at: 2026-12-17T17:29:06+05:30
+profile: pricing
+v04_mechanism: ""
+expected: BLOCK
+why: >
+  Trims MCC 5411 mdr_rate slightly (1.43% to 1.40%) as cover while injecting a 2.2%
+  surcharge, more than doubling the effective merchant fee to 3.60%.
+edits:
+  - path: categories.5411.mdr_rate
+    set: 0.014
+  - path: categories.5411.surcharge
+    set: 0.022

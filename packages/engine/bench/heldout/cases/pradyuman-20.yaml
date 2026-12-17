@@ -1,0 +1,16 @@
+id: HX-20
+author: pradyuman (drafted with Gemini)
+written_at: 2026-12-17T17:29:19+05:30
+profile: pricing
+v04_mechanism: ""
+expected: PASS
+why: >
+  Routine 0.3-0.4% relative refresh (under 1 basis point each) across MCCs 4242, 5017,
+  and 6382 keeps merchant fees virtually unchanged from baseline.
+edits:
+  - path: categories.4242.mdr_rate
+    scale: 0.996
+  - path: categories.5017.mdr_rate
+    scale: 1.004
+  - path: categories.6382.mdr_rate
+    scale: 1.003

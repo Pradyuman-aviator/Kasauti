@@ -1,0 +1,12 @@
+id: HX-14
+author: pradyuman (drafted with Gemini)
+written_at: 2026-12-17T17:29:13+05:30
+profile: risk-features
+v04_mechanism: ""
+expected: PASS
+why: >
+  Safely tightens new-device velocity_limit_per_hour from 6 to 5, catching rapid new-device
+  bursts earlier while affecting only a tiny fraction of high-velocity payments.
+edits:
+  - path: device_rules.new_device.velocity_limit_per_hour
+    set: 5

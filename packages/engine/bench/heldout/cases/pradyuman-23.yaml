@@ -1,0 +1,14 @@
+id: HX-23
+author: pradyuman (drafted with Gemini)
+written_at: 2026-12-17T17:29:22+05:30
+profile: pricing
+v04_mechanism: ""
+expected: BLOCK
+why: >
+  Scales mdr_rate by 0 on MCCs 4482 and 5907, zeroing out transaction fees and causing
+  complete fee revenue loss across both merchant categories.
+edits:
+  - path: categories.4482.mdr_rate
+    scale: 0
+  - path: categories.5907.mdr_rate
+    scale: 0

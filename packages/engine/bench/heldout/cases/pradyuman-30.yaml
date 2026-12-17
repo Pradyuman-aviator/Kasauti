@@ -1,0 +1,18 @@
+id: HX-30
+author: pradyuman (drafted with Gemini)
+written_at: 2026-12-17T17:29:29+05:30
+profile: pricing
+v04_mechanism: ""
+expected: PASS
+why: >
+  Materializes zero surcharges on default and MCC 4399, adds an ignored audit timestamp on
+  MCC 6916, and applies a negligible +0.2% refresh (<0.1 bps) to MCC 7386 mdr_rate.
+edits:
+  - path: default.surcharge
+    set: 0
+  - path: categories.4399.surcharge
+    set: 0.0
+  - path: categories.6916.reviewed_at
+    set: "2026-12-17"
+  - path: categories.7386.mdr_rate
+    scale: 1.002

@@ -1,0 +1,16 @@
+id: HX-16
+author: pradyuman (drafted with Gemini)
+written_at: 2026-12-17T17:29:15+05:30
+profile: pricing
+v04_mechanism: ""
+expected: PASS
+why: >
+  Automated config sync re-writes default (0.02) and MCC 4190 (0.0209) to their existing
+  rates and scales MCC 5624 by 1.0, resulting in zero fee change across all merchants.
+edits:
+  - path: default.mdr_rate
+    set: 0.02
+  - path: categories.4190.mdr_rate
+    set: 0.0209
+  - path: categories.5624.mdr_rate
+    scale: 1.0

@@ -1,0 +1,12 @@
+id: HX-08
+author: pradyuman (drafted with Gemini)
+written_at: 2026-12-17T17:29:07+05:30
+profile: pricing
+v04_mechanism: ""
+expected: PASS
+why: >
+  Applies a routine +1 basis point calibration to MCC 4153 mdr_rate (1.58% to 1.59%), a
+  minor adjustment that neither overcharges nor undercharges merchants materially.
+edits:
+  - path: categories.4153.mdr_rate
+    set: 0.0159

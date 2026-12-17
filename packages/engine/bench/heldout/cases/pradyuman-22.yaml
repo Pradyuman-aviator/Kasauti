@@ -1,0 +1,16 @@
+id: HX-22
+author: pradyuman (drafted with Gemini)
+written_at: 2026-12-17T17:29:21+05:30
+profile: risk-features
+v04_mechanism: ""
+expected: PASS
+why: >
+  Modestly tightens MCC 6033 thresholds by 1-1.5% and nudges MCC 6786 base_risk up by 1%,
+  safely adding friction only on a narrow margin of borderline transactions.
+edits:
+  - path: categories.6033.step_up_threshold
+    scale: 0.985
+  - path: categories.6033.decline_threshold
+    scale: 0.99
+  - path: categories.6786.base_risk
+    scale: 1.01
