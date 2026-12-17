@@ -3,7 +3,7 @@
     bun run data                       # from the repo root
     python -m demo.export_dashboard    # from packages/engine
 
-Writes apps/web/public/data/{n1,n2,s6}.json: the full N1 and N2 verdict and
+Writes apps/kasauti/public/data/{n1,n2,s6}.json: the full N1 and N2 verdict and
 repair records and the S6 scope result, exactly as `kasauti demo <name> --json`
 prints them. Traffic is SIMULATED; counts are MEASURED on it. Each run has a
 new run_id, so the files change on every export: commit them when the

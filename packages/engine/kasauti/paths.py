@@ -2,7 +2,9 @@
 
 Repo layout (docs/monorepo-plan.md):
 
-    apps/web/            dashboard (Vite); public/ holds playground, verify, data
+    apps/kasauti/        the deployed site (Next.js static export to out/); public/ holds
+                         playground, verify, data
+    apps/web/            earlier Vite dashboard, no longer deployed
     packages/engine/     this package, demo/, bench/, tests/, tools/
     packages/infra/      CloudFormation template and the Lambda build
     docs/                claims, benchmark and AWS evidence
@@ -20,15 +22,15 @@ REPO = ENGINE.parents[1]                              # only meaningful in a che
 CONTRACTS = ENGINE / "demo" / "chillar_pay" / "contracts"
 DOCS = REPO / "docs"
 EVIDENCE = DOCS / "aws-evidence"
-WEB_APP = REPO / "apps" / "web"
+WEB_APP = REPO / "apps" / "kasauti"    # the site packages/infra/build.py deploys
 INFRA = REPO / "packages" / "infra"
 TEMPLATE = INFRA / "template.yaml"
 
 
 def web_root() -> Path:
-    """The static site to serve: the bundled build in Lambda, else the dashboard build, else its public/."""
+    """The static site to serve: the bundled build in Lambda, else the site's export, else its public/."""
     bundled = ENGINE / "web"
     if bundled.is_dir():
         return bundled
-    dist = WEB_APP / "dist"
+    dist = WEB_APP / "out"
     return dist if (dist / "index.html").is_file() else WEB_APP / "public"
