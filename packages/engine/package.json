@@ -1,0 +1,13 @@
+{
+  "name": "@kasauti/engine",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "lint": "node scripts/py.mjs -m ruff check kasauti demo tests bench tools",
+    "test": "node scripts/py.mjs -m pytest",
+    "data": "node scripts/py.mjs -m demo.export_dashboard",
+    "cli": "node scripts/py.mjs -m kasauti.cli"
+  }
+}

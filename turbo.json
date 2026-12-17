@@ -1,0 +1,48 @@
+{
+  "$schema": "https://turborepo.dev/schema.json",
+  "ui": "stream",
+  "globalPassThroughEnv": ["SYSTEMROOT", "COMSPEC", "PATHEXT", "TEMP", "TMP", "HOME", "USERPROFILE",
+                           "LOCALAPPDATA", "APPDATA"],
+  "tasks": {
+    "setup": {
+      "cache": false,
+      "env": ["KASAUTI_PYTHON"]
+    },
+    "lint": {
+      "outputs": []
+    },
+    "@kasauti/engine#test": {
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/infra/template.yaml",
+                 "$TURBO_ROOT$/apps/web/public/**", "$TURBO_ROOT$/docs/**"],
+      "outputs": []
+    },
+    "test": {
+      "outputs": []
+    },
+    "data": {
+      "cache": false
+    },
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**", "build/**"]
+    },
+    "@kasauti/infra#build": {
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/engine/kasauti/**", "$TURBO_ROOT$/packages/engine/demo/**",
+                 "$TURBO_ROOT$/apps/web/dist/**"],
+      "outputs": ["build/**"]
+    },
+    "deploy": {
+      "dependsOn": ["build", "lint"],
+      "cache": false,
+      "passThroughEnv": ["AWS_PROFILE", "AWS_REGION", "AWS_DEFAULT_REGION", "AWS_ACCESS_KEY_ID",
+                         "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN", "AWS_CONFIG_FILE",
+                         "AWS_SHARED_CREDENTIALS_FILE", "AWS_CLI", "KASAUTI_ARTIFACTS_BUCKET", "KASAUTI_STACK",
+                         "KASAUTI_PARAMS"]
+    },
+    "dev": {
+      "cache": false,
+      "persistent": true
+    }
+  }
+}

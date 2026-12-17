@@ -1,0 +1,20 @@
+{
+  "name": "kasauti",
+  "private": true,
+  "packageManager": "bun@1.4.5",
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "setup": "turbo run setup",
+    "dev": "turbo run dev",
+    "data": "turbo run data",
+    "lint": "turbo run lint",
+    "test": "turbo run test",
+    "check": "turbo run lint test",
+    "build": "turbo run build",
+    "deploy": "turbo run deploy",
+    "kasauti": "bun run --cwd packages/engine cli"
+  },
+  "devDependencies": {
+    "turbo": "^2.11.17"
+  }
+}

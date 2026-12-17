@@ -17,6 +17,10 @@ out/
 build/
 
 # web build outputs
-web/node_modules/
-web/dist/
+
+dist/
 *.tsbuildinfo
+
+# monorepo tooling
+node_modules/
+.turbo/

@@ -1,0 +1,15 @@
+{
+  "name": "@kasauti/infra",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@kasauti/engine": "workspace:*",
+    "@kasauti/web": "workspace:*"
+  },
+  "scripts": {
+    "lint": "node ../engine/scripts/py.mjs --tool cfn-lint ../infra/template.yaml",
+    "build": "node ../engine/scripts/py.mjs ../infra/build.py",
+    "deploy": "node scripts/deploy.mjs"
+  }
+}
