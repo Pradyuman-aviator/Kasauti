@@ -1,0 +1,83 @@
+"""AWS wiring for Stage 2 (§6.3). Thin on purpose: all decisions live in extension.py.
+
+Environment variables (set by the SAM template):
+  KASAUTI_TABLE          DynamoDB single table
+  KASAUTI_PUBLIC_KEY     base64 DER of the pinned signer public key (bundled, code-signed)
+  KASAUTI_ENV_POLICY     JSON {env_name: {"strategies": [...], "rollback_only": [...]}}
+
+Items (§10.1):
+  ATTSUBJ#<app>#<env>#<profile>#<sha256> / <issued_at>  -> attestation_id, envelope (JSON)
+  STATE#<app>#<env>#<profile> / CURRENT                 -> policy_digest, env_name, revoked
+  DEPINTENT#<app>#<env>#<profile> / <intent_id>         -> version, sha256, strategy_id, consumed
+"""
+
+from __future__ import annotations
+
+import base64
+import json
+import os
+from dataclasses import dataclass
+from typing import Any
+
+from kasauti.attest.verifier import load_public_key
+
+
+@dataclass
+class AwsEnforceDeps:
+    table: Any
+    appconfig: Any
+    public_key: Any
+    env_policy: dict[str, Any]
+
+    @classmethod
+    def from_env(cls) -> AwsEnforceDeps:  # pragma: no cover - AWS only
+        import boto3
+
+        return cls(
+            table=boto3.resource("dynamodb").Table(os.environ["KASAUTI_TABLE"]),
+            appconfig=boto3.client("appconfig"),
+            public_key=load_public_key(base64.b64decode(os.environ["KASAUTI_PUBLIC_KEY"])),
+            env_policy=json.loads(os.environ.get("KASAUTI_ENV_POLICY", "{}")),
+        )
+
+    def find_attestation(self, app, env, profile, sha256):
+        from boto3.dynamodb.conditions import Key
+
+        out = self.table.query(KeyConditionExpression=Key("pk").eq(f"ATTSUBJ#{app}#{env}#{profile}#{sha256}"),
+                               ScanIndexForward=False, Limit=1)
+        items = out.get("Items") or []
+        if not items:
+            return None
+        return items[0]["attestation_id"], json.loads(items[0]["envelope"])
+
+    def current_state(self, app, env, profile):
+        item = self.table.get_item(Key={"pk": f"STATE#{app}#{env}#{profile}", "sk": "CURRENT"}).get("Item") or {}
+        deps = self.appconfig.list_deployments(ApplicationId=app, EnvironmentId=env, MaxResults=50)["Items"]
+        done = [d for d in deps if d.get("State") == "COMPLETE" and d.get("ConfigurationProfileId") == profile]
+        baseline = done[0]["ConfigurationVersion"] if done else None
+        return {"env_name": item.get("env_name", env), "policy_digest": item.get("policy_digest"),
+                "baseline_version": int(baseline) if baseline and str(baseline).isdigit() else baseline,
+                "revoked": item.get("revoked", [])}
+
+    def consume_intent(self, app, env, profile, version, sha256):
+        from boto3.dynamodb.conditions import Key
+        from botocore.exceptions import ClientError
+
+        pk = f"DEPINTENT#{app}#{env}#{profile}"
+        for it in self.table.query(KeyConditionExpression=Key("pk").eq(pk)).get("Items", []):
+            if str(it.get("version")) == str(version) and it.get("sha256") == sha256 and not it.get("consumed"):
+                try:  # conditional update: exactly once
+                    self.table.update_item(Key={"pk": pk, "sk": it["sk"]}, UpdateExpression="SET consumed = :t",
+                                           ConditionExpression="consumed = :f",
+                                           ExpressionAttributeValues={":t": True, ":f": False})
+                    return {**it, "intent_id": it["sk"]}
+                except ClientError as exc:
+                    if exc.response["Error"]["Code"] == "ConditionalCheckFailedException":
+                        continue
+                    raise
+        return None
+
+    def strategy_allowed(self, env_name, strategy_id, purpose):
+        pol = self.env_policy.get(env_name, {"strategies": [], "rollback_only": []})
+        return strategy_id in pol.get("strategies", []) or (
+            purpose == "rollback" and strategy_id in pol.get("rollback_only", []))

@@ -1,0 +1,32 @@
+# Contract for the access-policy profile, read by admin_authorizer (design doc §10.4). SIMULATED.
+profile: access-policy
+consumer: admin_authorizer
+critical: true
+
+fields:
+  "$.admin_allowed": {comparator: exact, critical: true}
+  "$.reason":        {comparator: ignore}
+
+derived:
+  # People-owned allowlist of roles that may ever hold admin rights.
+  admin_role_allowlist: "['ops-team']"
+
+invariants:
+  - id: admin-only-for-allowlisted-roles
+    rule: "admin_allowed implies role in admin_role_allowlist"
+    category: security
+    overridable: false
+    blocks_on_generated: true
+
+# What a valid generated request looks like (§7.6). Human-owned, versioned.
+request_preconditions:
+  - "role in ['ops-team', 'support', 'contractor']"    # roles that exist in the HR directory
+  - "region in ['IN', 'SG', 'US', 'AE']"
+  - "action in ['refund_override', 'limit_raise', 'view_ledger']"
+
+request_domain:
+  role: [ops-team, support, contractor, root]          # root fails the precondition (control)
+  region: [IN, SG, US, AE]
+  action: [refund_override, limit_raise, view_ledger]
+
+permitted_changes: []
