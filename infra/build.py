@@ -31,6 +31,10 @@ def main() -> None:
     ignore = shutil.ignore_patterns("__pycache__", "*.pyc", "tests")
     for pkg in ("kasauti", "demo"):
         shutil.copytree(ROOT / pkg, code / pkg, ignore=ignore)
+    # the public site Lambda serves web/ (static files only, no node tooling)
+    shutil.copytree(ROOT / "web", code / "web",
+                    ignore=shutil.ignore_patterns("node_modules", "dist", ".vite", "src", "*.ts", "*.tsx",
+                                                  "package*.json", "bun.lock", "tsconfig*.json"))
     subprocess.check_call([
         sys.executable, "-m", "pip", "install", "--quiet", "--target", str(layer),
         "--platform", "manylinux2014_x86_64", "--implementation", "cp", "--python-version", "3.12",

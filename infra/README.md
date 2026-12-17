@@ -50,13 +50,12 @@ aws cloudformation describe-stacks --stack-name kasauti --query "Stacks[0].Outpu
 
 ## Public site and judge playground
 
-Deploy with a random session secret to enable the public site (CloudFront + private S3 bucket with OAC) and the playground Lambda behind the same domain (`/api/playground/*`):
+Deploy with a random session secret to enable the public site: one Lambda Function URL serves `web/` and the playground API at `/api/playground/*` on a single HTTPS origin. (CloudFront isn't used because new AWS accounts must be verified by AWS Support before they can create distributions.)
 
 ```bash
 SECRET=$(python -c "import secrets;print(secrets.token_urlsafe(40))")
 aws cloudformation deploy --template-file build/packaged.yaml --stack-name kasauti \
     --capabilities CAPABILITY_IAM CAPABILITY_AUTO_EXPAND --parameter-overrides PlaygroundSecret=$SECRET
-python infra/publish_site.py          # uploads web/ and invalidates the CloudFront cache
 ```
 
 The playground signs with its own KMS key, which the real Stage 2 never trusts. It has per-session rate limits, a daily cap and a kill switch (`KASAUTI_PLAYGROUND_DISABLED=1`).

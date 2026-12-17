@@ -4,6 +4,9 @@
 
 A *kasauti* is the touchstone used to test gold. Built for WeMakeDevs Winter Hacks (17–20 Dec 2026) on AWS.
 
+**Try it live (real engine on AWS Lambda, SIMULATED traffic):** https://3rckvefrfdnfbuon65dh45c3ea0ubldj.lambda-url.ap-south-1.on.aws/  
+Playground API: `https://3rckvefrfdnfbuon65dh45c3ea0ubldj.lambda-url.ap-south-1.on.aws/api/playground/presets`. Rate limited; signs with a separate playground key that the real gate never trusts.
+
 ## The problem in one example (SIMULATED)
 
 A generator (standing in for an AI agent) pushes Chillar Pay's daily `risk-features` refresh: **154 edits**, all plausible. JSON Schema passes. No exception. Every response is HTTP 200.

@@ -581,6 +581,8 @@ Resources:
       CompatibleRuntimes: [python3.12]
 
   # ------------------------------------------------------------------ judge playground + public site (§13)
+  # The Function URL serves web/ and /api/playground/* on one HTTPS origin. CloudFront would be nicer,
+  # but new accounts must be verified by AWS Support before they can create distributions.
   PlaygroundKey:
     Type: AWS::KMS::Key
     Condition: HasPlayground
@@ -632,7 +634,7 @@ Resources:
     Condition: HasPlayground
     Properties:
       CodeUri: ../build/lambda
-      Handler: kasauti.playground.handler.lambda_handler
+      Handler: kasauti.playground.site.lambda_handler
       Timeout: 30
       Role: !GetAtt PlaygroundRole.Arn
       Environment:
@@ -652,76 +654,6 @@ Resources:
       FunctionName: !Ref PlaygroundFunction
       Principal: "*"
       InvokedViaFunctionUrl: true
-
-  SiteBucket:
-    Type: AWS::S3::Bucket
-    Condition: HasPlayground
-    Properties:
-      BucketEncryption:
-        ServerSideEncryptionConfiguration:
-          - ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}
-      PublicAccessBlockConfiguration:
-        BlockPublicAcls: true
-        BlockPublicPolicy: true
-        IgnorePublicAcls: true
-        RestrictPublicBuckets: true
-
-  SiteOriginAccessControl:
-    Type: AWS::CloudFront::OriginAccessControl
-    Condition: HasPlayground
-    Properties:
-      OriginAccessControlConfig:
-        Name: !Sub "${AWS::StackName}-site-oac"
-        OriginAccessControlOriginType: s3
-        SigningBehavior: always
-        SigningProtocol: sigv4
-
-  SiteDistribution:
-    Type: AWS::CloudFront::Distribution
-    Condition: HasPlayground
-    Properties:
-      DistributionConfig:
-        Enabled: true
-        Comment: Kasauti evidence dashboard and judge playground
-        DefaultRootObject: index.html
-        PriceClass: PriceClass_200
-        HttpVersion: http2
-        Origins:
-          - Id: site
-            DomainName: !GetAtt SiteBucket.RegionalDomainName
-            OriginAccessControlId: !GetAtt SiteOriginAccessControl.Id
-            S3OriginConfig: {OriginAccessIdentity: ""}
-          - Id: playground-api
-            DomainName: !Select [2, !Split ["/", !GetAtt PlaygroundFunctionUrl.FunctionUrl]]
-            CustomOriginConfig: {OriginProtocolPolicy: https-only, OriginSSLProtocols: [TLSv1.2]}
-        DefaultCacheBehavior:
-          TargetOriginId: site
-          ViewerProtocolPolicy: redirect-to-https
-          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6          # Managed-CachingOptimized
-          Compress: true
-        CacheBehaviors:
-          - PathPattern: /api/playground/*
-            TargetOriginId: playground-api
-            ViewerProtocolPolicy: redirect-to-https
-            AllowedMethods: [GET, HEAD, OPTIONS, PUT, POST, PATCH, DELETE]
-            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad        # Managed-CachingDisabled
-            OriginRequestPolicyId: b689b0a8-53d0-40ab-baf2-68738e2966ac # Managed-AllViewerExceptHostHeader
-
-  SiteBucketPolicy:
-    Type: AWS::S3::BucketPolicy
-    Condition: HasPlayground
-    Properties:
-      Bucket: !Ref SiteBucket
-      PolicyDocument:
-        Version: "2012-10-17"
-        Statement:
-          - Sid: CloudFrontReadOnly
-            Effect: Allow
-            Principal: {Service: cloudfront.amazonaws.com}
-            Action: s3:GetObject
-            Resource: !Sub "${SiteBucket.Arn}/*"
-            Condition:
-              StringEquals: {AWS:SourceArn: !Sub "arn:aws:cloudfront::${AWS::AccountId}:distribution/${SiteDistribution}"}
 
 Outputs:
   ScoringFunctionName:
@@ -745,10 +677,4 @@ Outputs:
   DenyDirectDeployPolicyArn: {Value: !Ref DenyDirectDeployPolicy}
   SiteUrl:
     Condition: HasPlayground
-    Value: !Sub "https://${SiteDistribution.DomainName}"
-  SiteBucketName:
-    Condition: HasPlayground
-    Value: !Ref SiteBucket
-  SiteDistributionId:
-    Condition: HasPlayground
-    Value: !Ref SiteDistribution
+    Value: !GetAtt PlaygroundFunctionUrl.FunctionUrl
