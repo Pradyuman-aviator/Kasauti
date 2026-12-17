@@ -56,6 +56,9 @@ def print_result(title: str, res: Any) -> None:
 
 def run_scenario(name: str) -> dict[str, Any]:
     name = name.upper()
+    if name == "GATE":
+        from demo.gate_world import run_gate_demo
+        return run_gate_demo()
     if name == "S6":
         from demo.scope_scenarios import run_s6
         return run_s6()

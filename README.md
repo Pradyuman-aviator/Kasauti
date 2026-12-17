@@ -21,8 +21,8 @@ Every component is labelled honestly. Nothing is **Implemented** without a test 
 | Capture layer, replay sandbox | Designed, not implemented |
 | Stage 1 Verify (Step Functions) | Designed, not implemented |
 | Attestations: in-toto statement, DSSE, ECDSA P-256 signing (KMS signer + local), offline verifier, Stage 2 checks 1-9 | Implemented, local (tests; openssl verifies offline); KMS signing not yet run in AWS |
-| Stage 2 enforcement (AppConfig extension) | Designed, not implemented |
-| Deployment broker | Designed, not implemented |
+| Stage 2 enforcement logic: checks 1-11, refusal messages (N12 tamper suite) | Implemented, local (tests); not yet deployed as an AppConfig extension |
+| Deployment broker: strategy binding, intents, lock, action states, reconciliation (N15, N26) | Implemented, local with a stand-in AppConfig (tests); not yet in AWS |
 | Everything else in the design | Designed, not implemented |
 
 ## Quick start
@@ -31,7 +31,10 @@ Every component is labelled honestly. Nothing is **Implemented** without a test 
 python -m venv .venv && .venv\Scripts\activate      # or: source .venv/bin/activate
 pip install -e ".[dev]"
 pytest
-python -m kasauti.cli demo N1
+python -m kasauti.cli demo N1     # verify + corrective repair
+python -m kasauti.cli demo N2     # pricing unit slip
+python -m kasauti.cli demo S6     # scope: empty selector
+python -m kasauti.cli demo GATE   # attestation, broker, Stage 2 refusals
 ```
 
 ## Layout
