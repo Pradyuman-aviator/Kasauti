@@ -70,6 +70,8 @@ Details: [docs/aws-evidence/iam-gate-and-stage2-20261217.md](docs/aws-evidence/i
 | Weighted blast radius (N17) | Implemented, tested locally |
 | Sequences (N18), fault plans (N19), mixed versions (N20), decay (N21), references (N23) | Implemented, tested locally |
 | Generated counterexamples (N14), policy API with independent authorization (N22) | Implemented, tested locally |
+| Rule tiers T0-T3 and lifecycle (promotion criteria, T1 override, audited weakening, provisional lapse), attestation gate pinned to the policy digest (`kasauti demo N22`) | Implemented, tested locally; policy compiler conflict checks not yet |
+| Static T0/T1 checks for risk-features and bot-features (S1 BLOCKED before replay) | Implemented, tested locally; only risk-features has an AppConfig validator in AWS |
 | Investigate and rollback (S4, S5, S9, S11, N25) | Implemented, tested locally |
 | Outage reproductions, SIMULATED toy scale (S1, S2, S3, S7, S8, N3, N4, N5, N10, N11), replay under every live code version, budget comparator | Implemented, tested locally |
 | Capture layer and replay sandbox | Implemented locally; Lambda runner in progress |

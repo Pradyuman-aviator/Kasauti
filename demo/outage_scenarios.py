@@ -36,6 +36,7 @@ from demo.chillar_pay.outages import (
     waf_rules,
 )
 from kasauti.compare.contract import Contract
+from kasauti.rules.static import static_check
 from kasauti.verify.engine import VerifyInput, verify
 from kasauti.verify.versions import VersionMatrixResult, verify_code_versions
 
@@ -51,6 +52,17 @@ def s1_input(n: int = 200) -> VerifyInput:
                        baseline=bot_features.feature_file_v1(), candidate=bot_features.feature_file_v2_no_filter(),
                        corpus=bot_features.traffic(n), contract=_contract("bot-features"),
                        baseline_version=1, candidate_version=2)
+
+
+def s1_history(versions: int = 5) -> list[dict[str, Any]]:
+    """Good daily generations before the permissions change (SIMULATED): the T1 mining set."""
+    return [bot_features.feature_file_v1() for _ in range(versions)]
+
+
+def s1_static() -> list[dict[str, Any]]:
+    """Stage 1 step 3 for S1: T0/T1 static checks, before any replay."""
+    inp = s1_input(n=0)
+    return static_check("bot-features", inp.candidate, contract_raw=inp.contract.raw, history=s1_history())
 
 
 def s2_input(n: int = 240) -> VerifyInput:
@@ -142,7 +154,15 @@ def run_s1() -> dict[str, Any]:
     inp = s1_input()
     print(f"\n   feature entries: {len(inp.baseline['features'])} -> {len(inp.candidate['features'])} "
           f"(limit {bot_features.FEATURE_LIMIT}); generator query lost its database filter")
-    return _single("S1 bot-features generated without the database filter (Cloudflare, 18 Nov 2025)", lambda: inp)
+    static = s1_static()
+    print("\n== S1 static T0/T1 checks, before replay (SIMULATED)")
+    for f in static:
+        print(f"  [{f['effect']}] {f['tier']} {f['id']}: {f['why']}")
+    out = _single("S1 bot-features generated without the database filter (Cloudflare, 18 Nov 2025)", lambda: inp)
+    out["static"] = static
+    blocked_statically = any(f["effect"] == "BLOCKED" for f in static)
+    out["verdict"] = "BLOCKED" if blocked_statically else out["verify"]["verdict"]
+    return out
 
 
 def run_s2() -> dict[str, Any]:

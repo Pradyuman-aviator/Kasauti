@@ -28,7 +28,7 @@ from kasauti.attest.verifier import load_public_key
 from kasauti.broker.broker import Broker, BrokerRefusal, strategy_digest
 from kasauti.compare.contract import Contract
 from kasauti.enforce.extension import enforce
-from kasauti.rules.risk_features import StaticValidationError, validate_risk_features
+from kasauti.rules.static import blocking, static_check
 from kasauti.rules.structure import mine_structure
 from kasauti.verify.engine import VerifyInput, verify
 
@@ -58,6 +58,12 @@ def _deps():
 def _appconfig():
     from kasauti.aws.adapters import AwsAppConfig
     return AwsAppConfig.create()
+
+
+def _contract_raw(profile_name: str) -> dict[str, Any] | None:
+    """The profile's contract, if one ships with the stack (static T0 limits come from it)."""
+    path = CONTRACT_DIR / f"{profile_name}.yaml"
+    return Contract.load(path).raw if path.exists() else None
 
 
 def policy_digest(profile_name: str) -> str:
@@ -91,19 +97,15 @@ def verify_handler(event: dict[str, Any], context: Any = None) -> dict[str, Any]
     configuration = _configuration(event, ac)
     cand, base, base_v, versions = configuration
     risk_features = event["profile_name"] == "risk-features"
-    static_blocked = False
-    try:
-        if risk_features:
-            validate_risk_features(cand)
-    except StaticValidationError as error:
-        static_blocked = True
+    static = static_check(event["profile_name"], cand, contract_raw=_contract_raw(event["profile_name"]))
+    static_blocked = bool(blocking(static))
+    if static_blocked:
         result = {
             "run_id": f"run_{uuid.uuid4().hex[:12]}",
             "stage": "pre-deploy",
             "verdict": "BLOCKED",
             "versions": {"candidate": event["version"], "baseline": base_v},
-            "reasons": [{"kind": "static", "tier": "T0", "id": "risk-features-structure", "why": str(error),
-                         "effect": "BLOCKED"}],
+            "reasons": static,
             "coverage": {"requests": 0, "requests_by_class": {}, "label": "MEASURED"},
         }
     else:
@@ -116,6 +118,7 @@ def verify_handler(event: dict[str, Any], context: Any = None) -> dict[str, Any]
             rules = mine_structure(history, variable_key_paths=frozenset({("categories",)}))
             findings = [finding for rule in rules if (finding := rule.finding(inp.candidate)) is not None]
         result = verify(inp).record
+        result["notes"] = [*result.get("notes", []), *static]       # non-blocking static (T3) observations
         if findings:
             result["reasons"].extend(findings)
             if result["verdict"] == "PASS":

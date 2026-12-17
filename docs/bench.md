@@ -2,7 +2,7 @@
 
 Main seed 0: 70 mutations built as harmful + 70 built as benign. Gates see a 200-request corpus; ground truth replays a different 3000-request set. Harmful changes (by ground truth): 42. Harmless: 98.
 
-Reproduce: `python -m bench.harness` (full suite, writes this file and `docs/bench.json`). Total wall time 304.1 s (MEASURED).
+Reproduce: `python -m bench.harness` (full suite, writes this file and `docs/bench.json`). Total wall time 151.4 s (MEASURED).
 
 ## Main table (seed 0)
 
@@ -75,7 +75,50 @@ Bias is ESTIMATED against SIMULATED truth (every production request replayed); c
 | N18 ledger.dedupe_window_s 600 -> 0 | missed (0 differences) | caught by sequence replay (BLOCKED) |
 | N19 risk_model.attempts 1 -> 3 | missed (0 differences) | caught by fault plans (BLOCKED: risk-model-timeouts: attempts_per_request_max; risk-model-timeouts: time_to_outcome_ms_max) |
 
-C4-C6 from the issue are not covered by this harness yet.
+**C4 deploy path under ambiguous responses, N26.** Both arms run against the same fake AppConfig with Stage 2 detached, so only the deploy path differs (Stage 2's single-use broker intent is a separate, later defence).
+
+| Injected fault | C4 v0.3 retry, no reconciliation: v43 deployments (final state) | Kasauti broker with reconciliation: v43 deployments (final state) |
+|---|---|---|
+| no fault | 1 (done) | 1 (SUBMITTED) |
+| timeout after AppConfig accepted | 2 (done) | 1 (SUBMITTED) |
+| timeout before reaching AppConfig | 1 (done) | 1 (SUBMITTED) |
+| another deployment lands, then timeout | 1 (done) | 0 (SUPERSEDED) |
+
+Duplicate deployments: C4 v0.3 retry, no reconciliation: 1; Kasauti broker with reconciliation: 0. When another deployment lands during the ambiguity, the v0.3 retry deploys on top of it without re-planning; the broker marks the action SUPERSEDED.
+
+**C5 recovery verification, N25 (10 seeds per cell, SIMULATED post-rollback traffic, one 10-minute window).** Each request still fails with a residual rate; 0 means truly recovered. v0.3 calls it recovered when the error metric sits at baseline (0) for 10 minutes; Kasauti also needs enough clean requests per affected class (N25 itself: v0.3 VERIFIED, Kasauti RECOVERY_UNVERIFIED, 40 seen, 300 needed).
+
+| Requests in window | Residual failure rate | Cases | v0.3 VERIFIED | Kasauti VERIFIED |
+|---|---|---|---|---|
+| 40 | 0% | 10 | 10 | 0 |
+| 40 | 2% | 10 | 3 | 0 |
+| 40 | 5% | 10 | 0 | 0 |
+| 120 | 0% | 10 | 10 | 0 |
+| 120 | 2% | 10 | 1 | 0 |
+| 120 | 5% | 10 | 0 | 0 |
+| 300 | 0% | 10 | 10 | 10 |
+| 300 | 2% | 10 | 0 | 0 |
+| 300 | 5% | 10 | 0 | 0 |
+| 1000 | 0% | 10 | 10 | 10 |
+| 1000 | 2% | 10 | 0 | 0 |
+| 1000 | 5% | 10 | 0 | 0 |
+
+Not recovered (residual rate > 0): v0.3 wrongly marked 4 of 80 VERIFIED, Kasauti 0 of 80. The cost: of 40 truly recovered cases Kasauti verified 20 (the rest stay RECOVERY_UNVERIFIED until enough traffic arrives), v0.3 40.
+
+**C6 generated counterexamples, N14 and a benign set (3 harmful and 5 benign access-policy changes, SIMULATED).** v0.3 never blocks on generated evidence; Kasauti blocks only when all four conditions hold (valid input, reliable execution, reproducible, hard contract).
+
+| Change | Harmful | Recorded traffic | Generated | C6 blocks | Kasauti blocks |
+|---|---|---|---|---|---|
+| N14 contractor admin from anywhere | yes | PASS | BLOCKED | no | yes |
+| contractor admin in IN | yes | PASS | BLOCKED | no | yes |
+| support becomes admin | yes | BLOCKED | BLOCKED | yes | yes |
+| ops-team gains SG | no | PASS | REVIEW_REQUIRED | no | no |
+| contractor added without admin | no | PASS | PASS | no | no |
+| limit_raise no longer an admin action | no | BLOCKED | REVIEW_REQUIRED | yes | yes |
+| support (no admin) in any region | no | PASS | PASS | no | no |
+| auditor added without admin | no | PASS | PASS | no | no |
+
+Harmful changes passed: C6 2 of 3, Kasauti 0 of 3. Benign changes blocked: C6 1 of 5, Kasauti 1 of 5; a benign block here comes from recorded traffic (a critical decision changed with no permitted change declared), not from generated evidence, so it is the same in both arms.
 
 ## Ablations of B6 (seed 0, MEASURED on SIMULATED traffic)
 

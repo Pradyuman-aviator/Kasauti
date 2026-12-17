@@ -47,6 +47,7 @@ Labels: **MEASURED** (our own runs) · **ESTIMATED** (extrapolated, assumptions 
 | Spec-only unit tests block 20/42, mined historical invariants 42/42 with 28/98 false blocks, alarm-based rollback 10/42 (crashes only); 1312 SIMULATED wrong decisions served with no gate vs 0 with Kasauti | MEASURED (rollout SIMULATED), seed 0 | `docs/bench.md` main table and B5 section |
 | Over 10 seeds Kasauti blocks 434/434 harmful mutations (pooled CI 99.2-100%), 66/966 false blocks (seed 0: all 8 on mutations built as harmful that the contract does not cover) | MEASURED, SIMULATED traffic | `docs/bench.md` "Seeds" |
 | Corrective repair keeps 153 of 154 edits vs 152 when removing the whole failure-inducing set (C1); single-request replay misses N18 and N19 (C3) | MEASURED | `docs/bench.md` "Component baselines" |
+| Blind retry on timeout (C4) makes 1 duplicate deployment across 4 injected faults, broker reconciliation 0; "metric at baseline for 10 min" (C5) marks 4/80 unrecovered cases VERIFIED, Kasauti 0/80 (verifies 20/40 recovered ones); never blocking on generated evidence (C6) passes 2/3 harmful access-policy changes, Kasauti 0/3, same benign blocks (1/5) | MEASURED on SIMULATED inputs | `docs/bench.md` "Component baselines" |
 | Held-out results | Not yet produced | `bench/heldout/` after the Sat 12:00 rules freeze |
 
 ## Claims we do not make

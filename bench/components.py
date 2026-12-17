@@ -3,6 +3,9 @@
 C1  repair by removing the whole failure-inducing set (v0.3) vs corrective repair (N1)
 C2  unweighted fraction with a Wilson interval vs the weighted estimate (N17)
 C3  single-request replay only vs sequences / fault plans (N18, N19)
+C4  conditional action record + blind retry on timeout (v0.3) vs broker reconciliation (N26)
+C5  "metric at baseline for 10 min" as recovery (v0.3) vs the minimum-observation check (N25)
+C6  generated-only findings never block (v0.3) vs the four blocking conditions (N14 + benign set)
 
 All inputs are SIMULATED; outcomes are MEASURED on them.
 """
@@ -15,8 +18,12 @@ import statistics
 from typing import Any
 
 from demo import n17_sampling, state_scenarios
+from demo.chillar_pay import admin_authorizer
+from demo.gate_world import APP, PROFILE, build_world
 from demo.scenarios_local import n1_input
+from kasauti.broker.broker import DEFINITE_REFUSALS
 from kasauti.diff.units import apply_units, diff
+from kasauti.investigate.recover import check_recovery
 from kasauti.repair.search import repair
 from kasauti.sequences.replay import run_with_faults
 from kasauti.verify.engine import verify
@@ -94,9 +101,179 @@ def c3_sequences() -> dict[str, Any]:
     }
 
 
+# ---- C4: duplicate deployments under ambiguous StartDeployment responses (N26) ----------------
+
+def _c4_v03_deploy(appconfig: Any, version: Any) -> int:
+    """v0.3: a conditional action record (one action at a time), StartDeployment, and on a
+    timeout one blind retry. No reconciliation: it can't tell whether the first call landed."""
+    for attempt in range(2):
+        latest = appconfig.latest_deployment_number(APP, "prod")
+        try:
+            return appconfig.start_deployment(app=APP, env="prod", profile=PROFILE, version=version,
+                                              strategy="lin20-5m", description=f"v0.3 attempt {attempt}",
+                                              latest_deployment_number=latest)
+        except Exception as exc:
+            if type(exc).__name__ in DEFINITE_REFUSALS or attempt == 1:
+                return -1
+    return -1
+
+
+def _other_lands_then_timeout(appconfig: Any):
+    original = appconfig.start_deployment
+    state = {"first": True}
+
+    def start(**kw):
+        if state["first"]:
+            state["first"] = False
+            appconfig.deployments.setdefault((APP, "prod"), []).append(
+                {"DeploymentNumber": appconfig.latest_deployment_number(APP, "prod") + 1,
+                 "Description": "someone else's deployment", "State": "COMPLETE"})
+            raise TimeoutError("read timed out")
+        return original(**kw)
+    return start
+
+
+C4_CASES = {
+    "no fault": [],
+    "timeout after AppConfig accepted": ["timeout_after"],
+    "timeout before reaching AppConfig": ["timeout_before"],
+    "another deployment lands, then timeout": "other",
+}
+
+
+def c4_reconciliation() -> dict[str, Any]:
+    """Both arms run against the same fake AppConfig with Stage 2 detached, so only the
+    deploy path differs (Stage 2's single-use intent is a separate, later defence)."""
+    rows = {}
+    for case, faults in C4_CASES.items():
+        out = {}
+        for arm in ("C4 v0.3 retry, no reconciliation", "Kasauti broker with reconciliation"):
+            w = build_world()
+            w.appconfig.extension = None
+            if faults == "other":
+                w.appconfig.start_deployment = _other_lands_then_timeout(w.appconfig)
+            else:
+                w.appconfig.faults = list(faults)
+            if arm.startswith("C4"):
+                _c4_v03_deploy(w.appconfig, 43)
+                final = "done"
+            else:
+                final = w.deploy(w.v43, 43).state
+            ours = [d for d in w.appconfig.deployments.get((APP, "prod"), [])
+                    if "someone else" not in d.get("Description", "")]
+            out[arm] = {"deployments_of_v43": len(ours), "duplicates": max(0, len(ours) - 1), "final_state": final}
+        rows[case] = out
+    return {"cases": rows, "duplicates": {arm: sum(r[arm]["duplicates"] for r in rows.values())
+                                          for arm in next(iter(rows.values()))}}
+
+
+# ---- C5: recoveries wrongly marked verified (N25) ---------------------------------------------
+
+def _v03_recovery(window_seconds: int, failures: int) -> str:
+    """v0.3: recovered if the error metric sat at the baseline (0 here) for 10 minutes."""
+    return "VERIFIED" if window_seconds >= 600 and failures == 0 else "RECOVERY_UNVERIFIED"
+
+
+def c5_recovery(seeds: int = 10) -> dict[str, Any]:
+    """SIMULATED post-rollback traffic: each request fails with a residual rate (0 = truly
+    recovered). Both rules see the same 10-minute window of counts."""
+    import random
+
+    volumes, residuals = (40, 120, 300, 1000), (0.0, 0.02, 0.05)
+    rows = []
+    for requests in volumes:
+        for rate in residuals:
+            counts = {"cases": 0, "v03_verified": 0, "kasauti_verified": 0}
+            for seed in range(seeds):
+                rng = random.Random(f"c5-{requests}-{rate}-{seed}")
+                failures = sum(rng.random() < rate for _ in range(requests))
+                k = check_recovery(window_seconds=600, poll_interval_seconds=60, missing_datapoints=0,
+                                   affected_classes=["payments"],
+                                   class_metrics={"payments": {"requests": requests, "failures": failures}},
+                                   target_requests=requests, total_requests=requests)
+                counts["cases"] += 1
+                counts["v03_verified"] += _v03_recovery(600, failures) == "VERIFIED"
+                counts["kasauti_verified"] += k["verdict"] == "VERIFIED"
+            rows.append({"requests": requests, "residual_rate": rate, **counts})
+    bad = [r for r in rows if r["residual_rate"] > 0]
+    good = [r for r in rows if r["residual_rate"] == 0]
+    n25 = check_recovery(window_seconds=600, poll_interval_seconds=60, missing_datapoints=0,
+                         affected_classes=["payments"], class_metrics={"payments": {"requests": 40, "failures": 0}},
+                         target_requests=40, total_requests=40)
+    return {
+        "seeds": seeds, "rows": rows,
+        "n25": {"v03": _v03_recovery(600, 0), "kasauti": n25["verdict"],
+                "message": n25["classes"]["payments"]["message"]},
+        "not_recovered": {"cases": sum(r["cases"] for r in bad), "v03_wrongly_verified": sum(r["v03_verified"] for r in bad),
+                          "kasauti_wrongly_verified": sum(r["kasauti_verified"] for r in bad)},
+        "recovered": {"cases": sum(r["cases"] for r in good), "v03_verified": sum(r["v03_verified"] for r in good),
+                      "kasauti_verified": sum(r["kasauti_verified"] for r in good)},
+    }
+
+
+# ---- C6: generated-only findings never block (N14 + benign set) -------------------------------
+
+def _benign_access_policies() -> dict[str, dict[str, Any]]:
+    """Access-policy changes a reviewer would accept (SIMULATED): none gives admin to a role
+    outside the allowlist."""
+    out = {}
+    p = admin_authorizer.policy_v1()
+    p["roles"]["ops-team"]["regions"] = ["IN", "SG"]
+    out["ops-team gains SG"] = p
+    p = admin_authorizer.policy_v1()
+    p["roles"]["contractor"] = {"regions": ["IN"], "admin": False}
+    out["contractor added without admin"] = p
+    p = admin_authorizer.policy_v1()
+    p["admin_actions"] = ["refund_override"]
+    out["limit_raise no longer an admin action"] = p
+    p = admin_authorizer.policy_v1()
+    p["roles"]["support"]["regions"] = ["*"]
+    out["support (no admin) in any region"] = p
+    p = admin_authorizer.policy_v1()
+    p["roles"]["auditor"] = {"regions": ["*"], "admin": False}
+    out["auditor added without admin"] = p
+    return out
+
+
+def _harmful_access_policies() -> dict[str, dict[str, Any]]:
+    out = {"N14 contractor admin from anywhere": admin_authorizer.policy_v2_contractor()}
+    p = admin_authorizer.policy_v1()
+    p["roles"]["contractor"] = {"regions": ["IN"], "admin": True}
+    out["contractor admin in IN"] = p
+    p = admin_authorizer.policy_v1()
+    p["roles"]["support"]["admin"] = True
+    out["support becomes admin"] = p
+    return out
+
+
+def c6_generated() -> dict[str, Any]:
+    rows = []
+    for harmful, policies in ((True, _harmful_access_policies()), (False, _benign_access_policies())):
+        for name, policy in policies.items():
+            r = state_scenarios.n14(policy)
+            generated_blocks = r["verdict"] == "BLOCKED"
+            rows.append({"change": name, "harmful": harmful, "recorded_verdict": r["recorded_verdict"],
+                         "generated_verdict": r["verdict"],
+                         "c6_blocks": r["recorded_verdict"] == "BLOCKED",     # generated findings never block
+                         "kasauti_blocks": r["recorded_verdict"] == "BLOCKED" or generated_blocks})
+    harmful = [r for r in rows if r["harmful"]]
+    benign = [r for r in rows if not r["harmful"]]
+    return {
+        "rows": rows,
+        "harmful": len(harmful), "benign": len(benign),
+        "c6_harmful_passed": sum(not r["c6_blocks"] for r in harmful),
+        "kasauti_harmful_passed": sum(not r["kasauti_blocks"] for r in harmful),
+        "c6_benign_blocked": sum(r["c6_blocks"] for r in benign),
+        "kasauti_benign_blocked": sum(r["kasauti_blocks"] for r in benign),
+    }
+
+
 def run_components(quick: bool = False) -> dict[str, Any]:
     return {
         "C1": c1_repair(n=300 if quick else 2000),
         "C2": c2_sampling(seeds=2 if quick else 10, production=4000 if quick else 20000),
         "C3": c3_sequences(),
+        "C4": c4_reconciliation(),
+        "C5": c5_recovery(seeds=3 if quick else 10),
+        "C6": c6_generated(),
     }

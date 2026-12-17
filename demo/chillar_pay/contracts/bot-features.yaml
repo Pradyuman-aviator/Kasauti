@@ -8,8 +8,11 @@ fields:
   "$.bot_score": {comparator: numeric, abs_tol: 0, critical: true}
   "$.action":    {comparator: exact, critical: true}
 
+limits:                          # T0 hard limits, checked statically before replay (#10)
+  max_features: 200
+
 derived:
-  max_features: "200"
+  max_features: "200"            # the same limit, for the replay-time invariant below
 
 invariants:
   - id: feature-count-within-limit
