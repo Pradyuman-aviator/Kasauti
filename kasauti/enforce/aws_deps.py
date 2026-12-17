@@ -67,8 +67,9 @@ class AwsEnforceDeps:
         for it in self.table.query(KeyConditionExpression=Key("pk").eq(pk)).get("Items", []):
             if str(it.get("version")) == str(version) and it.get("sha256") == sha256 and not it.get("consumed"):
                 try:  # conditional update: exactly once
-                    self.table.update_item(Key={"pk": pk, "sk": it["sk"]}, UpdateExpression="SET consumed = :t",
-                                           ConditionExpression="consumed = :f",
+                    # "consumed" is a DynamoDB reserved word, hence the #c placeholder.
+                    self.table.update_item(Key={"pk": pk, "sk": it["sk"]}, UpdateExpression="SET #c = :t",
+                                           ConditionExpression="#c = :f", ExpressionAttributeNames={"#c": "consumed"},
                                            ExpressionAttributeValues={":t": True, ":f": False})
                     return {**it, "intent_id": it["sk"]}
                 except ClientError as exc:
@@ -78,6 +79,12 @@ class AwsEnforceDeps:
         return None
 
     def strategy_allowed(self, env_name, strategy_id, purpose):
+        """Policy lists strategies by name or ID; AppConfig passes IDs, so resolve the name too."""
         pol = self.env_policy.get(env_name, {"strategies": [], "rollback_only": []})
-        return strategy_id in pol.get("strategies", []) or (
-            purpose == "rollback" and strategy_id in pol.get("rollback_only", []))
+        names = {strategy_id}
+        try:
+            names.add(self.appconfig.get_deployment_strategy(DeploymentStrategyId=strategy_id)["Name"])
+        except Exception:  # predefined strategies like AppConfig.AllAtOnce are already names
+            pass
+        allowed = set(pol.get("strategies", [])) | (set(pol.get("rollback_only", [])) if purpose == "rollback" else set())
+        return bool(names & allowed)

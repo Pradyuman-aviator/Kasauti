@@ -1,0 +1,46 @@
+# Claims and evidence
+
+Every claim in the README, dashboard and video appears here with its label and the file or command that backs it. If a claim isn't in this table, we don't make it.
+
+Labels: **MEASURED** (our own runs) · **ESTIMATED** (extrapolated, assumptions stated) · **SIMULATED** (synthetic demo traffic or money) · **RESEARCH-BACKED** (a published source) · **UNVERIFIED** (not yet checked).
+
+## Prevention (local engine, reproducible with one command each)
+
+| Claim | Label | Evidence |
+|---|---|---|
+| The v43 refresh (154 edits) is BLOCKED: `no-new-risky-approvals` broken on 37 of 2,000 replayed payments, DECLINE -> APPROVE | MEASURED on SIMULATED traffic | `python -m kasauti.cli demo N1`; `tests/integration/test_n1_flagship.py` |
+| JSON Schema passes the same v43; every response is HTTP 200 | MEASURED | `bench/harness.py` B1 baseline; N1 replay records |
+| Cause found: 2 interacting edits of 154; reverting either clears it | MEASURED | `demo N1` repair output; `tests/integration/test_n1_flagship.py::test_repair_offers_two_153_of_154_options` |
+| Corrective repair keeps 153 of 154 edits; option 1 re-verifies PASS, option 2 REVIEW_REQUIRED | MEASURED | same |
+| Repair guarantee is "minimum among repairs consistent with the failures found", not "optimal" | Design statement | `kasauti/repair/search.py` docstring |
+| Pricing unit slip (0.018 -> 1.8) BLOCKED by `fee <= 3% of amount` | MEASURED on SIMULATED traffic | `demo N2` |
+| Empty cleanup selector: "Authorized <= 5. Effect 1,100 of 4,306. BLOCKED." | MEASURED on SIMULATED inventory | `demo S6`; `tests/integration/test_scope_and_pricing.py` |
+| A new admin role passes recorded replay but a valid generated request BLOCKS it; a precondition-violating control does not | MEASURED | `demo N14`; `tests/integration/test_n14_generated.py` |
+| A duplicate callback credits twice with dedupe off; single-request replay sees 0 differences, sequence replay BLOCKS | MEASURED | `demo N18` |
+| Two retry layers take attempts per request from 3 to 9 under a timeout fault plan; BLOCKED | MEASURED (generated fault evidence) | `demo N19` |
+| Naive targeted fraction overstates the production rate; weighted interval coverage over 10 seeds | MEASURED against SIMULATED truth | `demo N17` (see its printed coverage line for the current number) |
+| Mixed old/new versions during rollout break `fee charged == fee quoted`; each version alone is consistent | MEASURED | `demo N20` |
+| A kill switch that works on code v17 is BROKEN on v18; activating it is BLOCKED | MEASURED | `demo N21` |
+| An expiring certificate and an unsupported API version are BLOCKED; a throttled lookup is INCONCLUSIVE | MEASURED with fixtures | `demo N23` |
+
+## Enforcement
+
+| Claim | Label | Evidence |
+|---|---|---|
+| Only the attested repair gets through; tampered content, forged index entries, staging attestations, changed policy, AllAtOnce and intent-less direct deploys are refused with Kasauti's reason | MEASURED locally with a stand-in AppConfig | `demo GATE`; `tests/integration/test_gate.py` |
+| Attestations verify offline with standard tooling | MEASURED | `tests/unit/test_attest.py::test_openssl_verifies_offline` |
+| Ambiguous `StartDeployment` responses are reconciled by action token: 0 duplicate deployments in the N26 tests | MEASURED locally | `tests/integration/test_gate.py::test_n26_*` |
+| In real AWS AppConfig, Stage 2 refuses a tampered deployment and the deployment fails closed when the extension refuses | MEASURED in AWS (ap-south-1) | `docs/aws-evidence/` run files; CloudWatch log of the enforce Lambda |
+| In real AWS, the broker refuses `AllAtOnce` for an attestation bound to the linear strategy | MEASURED in AWS | `docs/aws-evidence/` |
+
+## Benchmark (development set)
+
+| Claim | Label | Evidence |
+|---|---|---|
+| Kasauti blocks 42/42 harmful mutations (95% CI 92-100%) vs JSON Schema 10/42 and crash-only replay 10/42 | MEASURED, seed 0, SIMULATED traffic | `docs/bench.md`, `python -m bench.harness 70` |
+| Zero blocks on mutations built as benign; 8 blocks on mutations built as harmful that the demo contract's invariants don't cover | MEASURED | `docs/bench.md` "Harmless changes that each gate blocked" |
+| Held-out results | Not yet produced | `bench/heldout/` after the Sat 12:00 rules freeze |
+
+## Claims we do not make
+
+"first", "only", "novel"; "proves the change is safe"; "prevented ₹X"; "zero false positives"; "optimal repair"; "exhaustive verification"; "safe in production"; "replaces AppConfig / Ops Agent / LaunchDarkly". All money and payment figures are SIMULATED.
