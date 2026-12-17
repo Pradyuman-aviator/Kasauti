@@ -1,0 +1,379 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Kasauti - configuration verification gate for AWS AppConfig (WeMakeDevs Winter Hacks 2026)
+
+Parameters:
+  BudgetEmail:
+    Type: String
+    Default: ""
+    Description: Email for the monthly budget alert (optional).
+  BudgetUsd:
+    Type: Number
+    Default: 20
+
+Conditions:
+  HasBudgetEmail: !Not [!Equals [!Ref BudgetEmail, ""]]
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Architectures: [x86_64]
+    Timeout: 300
+    MemorySize: 1024
+    Layers: [!Ref DepsLayer]
+    Environment:
+      Variables:
+        KASAUTI_TABLE: !Ref Table
+        KASAUTI_SIGNER_KEY: !Ref SignerKey
+        KASAUTI_ENV_POLICY: '{"prod": {"strategies": ["lin20-5m"], "rollback_only": ["AppConfig.AllAtOnce"]}, "staging": {"strategies": ["lin20-5m", "AppConfig.AllAtOnce"], "rollback_only": []}}'
+
+Resources:
+  # ------------------------------------------------------------------ storage
+  Table:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - {AttributeName: pk, AttributeType: S}
+        - {AttributeName: sk, AttributeType: S}
+      KeySchema:
+        - {AttributeName: pk, KeyType: HASH}
+        - {AttributeName: sk, KeyType: RANGE}
+      TimeToLiveSpecification: {AttributeName: ttl, Enabled: true}
+
+  EvidenceBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      LifecycleConfiguration:
+        Rules: [{Id: expire-capsules, Status: Enabled, Prefix: capsules/, ExpirationInDays: 30}]
+
+  # ------------------------------------------------------------------ signing key
+  SignerKey:
+    Type: AWS::KMS::Key
+    Properties:
+      Description: Kasauti attestation signer (ECDSA P-256)
+      KeySpec: ECC_NIST_P256
+      KeyUsage: SIGN_VERIFY
+      KeyPolicy:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AccountAdmin
+            Effect: Allow
+            Principal: {AWS: !Sub "arn:aws:iam::${AWS::AccountId}:root"}
+            Action: ["kms:Describe*", "kms:Get*", "kms:List*", "kms:Create*", "kms:Put*", "kms:Update*",
+                     "kms:Enable*", "kms:Revoke*", "kms:TagResource", "kms:UntagResource", "kms:ScheduleKeyDeletion",
+                     "kms:CancelKeyDeletion", "kms:Disable*"]
+            Resource: "*"
+          - Sid: OnlySignerRoleSigns
+            Effect: Allow
+            Principal: {AWS: !GetAtt SignerRole.Arn}
+            Action: ["kms:Sign", "kms:GetPublicKey"]
+            Resource: "*"
+          - Sid: PublicKeyForVerifiers
+            Effect: Allow
+            Principal: {AWS: [!GetAtt EnforceRole.Arn, !GetAtt BrokerRole.Arn]}
+            Action: ["kms:GetPublicKey"]
+            Resource: "*"
+
+  # ------------------------------------------------------------------ AppConfig
+  App:
+    Type: AWS::AppConfig::Application
+    Properties: {Name: chillar-pay}
+
+  ProdEnv:
+    Type: AWS::AppConfig::Environment
+    Properties: {ApplicationId: !Ref App, Name: prod}
+
+  StagingEnv:
+    Type: AWS::AppConfig::Environment
+    Properties: {ApplicationId: !Ref App, Name: staging}
+
+  RiskFeaturesProfile:
+    Type: AWS::AppConfig::ConfigurationProfile
+    Properties:
+      ApplicationId: !Ref App
+      Name: risk-features
+      LocationUri: hosted
+      Type: AWS.Freeform
+      Validators:
+        - Type: JSON_SCHEMA
+          Content: '{"type": "object", "required": ["device_rules", "categories"], "properties": {"device_rules": {"type": "object"}, "categories": {"type": "object"}}}'
+
+  PricingProfile:
+    Type: AWS::AppConfig::ConfigurationProfile
+    Properties: {ApplicationId: !Ref App, Name: pricing, LocationUri: hosted, Type: AWS.Freeform}
+
+  Linear20Strategy:
+    Type: AWS::AppConfig::DeploymentStrategy
+    Properties:
+      Name: lin20-5m
+      GrowthType: LINEAR
+      GrowthFactor: 20
+      DeploymentDurationInMinutes: 5
+      FinalBakeTimeInMinutes: 5
+      ReplicateTo: NONE
+
+  # ------------------------------------------------------------------ Stage 2 extension
+  EnforceFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../build/lambda
+      Handler: kasauti.aws.handlers.enforce_handler
+      Timeout: 10
+      Role: !GetAtt EnforceRole.Arn
+
+  ExtensionInvokeRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement: [{Effect: Allow, Principal: {Service: appconfig.amazonaws.com}, Action: sts:AssumeRole}]
+      Policies:
+        - PolicyName: invoke-enforce
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement: [{Effect: Allow, Action: lambda:InvokeFunction, Resource: !GetAtt EnforceFunction.Arn}]
+
+  KasautiExtension:
+    Type: AWS::AppConfig::Extension
+    Properties:
+      Name: kasauti-enforce
+      Description: Refuses deployments without a valid Kasauti attestation and broker intent
+      Actions:
+        PRE_START_DEPLOYMENT:
+          - Name: kasauti-stage2
+            Uri: !GetAtt EnforceFunction.Arn
+            RoleArn: !GetAtt ExtensionInvokeRole.Arn
+
+  KasautiExtensionAssociation:
+    Type: AWS::AppConfig::ExtensionAssociation
+    Properties:
+      ExtensionIdentifier: !Ref KasautiExtension
+      ResourceIdentifier: !Sub "arn:aws:appconfig:${AWS::Region}:${AWS::AccountId}:application/${App}"
+
+  # ------------------------------------------------------------------ Stage 1 and the broker
+  VerifyFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../build/lambda
+      Handler: kasauti.aws.handlers.verify_handler
+      Role: !GetAtt VerifyRole.Arn
+
+  RepairFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../build/lambda
+      Handler: kasauti.aws.handlers.repair_handler
+      Timeout: 900
+      Role: !GetAtt VerifyRole.Arn
+
+  AttestFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../build/lambda
+      Handler: kasauti.aws.handlers.attest_handler
+      Role: !GetAtt SignerRole.Arn
+
+  BrokerFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../build/lambda
+      Handler: kasauti.aws.handlers.broker_handler
+      Timeout: 180
+      Role: !GetAtt BrokerRole.Arn
+      FunctionUrlConfig: {AuthType: AWS_IAM}
+
+  VerifyStateMachine:
+    Type: AWS::Serverless::StateMachine
+    Properties:
+      Type: STANDARD
+      Policies:
+        - LambdaInvokePolicy: {FunctionName: !Ref VerifyFunction}
+        - LambdaInvokePolicy: {FunctionName: !Ref RepairFunction}
+        - LambdaInvokePolicy: {FunctionName: !Ref AttestFunction}
+      Definition:
+        Comment: Kasauti Stage 1 - verify, then repair or attest
+        StartAt: Verify
+        States:
+          Verify:
+            Type: Task
+            Resource: arn:aws:states:::lambda:invoke
+            Parameters: {FunctionName: !GetAtt VerifyFunction.Arn, Payload.$: "$"}
+            OutputPath: $.Payload
+            Next: Decide
+          Decide:
+            Type: Choice
+            Choices:
+              - {Variable: $.verdict, StringEquals: PASS, Next: Attest}
+              - {Variable: $.verdict, StringEquals: BLOCKED, Next: Repair}
+              - {Variable: $.verdict, StringEquals: REVIEW_REQUIRED, Next: NeedsReview}
+            Default: Inconclusive
+          Repair:
+            Type: Task
+            Resource: arn:aws:states:::lambda:invoke
+            Parameters: {FunctionName: !GetAtt RepairFunction.Arn, Payload.$: "$"}
+            OutputPath: $.Payload
+            Next: Blocked
+          Attest:
+            Type: Task
+            Resource: arn:aws:states:::lambda:invoke
+            Parameters: {FunctionName: !GetAtt AttestFunction.Arn, Payload.$: "$"}
+            OutputPath: $.Payload
+            End: true
+          Blocked: {Type: Succeed, Comment: "BLOCKED: no attestation; repair options in the output"}
+          NeedsReview: {Type: Succeed, Comment: "REVIEW_REQUIRED: approval flow (#22) issues the attestation"}
+          Inconclusive: {Type: Fail, Error: INCONCLUSIVE, Cause: "Evidence insufficient; fails closed"}
+
+  # ------------------------------------------------------------------ roles (least privilege, §11.2)
+  VerifyRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument: &lambdaTrust
+        Version: "2012-10-17"
+        Statement: [{Effect: Allow, Principal: {Service: lambda.amazonaws.com}, Action: sts:AssumeRole}]
+      ManagedPolicyArns: [arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole]
+      Policies:
+        - PolicyName: verify
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: [appconfig:GetHostedConfigurationVersion, appconfig:ListDeployments, appconfig:GetDeployment,
+                         appconfig:GetDeploymentStrategy]
+                Resource: "*"
+              - Effect: Allow
+                Action: [dynamodb:PutItem, dynamodb:GetItem, dynamodb:Query]
+                Resource: !GetAtt Table.Arn
+              - Effect: Allow
+                Action: kms:GetPublicKey
+                Resource: !GetAtt SignerKey.Arn
+              - Effect: Deny
+                Action: [appconfig:StartDeployment, appconfig:StopDeployment, kms:Sign]
+                Resource: "*"
+
+  SignerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument: *lambdaTrust
+      ManagedPolicyArns: [arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole]
+      Policies:
+        - PolicyName: signer
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: [appconfig:GetHostedConfigurationVersion, appconfig:GetDeploymentStrategy]
+                Resource: "*"
+              - Effect: Allow
+                Action: [dynamodb:PutItem, dynamodb:GetItem]
+                Resource: !GetAtt Table.Arn
+              - Effect: Deny
+                Action: [appconfig:StartDeployment, appconfig:StopDeployment]
+                Resource: "*"
+
+  EnforceRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument: *lambdaTrust
+      ManagedPolicyArns: [arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole]
+      Policies:
+        - PolicyName: enforce
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:Query]
+                Resource: !GetAtt Table.Arn
+              - Sid: ConsumeIntentOnly
+                Effect: Allow
+                Action: dynamodb:UpdateItem
+                Resource: !GetAtt Table.Arn
+                Condition:
+                  ForAllValues:StringEquals: {dynamodb:Attributes: [consumed, pk, sk]}
+              - Effect: Allow
+                Action: [appconfig:ListDeployments, appconfig:GetDeployment]
+                Resource: "*"
+              - Effect: Deny
+                Action: [dynamodb:PutItem, dynamodb:DeleteItem, kms:Sign]
+                Resource: "*"
+
+  BrokerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument: *lambdaTrust
+      ManagedPolicyArns: [arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole]
+      Policies:
+        - PolicyName: broker
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: OnlyAllowedStrategies
+                Effect: Allow
+                Action: appconfig:StartDeployment
+                Resource:
+                  - !Sub "arn:aws:appconfig:${AWS::Region}:${AWS::AccountId}:application/${App}"
+                  - !Sub "arn:aws:appconfig:${AWS::Region}:${AWS::AccountId}:application/${App}/*"
+                  - !Sub "arn:aws:appconfig:${AWS::Region}:${AWS::AccountId}:deploymentstrategy/${Linear20Strategy}"
+                  - !Sub "arn:aws:appconfig:${AWS::Region}:${AWS::AccountId}:deploymentstrategy/AppConfig.AllAtOnce"
+              - Effect: Allow
+                Action: [appconfig:StopDeployment, appconfig:ListDeployments, appconfig:GetDeployment,
+                         appconfig:GetDeploymentStrategy, appconfig:GetHostedConfigurationVersion]
+                Resource: "*"
+              - Effect: Allow
+                Action: [dynamodb:PutItem, dynamodb:GetItem, dynamodb:Query, dynamodb:UpdateItem, dynamodb:DeleteItem]
+                Resource: !GetAtt Table.Arn
+              - Effect: Deny
+                Action: kms:Sign
+                Resource: "*"
+
+  # Attach this to every human, CI and agent role so only the broker can deploy (§6.4).
+  DenyDirectDeployPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      Description: Kasauti - only the deployment broker may start or stop AppConfig deployments
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Deny
+            Action: [appconfig:StartDeployment, appconfig:StopDeployment, appconfig:DeleteExtensionAssociation,
+                     appconfig:UpdateExtensionAssociation, appconfig:DeleteExtension, appconfig:UpdateExtension,
+                     appconfig:UpdateDeploymentStrategy]
+            Resource: "*"
+
+  Budget:
+    Type: AWS::Budgets::Budget
+    Condition: HasBudgetEmail
+    Properties:
+      Budget:
+        BudgetType: COST
+        TimeUnit: MONTHLY
+        BudgetLimit: {Amount: !Ref BudgetUsd, Unit: USD}
+      NotificationsWithSubscribers:
+        - Notification: {NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 50}
+          Subscribers: [{SubscriptionType: EMAIL, Address: !Ref BudgetEmail}]
+
+  DepsLayer:
+    Type: AWS::Serverless::LayerVersion
+    Properties:
+      ContentUri: ../build/layer
+      CompatibleRuntimes: [python3.12]
+
+Outputs:
+  ApplicationId: {Value: !Ref App}
+  ProdEnvironmentId: {Value: !Ref ProdEnv}
+  StagingEnvironmentId: {Value: !Ref StagingEnv}
+  RiskFeaturesProfileId: {Value: !Ref RiskFeaturesProfile}
+  Linear20StrategyId: {Value: !Ref Linear20Strategy}
+  VerifyStateMachineArn: {Value: !Ref VerifyStateMachine}
+  BrokerUrl: {Value: !GetAtt BrokerFunctionUrl.FunctionUrl}
+  SignerKeyId: {Value: !Ref SignerKey}
+  TableName: {Value: !Ref Table}
+  DenyDirectDeployPolicyArn: {Value: !Ref DenyDirectDeployPolicy}

@@ -56,3 +56,34 @@ def run_n19() -> dict[str, Any]:
         print(f"  {pid}: attempts per request {w['baseline_attempts']} -> {w['candidate_attempts']}, "
               f"time to outcome {w['baseline_time_ms']} ms -> {w['candidate_time_ms']} ms")
     return r
+
+
+def n14(policy_candidate=None) -> dict[str, Any]:
+    from pathlib import Path
+
+    from demo.chillar_pay import admin_authorizer as aa
+    from kasauti.compare.contract import Contract
+    from kasauti.generate.counterfactual import generate, verify_generated
+    from kasauti.verify.engine import VerifyInput, verify
+
+    contract = Contract.load(Path(__file__).parent / "chillar_pay" / "contracts" / "access-policy.yaml")
+    inp = VerifyInput(handler=aa.handler, profile="access-policy", baseline=aa.policy_v1(),
+                      candidate=policy_candidate or aa.policy_v2_contractor(), corpus=aa.recorded_traffic(),
+                      contract=contract, baseline_version=1, candidate_version=2)
+    recorded = verify(inp)
+    gen = verify_generated(inp, generate(contract.raw["request_domain"]))
+    return {"recorded_verdict": recorded.verdict, **gen}
+
+
+def run_n14() -> dict[str, Any]:
+    r = n14()
+    print("\n== N14 access-policy adds role contractor with regions ['*'] (SIMULATED)")
+    print(f"  recorded traffic only: {r['recorded_verdict']} (no recorded request uses the new role)")
+    print(f"  generated: {r['generated']} requests, {r['valid']} meet the preconditions, "
+          f"{r['discarded_invalid']} discarded")
+    print(f"  with generated counterexamples: {r['verdict']}")
+    for b in r["blocking"]:
+        print(f"  [BLOCKED] {b['id']} broken on {b['requests']} generated requests; minimal counterexample: "
+              f"{ {k: v for k, v in b['counterexample'].items() if k != 'id'} }")
+        print(f"            four conditions: {b['conditions']}")
+    return r
