@@ -31,6 +31,9 @@ export interface RepairOption {
   option: number;
   title?: string;
   summary?: string;
+  revert?: string[];
+  kept?: number;
+  of?: number;
   patch_units?: number;
   verdict?: string;
 }

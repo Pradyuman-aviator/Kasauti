@@ -1,45 +1,46 @@
-/* Kasauti design tokens: the one place colour, depth, shape and motion values live.
-   Every page (Next site, playground, verifier) reads these; nothing else may hardcode a colour.
-   Light is the default; .dark (set by next-themes / kasauti-theme.js) swaps the palette. */
+/* One neutral scale for Next.js and both standalone tools. */
 :root {
   color-scheme: light;
-  /* surfaces */
-  --ks-paper: #f6f8fc;
-  --ks-panel: #fff;
-  --ks-sunken: #eef2f8;
-  --ks-tint: #e8eefb;
-  --ks-line: #d8dfeb;
-  --ks-line-strong: #c3ccdb;
-  /* text */
-  --ks-ink: #101828;
-  --ks-quiet: #465568;
-  --ks-faint: #6b7789;
-  /* accent */
-  --ks-blue: #224fb3;
-  --ks-accent: #6b97ff;
-  --ks-accent-ink: #081630;
-  --ks-focus: #224fb3;
-  /* the touchstone motif: the slab and the streak drawn on it (hero only) */
-  --ks-stone: #20242a;
-  --ks-stone-line: #343a42;
-  --ks-gold: #d9a93a;
-  --ks-on-stone: #e9ecf0;
-  --ks-on-stone-quiet: #9aa3ae;
-  --ks-on-stone-blocked: #ff8f84;
-  --ks-on-stone-pass: #86dfae;
-  /* verdicts */
-  --ks-pass: #166345;
-  --ks-pass-bg: #e6f4ec;
-  --ks-review: #785009;
-  --ks-review-bg: #fff3dc;
-  --ks-blocked: #a02d27;
-  --ks-blocked-bg: #ffebe9;
-  /* depth */
-  --ks-scrim: rgb(9 14 26 / 40%);
-  --ks-shadow-color: rgb(16 41 70 / 6%);
-  --ks-shadow-sm: 0 1px 2px rgb(16 41 70 / 6%);
-  --ks-shadow: 0 18px 50px rgb(16 41 70 / 8%);
-  --ks-nav-bg: color-mix(in srgb, var(--ks-panel) 82%, transparent);
+  --ks-white: #fff;
+  --ks-neutral-50: #fafafa;
+  --ks-neutral-100: #f5f5f5;
+  --ks-neutral-200: #e5e5e5;
+  --ks-neutral-300: #d4d4d4;
+  --ks-neutral-400: #a3a3a3;
+  --ks-neutral-500: #737373;
+  --ks-neutral-600: #525252;
+  --ks-neutral-700: #404040;
+  --ks-neutral-800: #262626;
+  --ks-neutral-900: #171717;
+  --ks-neutral-950: #0a0a0a;
+
+  --ks-paper: var(--ks-neutral-50);
+  --ks-panel: var(--ks-white);
+  --ks-ink: var(--ks-neutral-950);
+  --ks-quiet: var(--ks-neutral-600);
+  --ks-line: var(--ks-neutral-200);
+  --ks-tint: var(--ks-neutral-100);
+  --ks-pass-bg: var(--ks-neutral-100);
+  --ks-review-bg: var(--ks-white);
+  --ks-blocked-bg: var(--ks-neutral-200);
+}
+.dark {
+  color-scheme: dark;
+  --ks-paper: var(--ks-neutral-950);
+  --ks-panel: var(--ks-neutral-900);
+  --ks-ink: var(--ks-white);
+  --ks-quiet: var(--ks-neutral-300);
+  --ks-line: var(--ks-neutral-800);
+  --ks-tint: var(--ks-neutral-800);
+  --ks-pass-bg: var(--ks-neutral-800);
+  --ks-review-bg: var(--ks-neutral-900);
+  --ks-blocked-bg: var(--ks-neutral-700);
+}
+:root, .dark {
+  --ks-accent: var(--ks-ink);
+  --ks-pass: var(--ks-quiet);
+  --ks-review: var(--ks-ink);
+  --ks-blocked: var(--ks-ink);
   /* shape */
   --ks-radius-sm: .375rem;
   --ks-radius: .5rem;
@@ -51,44 +52,26 @@
   --ks-dur: 200ms;
   --ks-dur-enter: 480ms;
   --ks-font-display: var(--font-display, var(--font-sans, system-ui)), system-ui, sans-serif;
-  /* the Fluid Functionalism components read --fluid-accent; point it at ours */
+  --ks-focus: var(--ks-ink);
+  --ks-blue: var(--ks-ink);
+  --ks-sunken: var(--ks-tint);
+  --ks-line-strong: var(--ks-neutral-500);
+  --ks-faint: var(--ks-quiet);
+  --ks-accent-ink: var(--ks-panel);
+  --ks-scrim: rgb(0 0 0 / 40%);
+  --ks-shadow-color: rgb(0 0 0 / 8%);
+  --ks-shadow-sm: 0 1px 2px var(--ks-shadow-color);
+  --ks-shadow: 0 18px 50px var(--ks-shadow-color);
+  --ks-nav-bg: color-mix(in srgb, var(--ks-panel) 90%, transparent);
   --fluid-accent: var(--ks-accent);
+  accent-color: var(--ks-accent);
 }
-.dark {
-  color-scheme: dark;
-  --ks-paper: #141414;
-  --ks-panel: #1c1c1c;
-  --ks-sunken: #171717;
-  --ks-tint: #262626;
-  --ks-line: #333;
-  --ks-line-strong: #454545;
-  --ks-ink: #f4f6fa;
-  --ks-quiet: #b5c0d1;
-  --ks-faint: #8a95a6;
-  --ks-blue: #a3c0ff;
-  --ks-accent: #8fb0ff;
-  --ks-accent-ink: #081630;
-  --ks-focus: #a3c0ff;
-  --ks-stone: #0f1114;
-  --ks-stone-line: #262a30;
-  --ks-gold: #e6b84c;
-  --ks-pass: #9ce1bd;
-  --ks-pass-bg: #1b3429;
-  --ks-review: #ffd18a;
-  --ks-review-bg: #392d20;
-  --ks-blocked: #ffb4ac;
-  --ks-blocked-bg: #402825;
-  --ks-scrim: rgb(0 0 0 / 60%);
-  --ks-shadow-color: rgb(0 0 0 / 40%);
-  --ks-shadow-sm: 0 1px 2px rgb(0 0 0 / 40%);
-  --ks-shadow: 0 18px 50px rgb(0 0 0 / 35%);
-  --ks-nav-bg: color-mix(in srgb, var(--ks-panel) 82%, transparent);
-}
+[data-verdict="review"] { outline: 1px solid var(--ks-quiet); outline-offset: -1px; }
+[data-verdict="blocked"] { font-weight: 600; }
 [data-kasauti-theme] {
   color: var(--ks-ink);
   background: var(--ks-panel);
   border: 1px solid var(--ks-line);
-  border-radius: var(--ks-radius-sm);
   padding: .4rem;
   min-height: 2.5rem;
   font: inherit;
@@ -98,4 +81,12 @@
     animation-duration: .01ms !important;
     transition-duration: .01ms !important;
   }
+}
+
+/* Solid status marks shared by the two static tools. */
+.kasauti-tool :is(.stage-ok .stage-icon,.valid .status-mark) {
+  background:var(--ks-pass);color:var(--ks-panel);border-radius:50%;
+}
+.kasauti-tool :is(.stage-bad .stage-icon,.invalid .status-mark) {
+  background:var(--ks-blocked);color:var(--ks-panel);border-radius:50%;
 }

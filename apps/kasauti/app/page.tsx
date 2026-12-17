@@ -1,1 +1,1 @@
-export { default } from "@/components/landing/Landing";
+export { default } from "@/components/landing/landing";

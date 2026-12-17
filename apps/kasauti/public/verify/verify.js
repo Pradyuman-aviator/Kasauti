@@ -221,33 +221,33 @@ function renderStatementAndBindings(statement) {
   const now = new Date();
   byId("checked-at").textContent = `Checked against ${now.toISOString().replace(/\.\d{3}Z$/, "Z")}`;
 
-  addBindingRow(tbody, "Subject name", makeCode(subject.name || "—"));
-  addBindingRow(tbody, "Subject SHA-256", makeCode(subjectSha || "—"));
+  addBindingRow(tbody, "Subject name", makeCode(subject.name || "-"));
+  addBindingRow(tbody, "Subject SHA-256", makeCode(subjectSha || "-"));
 
-  const envLabel = env.name && env.id ? `${env.name} (${env.id})` : (env.name || env.id || "—");
+  const envLabel = env.name && env.id ? `${env.name} (${env.id})` : (env.name || env.id || "-");
   addBindingRow(tbody, "Environment", document.createTextNode(envLabel));
 
-  const policyNodes = [makeCode(policy.digest || "—")];
+  const policyNodes = [makeCode(policy.digest || "-")];
   if (policy.id) {
     policyNodes.push(document.createTextNode(` (${policy.id})`));
   }
   addBindingRow(tbody, "Policy digest", ...policyNodes);
 
-  const baselineText = baseline.version !== undefined ? `v${baseline.version}` : "—";
+  const baselineText = baseline.version !== undefined ? `v${baseline.version}` : "-";
   const baselineNodes = [document.createTextNode(baselineText)];
   if (baseline.snapshotDigest) {
     baselineNodes.push(document.createTextNode(" · snapshot "), makeCode(baseline.snapshotDigest));
   }
   addBindingRow(tbody, "Baseline", ...baselineNodes);
 
-  addBindingRow(tbody, "Deployment strategy", makeCode(deployment.strategyId || "—"));
-  addBindingRow(tbody, "Strategy digest", makeCode(deployment.strategyDigest || "—"));
+  addBindingRow(tbody, "Deployment strategy", makeCode(deployment.strategyId || "-"));
+  addBindingRow(tbody, "Strategy digest", makeCode(deployment.strategyDigest || "-"));
 
   const verdict = String(predicate.verificationResult || "UNKNOWN");
   addBindingRow(tbody, "Verdict", makeBadge(verdict, verdict));
-  addBindingRow(tbody, "Purpose", makeCode(predicate.purpose || "—"));
-  addBindingRow(tbody, "Issued", makeCode(predicate.timeVerified || "—"));
-  addBindingRow(tbody, "Expires", makeCode(predicate.expiresAt || "—"));
+  addBindingRow(tbody, "Purpose", makeCode(predicate.purpose || "-"));
+  addBindingRow(tbody, "Issued", makeCode(predicate.timeVerified || "-"));
+  addBindingRow(tbody, "Expires", makeCode(predicate.expiresAt || "-"));
 
   const expiresMs = predicate.expiresAt ? Date.parse(predicate.expiresAt) : Number.NaN;
   if (Number.isNaN(expiresMs)) {
@@ -358,7 +358,7 @@ async function verifyCurrent() {
       if (!entry || typeof entry.sig !== "string") continue;
       const derBytes = decodeBase64(entry.sig);
       const p1363Sig = derToP1363(derBytes);
-      lastSigSummary = { keyid: entry.keyid || "—", derBytes: derBytes.byteLength, p1363Bytes: p1363Sig.byteLength };
+      lastSigSummary = { keyid: entry.keyid || "-", derBytes: derBytes.byteLength, p1363Bytes: p1363Sig.byteLength };
       const verified = await crypto.subtle.verify(
         { name: "ECDSA", hash: "SHA-256" },
         publicKey,
@@ -374,12 +374,12 @@ async function verifyCurrent() {
     const meta = [
       ["Payload type", envelope.payloadType],
       ["PAE size", `${paeBytes.byteLength} bytes`],
-      ["Signature keyid", (matchedSig || lastSigSummary)?.keyid || "—"],
+      ["Signature keyid", (matchedSig || lastSigSummary)?.keyid || "-"],
       [
         "DER → P1363",
         matchedSig || lastSigSummary
           ? `${(matchedSig || lastSigSummary).derBytes} B → ${(matchedSig || lastSigSummary).p1363Bytes} B (r‖s)`
-          : "—",
+          : "-",
       ],
     ];
     renderCryptoMeta(meta);

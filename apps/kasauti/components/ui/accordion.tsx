@@ -20,7 +20,7 @@ import { Accordion as AccordionPrimitive } from "@base-ui/react/accordion";
 const useIsoLayoutEffect =
   typeof window !== "undefined" ? useLayoutEffect : useEffect;
 import { cn } from "@/lib/utils";
-import { useIcons } from "@/lib/icon-context";
+import { Right as ChevronRight } from "@/lib/icons";
 import { spring } from "@/lib/springs";
 import { omit } from "@/lib/omit";
 import { fontWeights } from "@/lib/font-weight";
@@ -722,8 +722,8 @@ interface AccordionTriggerProps
 
 const AccordionTrigger = forwardRef<HTMLButtonElement, AccordionTriggerProps>(
   ({ children, className, ...props }, ref) => {
-    const icons = useIcons();
-    const ChevronRight = icons["chevron-right"];
+
+
     const groupCtx = useAccordionGroup();
     const { index, isOpen, triggerRef, highlight } = useAccordionItemContext();
     const shape = useShape();

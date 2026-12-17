@@ -265,3 +265,5 @@ main { padding-top: 32px; padding-bottom: 32px; }
 .btn:active:not(:disabled), .preset:active { transform: scale(.98); }
 .btn-primary:hover:not(:disabled) { transform: translateY(-1px); }
 :focus-visible { outline-color: var(--ks-focus); }
+
+.tool-nav a { display:inline-flex; align-items:center; gap:.4rem; }

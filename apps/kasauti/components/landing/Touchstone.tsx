@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type CSSProperties } from "react";
-import { IconRotateClockwise2 } from "@tabler/icons-react";
+
 
 // A kasauti is the touchstone a jeweller streaks gold across to test it.
 // The hero replays the recorded N1 run in that form: the candidate is streaked,
@@ -73,7 +73,7 @@ export function Touchstone() {
       <figcaption>
         <p className="ts-note">Recorded N1 run on simulated payment traffic. A <i>kasauti</i> is the touchstone jewellers streak gold across to test it.</p>
         <button type="button" className="ts-replay" onClick={() => setRun((n) => n + 1)}>
-          <IconRotateClockwise2 size={15} aria-hidden /> Replay the test
+          Replay the test
         </button>
       </figcaption>
     </figure>

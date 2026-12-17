@@ -108,8 +108,8 @@ main.wrap {
 .panel-heading svg {
   width: 20px;
   height: 20px;
-  fill: none;
-  stroke: currentColor;
+  fill: currentColor;
+  stroke: none;
   stroke-width: 1.9;
   stroke-linecap: round;
   stroke-linejoin: round;

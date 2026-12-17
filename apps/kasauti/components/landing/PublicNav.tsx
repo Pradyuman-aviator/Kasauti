@@ -1,6 +1,6 @@
 "use client";
 
-import { IconBrandGithub, IconMenu2, IconShieldCheck } from "@tabler/icons-react";
+import { Github as IconBrandGithub, Menu as IconMenu2, ShieldCheck as IconShieldCheck } from "@/lib/icons";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/dashboard-ui/sheet";
 import { ThemeSwitch } from "./interactions";
 
