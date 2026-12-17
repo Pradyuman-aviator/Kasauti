@@ -1,0 +1,119 @@
+{
+  "stack": {
+    "VerifyStateMachineArn": "arn:aws:states:ap-south-1:<account-id>:stateMachine:VerifyStateMachine-OiS4EOYeZjNI",
+    "TableName": "kasauti-Table-HSQE66B2FAU0",
+    "DenyDirectDeployPolicyArn": "arn:aws:iam::<account-id>:policy/kasauti-DenyDirectDeployPolicy-MSdqxPFBKSom",
+    "RiskFeaturesProfileId": "ctmavn0",
+    "Linear20StrategyId": "duq6rd3",
+    "ProdEnvironmentId": "q2rcem4",
+    "ApplicationId": "s6wt1f7",
+    "StagingEnvironmentId": "sn9yogb",
+    "SignerKeyId": "523fd442-2fd8-4fe4-8b9b-43ef134c5e6c",
+    "BrokerUrl": "https://fb4yl3laaxdv7lepuchnfsifvq0jaqzw.lambda-url.ap-south-1.on.aws/"
+  },
+  "steps": [
+    {
+      "step": "verify v1 (bootstrap baseline)",
+      "result": {
+        "status": "SUCCEEDED",
+        "output": {
+          "app": "s6wt1f7",
+          "env": "q2rcem4",
+          "env_name": "prod",
+          "profile": "ctmavn0",
+          "profile_name": "risk-features",
+          "version": 1,
+          "strategy": "duq6rd3",
+          "requester": "arn:aws:iam::<account-id>:user/pradyuman",
+          "run_id": "run_e137ad8b1546",
+          "verdict": "PASS",
+          "baseline_version": null,
+          "static_blocked": false,
+          "content_sha256": "0c76f2a09606dd9ccbe5041152930366cc52032663cbebc0f59869c80c6e33a4",
+          "reasons": [],
+          "attestation_id": "att_run_e137ad8b1546"
+        },
+        "execution": "arn:aws:states:ap-south-1:<account-id>:execution:VerifyStateMachine-OiS4EOYeZjNI:cfae2af0-5307-45ad-b614-9342cd7fe4f8"
+      }
+    },
+    {
+      "step": "deploy v1 through the broker",
+      "result": {
+        "status": 403,
+        "body": {
+          "refused": "Kasauti: strategy duq6rd3 not allowed in prod"
+        }
+      }
+    },
+    {
+      "step": "verify v2 (generator refresh)",
+      "result": {
+        "status": "SUCCEEDED",
+        "output": {
+          "app": "s6wt1f7",
+          "env": "q2rcem4",
+          "env_name": "prod",
+          "profile": "ctmavn0",
+          "profile_name": "risk-features",
+          "version": 2,
+          "strategy": "duq6rd3",
+          "requester": "arn:aws:iam::<account-id>:user/pradyuman",
+          "run_id": "run_7c94b6e9aa53",
+          "verdict": "PASS",
+          "baseline_version": null,
+          "static_blocked": false,
+          "content_sha256": "c30981c4001d4532a90d6f81397c006578d743b54b7379c0ca0183e1d8b00882",
+          "reasons": [],
+          "attestation_id": "att_run_7c94b6e9aa53"
+        },
+        "execution": "arn:aws:states:ap-south-1:<account-id>:execution:VerifyStateMachine-OiS4EOYeZjNI:eee5d3ca-a930-4935-adf4-94da85c3886d"
+      }
+    },
+    {
+      "step": "verify v3 (repair option 1)",
+      "result": {
+        "status": "SUCCEEDED",
+        "output": {
+          "app": "s6wt1f7",
+          "env": "q2rcem4",
+          "env_name": "prod",
+          "profile": "ctmavn0",
+          "profile_name": "risk-features",
+          "version": 3,
+          "strategy": "duq6rd3",
+          "requester": "arn:aws:iam::<account-id>:user/pradyuman",
+          "run_id": "run_9ab1f9e66cee",
+          "verdict": "PASS",
+          "baseline_version": null,
+          "static_blocked": false,
+          "content_sha256": "b4a4e506efe03d055918896dfc3a40a28285b8133d7fe035dea9f3db53f51120",
+          "reasons": [],
+          "attestation_id": "att_run_9ab1f9e66cee"
+        },
+        "execution": "arn:aws:states:ap-south-1:<account-id>:execution:VerifyStateMachine-OiS4EOYeZjNI:add0050f-f9b2-4342-bdc4-990a62f1140c"
+      }
+    },
+    {
+      "step": "deploy v3 through the broker",
+      "result": {
+        "status": 403,
+        "body": {
+          "refused": "Kasauti: strategy duq6rd3 not allowed in prod"
+        }
+      }
+    },
+    {
+      "step": "direct StartDeployment of tampered v44",
+      "result": "REFUSED: BadRequestException: An error occurred (BadRequestException) when calling the StartDeployment operation: Error invoking extension kasauti-enforce: Unhandled error, Lambda Request ID: e4044ef9-0863-47de-a8e8-cbc84d230254"
+    },
+    {
+      "step": "broker: v3 with AllAtOnce",
+      "result": {
+        "status": 403,
+        "body": {
+          "refused": "Kasauti: strategy AppConfig.AllAtOnce not attested for prod (attested: duq6rd3)"
+        }
+      }
+    }
+  ]
+}

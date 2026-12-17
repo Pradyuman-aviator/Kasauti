@@ -1,0 +1,207 @@
+{
+  "stack": {
+    "VerifyStateMachineArn": "arn:aws:states:ap-south-1:<account-id>:stateMachine:VerifyStateMachine-OiS4EOYeZjNI",
+    "TableName": "kasauti-Table-HSQE66B2FAU0",
+    "DenyDirectDeployPolicyArn": "arn:aws:iam::<account-id>:policy/kasauti-DenyDirectDeployPolicy-MSdqxPFBKSom",
+    "RiskFeaturesProfileId": "ctmavn0",
+    "Linear20StrategyId": "duq6rd3",
+    "ProdEnvironmentId": "q2rcem4",
+    "StagingEnvironmentId": "sn9yogb",
+    "ApplicationId": "s6wt1f7",
+    "SignerKeyId": "523fd442-2fd8-4fe4-8b9b-43ef134c5e6c",
+    "BrokerUrl": "https://fb4yl3laaxdv7lepuchnfsifvq0jaqzw.lambda-url.ap-south-1.on.aws/"
+  },
+  "steps": [
+    {
+      "step": "verify v13 (bootstrap baseline)",
+      "result": {
+        "status": "SUCCEEDED",
+        "output": {
+          "app": "s6wt1f7",
+          "env": "q2rcem4",
+          "env_name": "prod",
+          "profile": "ctmavn0",
+          "profile_name": "risk-features",
+          "version": 13,
+          "strategy": "duq6rd3",
+          "requester": "arn:aws:iam::<account-id>:user/pradyuman",
+          "run_id": "run_cc92b76de7fe",
+          "verdict": "PASS",
+          "baseline_version": null,
+          "static_blocked": false,
+          "content_sha256": "0c76f2a09606dd9ccbe5041152930366cc52032663cbebc0f59869c80c6e33a4",
+          "reasons": [],
+          "attestation_id": "att_run_cc92b76de7fe"
+        },
+        "execution": "arn:aws:states:ap-south-1:<account-id>:execution:VerifyStateMachine-OiS4EOYeZjNI:c692ef26-d2d3-409c-a3f2-e41972e8d9a9"
+      }
+    },
+    {
+      "step": "deploy v13 through the broker",
+      "result": {
+        "status": 200,
+        "body": {
+          "action": "act_de278791e8",
+          "state": "SUBMITTED",
+          "deployment": 1,
+          "history": [
+            [
+              "PLANNED",
+              "LOCKED",
+              ""
+            ],
+            [
+              "LOCKED",
+              "RECHECKED",
+              ""
+            ],
+            [
+              "RECHECKED",
+              "ATTESTED",
+              ""
+            ],
+            [
+              "ATTESTED",
+              "SUBMITTING",
+              "latest seen 0, fence 1797490888047"
+            ],
+            [
+              "SUBMITTING",
+              "SUBMITTED",
+              "deployment 1"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "step": "deployment 1 state",
+      "result": "COMPLETE"
+    },
+    {
+      "step": "verify v14 (generator refresh)",
+      "result": {
+        "status": "SUCCEEDED",
+        "output": {
+          "app": "s6wt1f7",
+          "env": "q2rcem4",
+          "env_name": "prod",
+          "profile": "ctmavn0",
+          "profile_name": "risk-features",
+          "version": 14,
+          "strategy": "duq6rd3",
+          "requester": "arn:aws:iam::<account-id>:user/pradyuman",
+          "run_id": "run_d46c2f060638",
+          "verdict": "BLOCKED",
+          "baseline_version": "13",
+          "static_blocked": false,
+          "content_sha256": "c30981c4001d4532a90d6f81397c006578d743b54b7379c0ca0183e1d8b00882",
+          "reasons": [
+            {
+              "kind": "contract",
+              "id": "no-new-risky-approvals",
+              "field": null,
+              "from": null,
+              "to": null,
+              "count": null,
+              "requests": 37,
+              "effect": "BLOCKED"
+            },
+            {
+              "kind": "behaviour",
+              "id": null,
+              "field": "$.decision",
+              "from": "STEP_UP",
+              "to": "APPROVE",
+              "count": 185,
+              "requests": null,
+              "effect": "BLOCKED"
+            },
+            {
+              "kind": "behaviour",
+              "id": null,
+              "field": "$.decision",
+              "from": "DECLINE",
+              "to": "APPROVE",
+              "count": 37,
+              "requests": null,
+              "effect": "BLOCKED"
+            }
+          ],
+          "repair": {
+            "conflicts": [
+              [
+                "device_rules.new_device.fallback"
+              ]
+            ],
+            "options": [
+              {
+                "option": 1,
+                "revert": [
+                  "device_rules.new_device.fallback"
+                ],
+                "kept": 153,
+                "of": 154,
+                "weight": 1.0,
+                "exact": true,
+                "verdict": "PASS",
+                "reasons": []
+              }
+            ],
+            "guarantee": "minimum among repairs consistent with the failures found",
+            "tests_run": 16,
+            "seconds": 8.74,
+            "note": ""
+          }
+        },
+        "execution": "arn:aws:states:ap-south-1:<account-id>:execution:VerifyStateMachine-OiS4EOYeZjNI:f3876c57-0168-4910-929d-70ca75223ec4"
+      }
+    },
+    {
+      "step": "verify v15 (repair option 1)",
+      "result": {
+        "status": "SUCCEEDED",
+        "output": {
+          "app": "s6wt1f7",
+          "env": "q2rcem4",
+          "env_name": "prod",
+          "profile": "ctmavn0",
+          "profile_name": "risk-features",
+          "version": 15,
+          "strategy": "duq6rd3",
+          "requester": "arn:aws:iam::<account-id>:user/pradyuman",
+          "run_id": "run_85df45cd1b81",
+          "verdict": "PASS",
+          "baseline_version": "13",
+          "static_blocked": false,
+          "content_sha256": "b4a4e506efe03d055918896dfc3a40a28285b8133d7fe035dea9f3db53f51120",
+          "reasons": [],
+          "attestation_id": "att_run_85df45cd1b81"
+        },
+        "execution": "arn:aws:states:ap-south-1:<account-id>:execution:VerifyStateMachine-OiS4EOYeZjNI:3e48a100-c443-47e1-9213-596b8da2b83f"
+      }
+    },
+    {
+      "step": "deploy v15 through the broker",
+      "result": {
+        "status": 403,
+        "body": {
+          "refused": "Kasauti: environment changed since verification"
+        }
+      }
+    },
+    {
+      "step": "direct StartDeployment of tampered v44",
+      "result": "REFUSED: BadRequestException: An error occurred (BadRequestException) when calling the StartDeployment operation: Error invoking extension kasauti-enforce: Unhandled error, Lambda Request ID: b27fe42c-b5fd-420f-bc10-1996252de3c8"
+    },
+    {
+      "step": "broker: v15 with AllAtOnce",
+      "result": {
+        "status": 403,
+        "body": {
+          "refused": "Kasauti: environment changed since verification"
+        }
+      }
+    }
+  ]
+}

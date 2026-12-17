@@ -1,0 +1,177 @@
+{
+  "stack": {
+    "VerifyStateMachineArn": "arn:aws:states:ap-south-1:<account-id>:stateMachine:VerifyStateMachine-OiS4EOYeZjNI",
+    "TableName": "kasauti-Table-HSQE66B2FAU0",
+    "DenyDirectDeployPolicyArn": "arn:aws:iam::<account-id>:policy/kasauti-DenyDirectDeployPolicy-MSdqxPFBKSom",
+    "RiskFeaturesProfileId": "ctmavn0",
+    "Linear20StrategyId": "duq6rd3",
+    "ProdEnvironmentId": "q2rcem4",
+    "ApplicationId": "s6wt1f7",
+    "StagingEnvironmentId": "sn9yogb",
+    "SignerKeyId": "523fd442-2fd8-4fe4-8b9b-43ef134c5e6c",
+    "BrokerUrl": "https://fb4yl3laaxdv7lepuchnfsifvq0jaqzw.lambda-url.ap-south-1.on.aws/"
+  },
+  "steps": [
+    {
+      "step": "verify v9 (bootstrap baseline)",
+      "result": {
+        "status": "SUCCEEDED",
+        "output": {
+          "app": "s6wt1f7",
+          "env": "q2rcem4",
+          "env_name": "prod",
+          "profile": "ctmavn0",
+          "profile_name": "risk-features",
+          "version": 9,
+          "strategy": "duq6rd3",
+          "requester": "arn:aws:iam::<account-id>:user/pradyuman",
+          "run_id": "run_da2119234429",
+          "verdict": "PASS",
+          "baseline_version": null,
+          "static_blocked": false,
+          "content_sha256": "0c76f2a09606dd9ccbe5041152930366cc52032663cbebc0f59869c80c6e33a4",
+          "reasons": [],
+          "attestation_id": "att_run_da2119234429"
+        },
+        "execution": "arn:aws:states:ap-south-1:<account-id>:execution:VerifyStateMachine-OiS4EOYeZjNI:81528f67-147f-4e51-90f3-bab225331ccc"
+      }
+    },
+    {
+      "step": "deploy v9 through the broker",
+      "result": {
+        "status": 200,
+        "body": {
+          "action": "act_e99d67da37",
+          "state": "REJECTED",
+          "deployment": null,
+          "history": [
+            [
+              "PLANNED",
+              "LOCKED",
+              ""
+            ],
+            [
+              "LOCKED",
+              "RECHECKED",
+              ""
+            ],
+            [
+              "RECHECKED",
+              "ATTESTED",
+              ""
+            ],
+            [
+              "ATTESTED",
+              "SUBMITTING",
+              "latest seen 0, fence 1797490704910"
+            ],
+            [
+              "SUBMITTING",
+              "REJECTED",
+              "BadRequestException: An error occurred (BadRequestException) when calling the StartDeployment operation: Error invoking extension kasauti-enforce: Unhandled error, Lambda Request ID: e5c2f804-33f9-43fc-bea8-741f901d8ab6"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "step": "verify v10 (generator refresh)",
+      "result": {
+        "status": "SUCCEEDED",
+        "output": {
+          "app": "s6wt1f7",
+          "env": "q2rcem4",
+          "env_name": "prod",
+          "profile": "ctmavn0",
+          "profile_name": "risk-features",
+          "version": 10,
+          "strategy": "duq6rd3",
+          "requester": "arn:aws:iam::<account-id>:user/pradyuman",
+          "run_id": "run_ee22f153c808",
+          "verdict": "PASS",
+          "baseline_version": null,
+          "static_blocked": false,
+          "content_sha256": "c30981c4001d4532a90d6f81397c006578d743b54b7379c0ca0183e1d8b00882",
+          "reasons": [],
+          "attestation_id": "att_run_ee22f153c808"
+        },
+        "execution": "arn:aws:states:ap-south-1:<account-id>:execution:VerifyStateMachine-OiS4EOYeZjNI:ffb4a914-7300-4ea3-bae3-75396cb95dd6"
+      }
+    },
+    {
+      "step": "verify v11 (repair option 1)",
+      "result": {
+        "status": "SUCCEEDED",
+        "output": {
+          "app": "s6wt1f7",
+          "env": "q2rcem4",
+          "env_name": "prod",
+          "profile": "ctmavn0",
+          "profile_name": "risk-features",
+          "version": 11,
+          "strategy": "duq6rd3",
+          "requester": "arn:aws:iam::<account-id>:user/pradyuman",
+          "run_id": "run_94c7defb16e9",
+          "verdict": "PASS",
+          "baseline_version": null,
+          "static_blocked": false,
+          "content_sha256": "b4a4e506efe03d055918896dfc3a40a28285b8133d7fe035dea9f3db53f51120",
+          "reasons": [],
+          "attestation_id": "att_run_94c7defb16e9"
+        },
+        "execution": "arn:aws:states:ap-south-1:<account-id>:execution:VerifyStateMachine-OiS4EOYeZjNI:161bbbcd-144e-4c70-9d2e-08807486944e"
+      }
+    },
+    {
+      "step": "deploy v11 through the broker",
+      "result": {
+        "status": 200,
+        "body": {
+          "action": "act_b0548148f5",
+          "state": "REJECTED",
+          "deployment": null,
+          "history": [
+            [
+              "PLANNED",
+              "LOCKED",
+              ""
+            ],
+            [
+              "LOCKED",
+              "RECHECKED",
+              ""
+            ],
+            [
+              "RECHECKED",
+              "ATTESTED",
+              ""
+            ],
+            [
+              "ATTESTED",
+              "SUBMITTING",
+              "latest seen 0, fence 1797490715567"
+            ],
+            [
+              "SUBMITTING",
+              "REJECTED",
+              "BadRequestException: An error occurred (BadRequestException) when calling the StartDeployment operation: Error invoking extension kasauti-enforce: Unhandled error, Lambda Request ID: c884bc6d-5d47-45ea-bb2e-d09b5efc0eec"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "step": "direct StartDeployment of tampered v44",
+      "result": "REFUSED: BadRequestException: An error occurred (BadRequestException) when calling the StartDeployment operation: Error invoking extension kasauti-enforce: Unhandled error, Lambda Request ID: c167bf5c-7c50-43da-b69e-eb0352398f58"
+    },
+    {
+      "step": "broker: v11 with AllAtOnce",
+      "result": {
+        "status": 403,
+        "body": {
+          "refused": "Kasauti: strategy AppConfig.AllAtOnce not attested for prod (attested: duq6rd3)"
+        }
+      }
+    }
+  ]
+}
