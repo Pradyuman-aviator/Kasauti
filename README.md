@@ -95,6 +95,7 @@ The stress suites found 13 engine and 30 gate failure paths (crashes, wrong allo
 | Stress suites: 1,000 generated, 90 hand-written, 106 gate attacks | See "Stress tested" above |
 | Evidence dashboard | Static dashboard over real local runs |
 | Plain-English verdict summary (Claude on Amazon Bedrock), advisory only | Implemented; runs in the AWS Step Functions path after Verify. It reads only the record, rejects any summary with a number not in the record, and fails soft. It is not used for the verdict, repair or signing. Model access is not yet enabled on the team account, so the step currently returns `unavailable` and the verdict is unchanged |
+| Contract-rule drafting (Claude on Bedrock, `kasauti draft-rules N1 [--blind]`) | Implemented, tested locally with a fake model client. Each draft must hold on every replay under known-good versions and is scored on known-bad ones. Passing drafts are PROPOSED T3 rules and a contract snippet. A drafted rule cannot be enforced directly: it blocks only after a person adds it to the contract. No run against the real model yet (model access pending) |
 | AWS Config rules, Lambda code signing, break-glass flow, policy compiler conflict checks | Designed, not implemented |
 | Everything else in the design doc | Designed, not implemented |
 
@@ -134,6 +135,7 @@ python -m kasauti.cli demo N18     # a duplicate payment only a sequence can see
 python -m kasauti.cli demo N19     # retry amplification under a fault plan
 python -m kasauti.cli demo N17     # biased sampling vs weighted estimate
 python -m kasauti.cli demo INCIDENT  # investigation, replay-proven rollback, second push blocked
+python -m kasauti.cli draft-rules N1 --blind --model <bedrock-model-id>  # needs AWS credentials and Bedrock model access
 ```
 
 Other scenarios: `N2 N6 N7 N9 N13 N20 N21 N23 N25 S4 S5 S9 S10 S11` (`S10` is the 400-mutation gate fuzz, about 80 s). Real outage mechanisms at toy scale (SIMULATED, source postmortem named in each module under `demo/chillar_pay/outages/`): `S1 S2 S3 S7 S8 N3 N4 N5 N10 N11`. Incident catalogue (SIMULATED, 18 public config-change postmortems, including 3 documented misses): `I01`-`I18`, table in [`docs/incidents.md`](docs/incidents.md).
@@ -154,7 +156,7 @@ Other scenarios: `N2 N6 N7 N9 N13 N20 N21 N23 N25 S4 S5 S9 S10 S11` (`S10` is th
 
 ## What it is not
 
-Not an AI on-call agent, and no LLM makes a decision. Not a safety guarantee: a verdict is evidence about the requests, contracts and tests that were run. Repairs are "minimum among repairs consistent with the failures found", not proven optimal. All payment traffic and money in the demo is SIMULATED.
+Not an AI on-call agent, and no LLM makes a decision. Claude on Bedrock is used in two advisory places: summarising a verdict, and drafting candidate contract rules that replay checks and a person adopts. Not a safety guarantee: a verdict is evidence about the requests, contracts and tests that were run. Repairs are "minimum among repairs consistent with the failures found", not proven optimal. All payment traffic and money in the demo is SIMULATED.
 
 ## Layout and contributing
 

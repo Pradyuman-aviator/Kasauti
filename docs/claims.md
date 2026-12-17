@@ -41,6 +41,8 @@ Labels: **MEASURED** (our own runs) · **ESTIMATED** (extrapolated, assumptions 
 | In real AWS, the runtime scope guard is the only role that can change the inventory: the job role's direct write gets `AccessDeniedException`; with the empty (all-SELECTED) plan, 0 of 149 cancellations execute; the verified plan executes its 9 remaining targets; a re-enabled target is skipped, a new match refused, a second run stops at the shared 12-target budget (2 of 5), a revoked grant refused | MEASURED in AWS on a SIMULATED inventory | `docs/aws-evidence/scope-guard-20261217.md`; `tests/unit/test_scope_guard_aws.py` |
 | The LLM summary step cannot change a verdict: with the model unavailable, Step Functions run `run_41877a4be05a` (v20) still returned BLOCKED with its repair, and the summary status was `unavailable` | MEASURED in AWS | Step Functions execution output; `tests/unit/test_explain.py` |
 | A summary with a number not in the record is rejected (shown as no summary) | MEASURED locally with a fake model client | `tests/unit/test_explain.py` |
+| Drafted contract rules are checked by replay: one violated by known-good behaviour, one about data the record lacks, and one that is code are each rejected; the real N1 invariant passes and catches v43 requests | MEASURED locally (N1, 400 requests, SIMULATED traffic); drafts came from a fake model client | `tests/unit/test_draft_check.py`, `tests/unit/test_drafter.py` |
+| A model-drafted rule cannot be ENFORCED in any tier, even with hand-set confidence | MEASURED locally | `tests/unit/test_rule_lifecycle.py` |
 
 ## Benchmark (development set)
 

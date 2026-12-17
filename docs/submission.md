@@ -91,3 +91,5 @@ AppConfig (environments, profiles, deployment strategies, `PRE_START_DEPLOYMENT`
 The verdicts are deterministic: no language model makes or influences a block/pass decision.
 
 Inside the product, Claude on Amazon Bedrock writes an optional plain-English summary of a verdict for reviewers. It is labelled "AI summary, not evidence". It sees only the evidence record. Any summary that contains a number not in the record is discarded. A failure leaves the verdict untouched.
+
+Claude on Bedrock can also draft candidate contract rules (`kasauti draft-rules`). Each draft is replayed against recorded traffic. It is rejected if any known-good version breaks it, and otherwise scored on how many requests of known-bad versions it catches. A draft never blocks anything by itself: a person must add it to the contract.
