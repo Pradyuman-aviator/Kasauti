@@ -45,10 +45,15 @@ class AwsAppConfig:
         nums = [d["DeploymentNumber"] for d in self.list_deployments(app, env)]
         return max(nums) if nums else 0
 
-    def deployed_version(self, app: str, env: str, profile: str) -> Any:
+    def deployed_versions(self, app: str, env: str, profile: str) -> list[Any]:
         done = [d for d in self.list_deployments(app, env)
                 if d["State"] == "COMPLETE" and d["ConfigurationProfileId"] == profile]
-        return max(done, key=lambda d: d["DeploymentNumber"])["ConfigurationVersion"] if done else None
+        return list(dict.fromkeys(
+            d["ConfigurationVersion"] for d in sorted(done, key=lambda d: d["DeploymentNumber"], reverse=True)
+        ))
+
+    def deployed_version(self, app: str, env: str, profile: str) -> Any:
+        return next(iter(self.deployed_versions(app, env, profile)), None)
 
     def get_deployment(self, app: str, env: str, number: int) -> dict[str, Any]:
         return self.client.get_deployment(ApplicationId=app, EnvironmentId=env, DeploymentNumber=number)

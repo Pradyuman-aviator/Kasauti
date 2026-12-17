@@ -1,7 +1,6 @@
 import base64
 import json
 from pathlib import Path
-from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
@@ -9,7 +8,9 @@ import yaml
 
 from demo.chillar_pay.data import risk_features_v42, risk_features_v43
 from kasauti.aws import handlers
+from kasauti.aws.adapters import AwsAppConfig
 from kasauti.rules.risk_features import StaticValidationError, appconfig_validator, validate_risk_features
+from kasauti.rules.structure import mine_structure
 
 
 @pytest.mark.parametrize("generator", [risk_features_v42, risk_features_v43])
@@ -62,12 +63,12 @@ def test_cloudformation_declares_both_validators_and_permission():
     assert resources["RiskFeaturesValidatorPermission"]["Properties"]["Principal"] == "appconfig.amazonaws.com"
 
 
-def test_invalid_static_candidate_is_blocked_before_replay(monkeypatch):
+@pytest.mark.parametrize("candidate", [b'{"categories":{}}', b'{"categories":'])
+def test_invalid_static_candidate_is_blocked_before_replay(monkeypatch, candidate):
     event = {"app": "app", "env": "staging", "profile": "risk", "profile_name": "risk-features", "version": 43}
-    inp = SimpleNamespace(profile="risk-features", candidate_version=43, baseline_version=42)
-    candidate = json.dumps(risk_features_v42() | {"categories": {}}).encode()
     deps = Mock()
-    monkeypatch.setattr(handlers, "_inputs", lambda _: (inp, candidate, 42))
+    monkeypatch.setattr(handlers, "_appconfig", Mock())
+    monkeypatch.setattr(handlers, "_configuration", lambda *_: (candidate, b"{}", 42, [42, 41]))
     monkeypatch.setattr(handlers, "_deps", lambda: deps)
     replay = Mock()
     monkeypatch.setattr(handlers, "verify", replay)
@@ -77,3 +78,48 @@ def test_invalid_static_candidate_is_blocked_before_replay(monkeypatch):
     assert result["static_blocked"] is True
     replay.assert_not_called()
     assert deps.put_run.call_args.args[0]["reasons"][0]["id"] == "risk-features-structure"
+    assert deps.put_run.call_args.args[0]["coverage"]["requests"] == 0
+
+
+def test_mining_uses_shared_fields_and_ignores_variable_category_keys():
+    versions = [
+        {"metadata": {"edition": 1, "optional": True}, "categories": {"a": {}}},
+        {"metadata": {"edition": 1.1}, "categories": {"a": {}, "b": {}}},
+    ]
+    assert mine_structure(versions[:1]) == []
+    mined = mine_structure(versions, variable_key_paths=frozenset({("categories",)}))
+    assert [rule.path for rule in mined] == [("categories",), ("metadata",), ("metadata", "edition")]
+    assert mined[-1].finding({"metadata": {"edition": True}})["observed"] == "bool"
+    assert mined[-1].finding({"metadata": {"edition": 2}}) is None
+
+
+def test_stage1_reviews_drift_mined_from_distinct_trusted_deployments(monkeypatch):
+    event = {"app": "app", "env": "staging", "profile": "risk", "profile_name": "risk-features",
+             "version": 43, "corpus_n": 2}
+    snapshots = {n: risk_features_v42() | {"release": n} for n in (41, 42)}
+    snapshots[43] = risk_features_v42()
+    client = Mock(spec=AwsAppConfig)
+    client.deployed_versions.return_value = [42, 41]
+    client.get_content.side_effect = lambda app, profile, version: json.dumps(snapshots[version]).encode()
+    deps = Mock()
+    monkeypatch.setattr(handlers, "_appconfig", lambda: client)
+    monkeypatch.setattr(handlers, "_deps", lambda: deps)
+    result = handlers.verify_handler(event)
+    assert result["verdict"] == "REVIEW_REQUIRED"
+    assert result["static_blocked"] is False
+    assert [c.args[2] for c in client.get_content.call_args_list] == [43, 42, 41]
+    findings = deps.put_run.call_args.args[0]["reasons"]
+    assert [(f["tier"], f["field"], f["observed"], f["observations"]) for f in findings] == [
+        ("T1", "release", "missing", 2)
+    ]
+
+
+def test_appconfig_history_deduplicates_completed_revisions_and_filters_profile():
+    client = Mock()
+    rows = [(9, "COMPLETE", "risk", 42), (8, "COMPLETE", "risk", 42), (7, "COMPLETE", "risk", 41),
+            (10, "DEPLOYING", "risk", 43), (11, "COMPLETE", "pricing", 43)]
+    client.list_deployments.return_value = {"Items": [
+        {"DeploymentNumber": number, "State": state, "ConfigurationProfileId": profile, "ConfigurationVersion": version}
+        for number, state, profile, version in rows
+    ]}
+    assert AwsAppConfig(client).deployed_versions("app", "env", "risk") == [42, 41]
