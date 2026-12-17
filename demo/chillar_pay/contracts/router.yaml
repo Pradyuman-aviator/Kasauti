@@ -1,0 +1,18 @@
+# N11 contract for the router profile, read by every live build of order_router. SIMULATED.
+# Source: SEC proceeding 3-15570 on Knight Capital, 1 Aug 2012 (repurposed flag).
+profile: router
+consumer: order_router
+critical: true
+
+fields:
+  "$.route":        {comparator: exact, critical: true}
+  "$.shares_sent":  {comparator: numeric, abs_tol: 0, critical: true}
+  "$.child_orders": {comparator: ignore}
+
+invariants:
+  - id: never-send-more-than-ordered
+    rule: "shares_sent <= quantity"
+    category: financial
+    overridable: false
+
+permitted_changes: []

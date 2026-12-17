@@ -1,0 +1,19 @@
+# N4 contract for the ledger profile, read by ledger_writer. SIMULATED.
+# Replay records write intents; the reply the caller sees is not enough.
+profile: ledger
+consumer: ledger_writer
+critical: true
+
+fields:
+  "$.status":               {comparator: exact, critical: true}
+  "$.entry_id":             {comparator: exact}
+  "$.write_intents":        {comparator: exact, critical: true}
+  "$.unconditional_writes": {comparator: ignore}
+
+invariants:
+  - id: ledger-writes-are-conditional
+    rule: "unconditional_writes == 0"
+    category: financial
+    overridable: false
+
+permitted_changes: []

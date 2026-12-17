@@ -1,0 +1,12 @@
+# N5 contract for the notify profile, read by notify. SIMULATED.
+profile: notify
+consumer: notify
+critical: true
+
+fields:
+  "$.notified":       {comparator: exact, critical: true}
+  # Side effects: the number of outbound calls per request must not change.
+  # critical: true blocks; critical: false would make it REVIEW_REQUIRED above 1%.
+  "$.outbound_calls": {comparator: count, critical: true}
+
+permitted_changes: []
