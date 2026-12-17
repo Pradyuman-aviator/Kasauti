@@ -1,7 +1,42 @@
 # infra/
 
-SAM template, samconfig, IAM deny policies and boundaries, code signing.
+SAM template for the AWS side of Kasauti (design doc §6). Owner: Pradyuman.
 
-- Design doc: §6.4, §6.6
-- Issues: #2, #3, #16
-- Owner: Pradyuman (C/D)
+## What it creates
+
+| Resource | Job |
+|---|---|
+| AppConfig app `chillar-pay`, envs `prod` and `staging`, profiles `risk-features` and `pricing`, strategy `lin20-5m` | The configs Kasauti guards |
+| `EnforceFunction` + AppConfig extension on `PRE_START_DEPLOYMENT`, associated at the application level | Stage 2: refuses deployments without a valid attestation and broker intent |
+| `VerifyStateMachine` (Step Functions Standard) with Verify, Repair and Attest Lambdas | Stage 1 |
+| `BrokerFunction` with a Function URL (AWS_IAM) | The only path to `StartDeployment` |
+| KMS key `ECC_NIST_P256` (SIGN_VERIFY) | Signs attestations; only the signer role may sign |
+| DynamoDB table, S3 evidence bucket | Attestation index, intents, locks, runs |
+| `DenyDirectDeployPolicy` | Attach to every human, CI and agent role so only the broker deploys |
+| Budget alert (optional email) | Protects the free credits |
+
+## Prerequisites (one time)
+
+1. An IAM user or SSO role with admin rights in the team account. **Not root.**
+2. `aws configure`: region **`ap-south-1`**.
+3. `aws sts get-caller-identity` must work.
+4. An S3 bucket for deployment artifacts: `aws s3 mb s3://kasauti-artifacts-<your-suffix>`.
+
+## Build and deploy (no SAM CLI or Docker needed)
+
+```bash
+python infra/build.py
+aws cloudformation package --template-file infra/template.yaml \
+    --s3-bucket kasauti-artifacts-<your-suffix> --output-template-file build/packaged.yaml
+aws cloudformation deploy --template-file build/packaged.yaml --stack-name kasauti \
+    --capabilities CAPABILITY_IAM CAPABILITY_AUTO_EXPAND --region ap-south-1 \
+    --parameter-overrides BudgetEmail=<you@example.com>
+aws cloudformation describe-stacks --stack-name kasauti --query "Stacks[0].Outputs"
+```
+
+## Known deviations from the design doc (stated honestly)
+
+- Stage 2 fetches the signer public key with `kms:GetPublicKey` at cold start instead of bundling it in a code-signed package (P2: code signing).
+- Evidence bucket uses SSE-S3, not SSE-KMS, to keep KMS costs down.
+- The conflicting-update guard (`LatestDeploymentNumber`) is not passed yet; the broker's environment lock plus reconciliation by action token prevents duplicate deployments. Confirm the parameter in the #1 sandbox tests.
+- The corpus replayed in AWS is SIMULATED demo traffic until the capture layer (#5) is deployed.
