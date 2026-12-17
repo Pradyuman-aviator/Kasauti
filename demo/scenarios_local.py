@@ -56,6 +56,15 @@ def print_result(title: str, res: Any) -> None:
 
 def run_scenario(name: str) -> dict[str, Any]:
     name = name.upper()
+    if name in ("N18", "N19"):
+        from demo import state_scenarios
+        return getattr(state_scenarios, f"run_{name.lower()}")()
+    if name == "N17":
+        from demo.n17_sampling import run_n17
+        return run_n17()
+    if name == "GATE":
+        from demo.gate_world import run_gate_demo
+        return run_gate_demo()
     if name == "S6":
         from demo.scope_scenarios import run_s6
         return run_s6()
