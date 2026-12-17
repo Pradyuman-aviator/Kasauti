@@ -31,16 +31,19 @@ def _cond_ok(item: dict[str, Any] | None, cond: str | None, values: dict[str, An
     if not cond:
         return True
     parts = [p.strip() for p in cond.split(" AND ")]
+    matches = []
     for p in parts:
         if m := _NOT_EXISTS.match(p):
-            if item is not None and m[1] in item:
-                return False
+            matches.append(item is None or m[1] not in item)
         elif m := _EQUALS.match(p):
-            if item is None or item.get(m[1]) != values.get(m[2]):
-                return False
+            if m[2] not in values:
+                raise Unsupported(f"condition value is missing: {m[2]}")
+            val = values[m[2]]
+            matches.append(item is not None and m[1] in item and item[m[1]] == val
+                           and isinstance(item[m[1]], bool) == isinstance(val, bool))
         else:
             raise Unsupported(f"condition not modelled: {p}")
-    return True
+    return all(matches)
 
 
 @dataclass
@@ -50,7 +53,10 @@ class Table:
     items: dict[tuple, dict[str, Any]] = field(default_factory=dict)
 
     def _k(self, item: dict[str, Any]) -> tuple:
-        return (item[self.key], item.get(self.sort)) if self.sort else (item[self.key],)
+        keys = (self.key, self.sort) if self.sort is not None else (self.key,)
+        if any(key not in item for key in keys):
+            raise Unsupported("primary key attributes are required")
+        return tuple(item[key] for key in keys)
 
     def get_item(self, key: dict[str, Any]) -> dict[str, Any] | None:
         it = self.items.get(self._k(key))
@@ -63,11 +69,13 @@ class Table:
 
     def update_item(self, key: dict[str, Any], set_: dict[str, Any], condition: str | None = None,
                     values: dict | None = None) -> None:
+        if self.key in set_ or (self.sort is not None and self.sort in set_):
+            raise Unsupported("cannot update primary key attributes")
         cur = self.items.get(self._k(key))
         if not _cond_ok(cur, condition, values or {}):
             raise ConditionalCheckFailed(condition)
         new = copy.deepcopy(cur) if cur else dict(key)
-        new.update(set_)
+        new.update(copy.deepcopy(set_))
         self.items[self._k(key)] = new
 
     def delete_item(self, key: dict[str, Any], condition: str | None = None, values: dict | None = None) -> None:
@@ -76,7 +84,13 @@ class Table:
         self.items.pop(self._k(key), None)
 
     def query(self, pk_value: Any) -> list[dict[str, Any]]:
-        return [copy.deepcopy(v) for k, v in sorted(self.items.items(), key=lambda kv: str(kv[0])) if k[0] == pk_value]
+        matches = [(key, value) for key, value in self.items.items() if key[0] == pk_value]
+        if self.sort is not None:
+            try:
+                matches.sort(key=lambda pair: pair[0][1])
+            except TypeError as error:
+                raise Unsupported("inconsistent sort key types") from error
+        return [copy.deepcopy(value) for _, value in matches]
 
     def scan(self) -> list[dict[str, Any]]:
         return [copy.deepcopy(v) for v in self.items.values()]
