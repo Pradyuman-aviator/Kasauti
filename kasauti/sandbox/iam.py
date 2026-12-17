@@ -14,7 +14,12 @@ AWS_CREDENTIAL_ENV = frozenset({
     "AWS_CONTAINER_CREDENTIALS_RELATIVE_URI",
     "AWS_CONTAINER_AUTHORIZATION_TOKEN",
     "AWS_CONTAINER_AUTHORIZATION_TOKEN_FILE",
+    "AWS_PROFILE",
+    "AWS_DEFAULT_PROFILE",
 })
+
+# Pointed at an empty file in the child, so boto3 can't fall back to ~/.aws on disk.
+AWS_CREDENTIAL_FILES = ("AWS_SHARED_CREDENTIALS_FILE", "AWS_CONFIG_FILE")
 
 
 def verify_denied_permissions(

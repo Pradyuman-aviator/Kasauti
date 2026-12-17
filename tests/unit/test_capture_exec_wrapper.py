@@ -6,6 +6,8 @@ from pathlib import Path
 
 import pytest
 
+pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="POSIX shell wrapper; runs on Linux CI and in Lambda")
+
 WRAPPER = Path(__file__).resolve().parents[2] / "kasauti" / "capture" / "lambda_exec_wrapper.sh"
 RUNTIME = (
     sys.executable,
