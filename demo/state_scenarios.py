@@ -6,7 +6,7 @@ from typing import Any
 
 from demo.chillar_pay import data, fraud_check, payment_callback
 from kasauti.faults.plan import FaultPlan
-from kasauti.sequences.replay import StateInvariant, verify_faults, verify_sequences
+from kasauti.sequences.replay import StateInvariant, reconstruct_sequences, verify_faults, verify_sequences
 
 TABLES = {"ledger": ("payment_id", "entry_id")}
 ONE_CREDIT = StateInvariant("one-credit-per-payment", "ledger", "payment_id", 1, {"type": "CREDIT"})
@@ -17,7 +17,8 @@ def snap(profile: str, cfg: dict[str, Any], v: Any) -> dict[str, Any]:
 
 
 def n18(n: int = 200) -> dict[str, Any]:
-    seqs = [[("payment_callback", {"payment_id": r["payment_id"], "amount": r["amount"]})] for r in data.traffic(n)]
+    events = (("payment_callback", {"payment_id": r["payment_id"], "amount": r["amount"]}) for r in data.traffic(n))
+    seqs = reconstruct_sequences(events, "payment_id")
     return verify_sequences(seqs, {"payment_callback": payment_callback.handler},
                             snap("ledger", {"dedupe_window_s": 600}, 7), snap("ledger", {"dedupe_window_s": 0}, 8),
                             TABLES, {"payment_callback"}, [ONE_CREDIT])
