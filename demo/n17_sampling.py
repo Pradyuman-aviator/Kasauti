@@ -9,6 +9,7 @@ naive fraction "changed / replayed" overstates the production rate.
 from __future__ import annotations
 
 import dataclasses
+import statistics
 from typing import Any
 
 from demo.chillar_pay import data
@@ -49,16 +50,20 @@ def run(seed: int = 0, production: int = 20000) -> dict[str, Any]:
     est = estimation_sample(captured, size=400, seed=seed)
     est_changed = changed_set(base, [r for r, _, _ in est])
     rows = [(r["payment_id"] in est_changed, p, s) for r, p, s in est]
-    w = weighted_rate(rows, seed=seed)
+    w = weighted_rate(rows, seed=seed, population_size=sum(c["seen"] for c in counts.values()))
     return {"true_rate": true_rate, "naive_fraction": naive, "weighted": w.to_json(),
             "covered": w.low <= true_rate <= w.high, "discovery_size": len(disc), "estimation_size": len(est),
             "capture_counts": counts}
 
 
 def run_n17(seeds: int = 10) -> dict[str, Any]:
+    if seeds < 1:
+        raise ValueError("N17 requires at least one seed")
     runs = [run(s) for s in range(seeds)]
     first = runs[0]
     covered = sum(r["covered"] for r in runs)
+    naive_bias = statistics.fmean(r["naive_fraction"] - r["true_rate"] for r in runs)
+    weighted_bias = statistics.fmean(r["weighted"]["estimate"] - r["true_rate"] for r in runs)
     print("\n== N17 biased sampling vs weighted estimate (SIMULATED traffic, 20,000 requests per seed)")
     print(f"  true production rate (all requests replayed):   {first['true_rate']:.2%}")
     print(f"  naive fraction from the targeted corpus:         {first['naive_fraction']:.2%}  "
@@ -67,4 +72,7 @@ def run_n17(seeds: int = 10) -> dict[str, Any]:
     print(f"  weighted estimate, estimation set (n={w['n']}):      {w['estimate']:.2%}  "
           f"95% CI {w['ci95'][0]:.2%} to {w['ci95'][1]:.2%}  [ESTIMATED]")
     print(f"  interval contained the true rate in {covered} of {seeds} seeds (target about 95%)  [MEASURED]")
-    return {"runs": runs, "covered": covered, "seeds": seeds}
+    print(f"  mean signed bias across seeds: naive {naive_bias * 100:+.3f} pp, "
+          f"weighted {weighted_bias * 100:+.3f} pp  [MEASURED against SIMULATED truth]")
+    return {"runs": runs, "covered": covered, "seeds": seeds,
+            "naive_bias": naive_bias, "weighted_bias": weighted_bias, "interval_coverage": covered / seeds}
