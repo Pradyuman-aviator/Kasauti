@@ -93,5 +93,28 @@ def pricing_v2_unit_slip(v1: dict[str, Any] | None = None) -> dict[str, Any]:
     return v2
 
 
+def pricing_n13_baseline() -> dict[str, Any]:
+    """N13 baseline: pricing v1 with a per-category `surcharge` (0) and 5411 at 1.2%."""
+    v = pricing_v1()
+    for cat in v["categories"].values():
+        cat["surcharge"] = 0.0
+    v["categories"]["5411"]["mdr_rate"] = 0.012
+    return v
+
+
+def pricing_n13_refresh(base: dict[str, Any] | None = None) -> dict[str, Any]:
+    """N13: a 60-edit monthly pricing refresh. 58 small rate moves on other categories,
+    plus, for 5411, `mdr_rate 1.2% -> 1.8%` and `surcharge 0 -> 1.5%`. Each 5411 edit
+    alone keeps the fee within 3% of the amount (1.8%, 2.7%); together it is 3.3%."""
+    v = copy.deepcopy(base or pricing_n13_baseline())
+    rng = random.Random(1313)
+    for name in category_names()[1:59]:
+        cat = v["categories"][name]
+        cat["mdr_rate"] = round(cat["mdr_rate"] + rng.choice([-0.0005, 0.0005]), 4)
+    v["categories"]["5411"]["mdr_rate"] = 0.018
+    v["categories"]["5411"]["surcharge"] = 0.015
+    return v
+
+
 def request_class(req: dict[str, Any]) -> str:
     return f"score_payment:{req['channel']}"

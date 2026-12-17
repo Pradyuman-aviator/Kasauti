@@ -368,6 +368,9 @@ Resources:
       Environment:
         Variables:
           KASAUTI_RECONCILE_TARGETS: !Sub '[{"app": "${App}", "env": "${ProdEnv}", "profile": "${RiskFeaturesProfile}", "cache_ttl_s": 300}]'
+          KASAUTI_GATE_APP_ARN: !Sub "arn:aws:appconfig:${AWS::Region}:${AWS::AccountId}:application/${App}"
+          KASAUTI_GATE_EXTENSION: !Ref KasautiExtension
+          KASAUTI_ALERT_TOPIC: !Ref AlertTopic
       Events:
         Every5Minutes:
           Type: Schedule
@@ -501,8 +504,11 @@ Resources:
             Version: "2012-10-17"
             Statement:
               - Effect: Allow
-                Action: appconfig:ListDeployments
+                Action: [appconfig:ListDeployments, appconfig:ListExtensionAssociations]
                 Resource: "*"
+              - Effect: Allow
+                Action: sns:Publish
+                Resource: !Ref AlertTopic
               - Effect: Allow
                 Action: [dynamodb:Query, dynamodb:Scan, dynamodb:GetItem]
                 Resource: !GetAtt Table.Arn
@@ -561,6 +567,28 @@ Resources:
                      appconfig:UpdateExtensionAssociation, appconfig:DeleteExtension, appconfig:UpdateExtension,
                      appconfig:UpdateDeploymentStrategy]
             Resource: "*"
+
+  # A human developer role: may read AppConfig and create versions, but the deny policy
+  # stops it from deploying or touching the gate. Only the broker deploys.
+  DeveloperRole:
+    Type: AWS::IAM::Role
+    Properties:
+      Description: Kasauti demo - a developer who may write config but not deploy it directly
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement: [{Effect: Allow, Principal: {AWS: !Sub "arn:aws:iam::${AWS::AccountId}:root"}, Action: sts:AssumeRole}]
+      ManagedPolicyArns: [!Ref DenyDirectDeployPolicy]
+      Policies:
+        - PolicyName: appconfig-author
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement: [{Effect: Allow, Action: "appconfig:*", Resource: "*"}]
+
+  AlertTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      DisplayName: Kasauti alerts
+      KmsMasterKeyId: alias/aws/sns
 
   Budget:
     Type: AWS::Budgets::Budget
@@ -675,6 +703,8 @@ Outputs:
   SignerKeyId: {Value: !Ref SignerKey}
   TableName: {Value: !Ref Table}
   DenyDirectDeployPolicyArn: {Value: !Ref DenyDirectDeployPolicy}
+  DeveloperRoleArn: {Value: !GetAtt DeveloperRole.Arn}
+  AlertTopicArn: {Value: !Ref AlertTopic}
   SiteUrl:
     Condition: HasPlayground
     Value: !GetAtt PlaygroundFunctionUrl.FunctionUrl

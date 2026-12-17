@@ -12,6 +12,8 @@ Supported:
     as strings, so ``decision == APPROVE`` works without quotes
   - dotted names such as ``device.is_new`` resolve through nested dicts
   - functions: len, min, max, abs, count, sum
+  - ``missing(items, *collections)``: the items found in none of the
+    collections, sorted (for cross-config references, §7.10)
 """
 
 from __future__ import annotations
@@ -23,7 +25,13 @@ from typing import Any
 
 _IMPLIES = re.compile(r"^(?P<a>.+?)\s+implies\s+(?P<b>.+)$", re.S)
 
-_FUNCS = {"len": len, "min": min, "max": max, "abs": abs, "sum": sum}
+
+
+def _missing(items: Any, *collections: Any) -> list[Any]:
+    return sorted({item for item in items if not any(item in c for c in collections)}, key=str)
+
+
+_FUNCS = {"len": len, "min": min, "max": max, "abs": abs, "sum": sum, "missing": _missing}
 
 _ALLOWED = (
     ast.Expression, ast.BoolOp, ast.And, ast.Or, ast.UnaryOp, ast.Not, ast.USub,
@@ -53,7 +61,7 @@ def compile_expr(src: str) -> ast.Expression:
             raise ExprError(f"not allowed in a contract expression: {type(node).__name__}")
         if isinstance(node, ast.Call):
             if not (isinstance(node.func, ast.Name) and node.func.id in _FUNCS):
-                raise ExprError("only len, min, max, abs and sum may be called")
+                raise ExprError("only len, min, max, abs, sum and missing may be called")
             if node.keywords:
                 raise ExprError("keyword arguments are not allowed")
     return tree

@@ -34,8 +34,12 @@ The same story, end to end, against real AppConfig, Step Functions, KMS and Lamb
 1. Baseline v13: verified in Step Functions → signed by KMS → deployed through the broker → accepted by the Stage 2 extension → **COMPLETE**.
 2. The generator's 154-edit v43: **BLOCKED** against the live baseline; repair keeps **153 of 154**.
 3. The repaired version: **PASS** → signed → broker → Stage 2 → **COMPLETE**.
-4. A tampered version deployed directly: **refused** by Stage 2, and AppConfig fails closed.
+4. A tampered version deployed directly by an admin: **refused** by Stage 2 (`No attestation for sha256:...` in CloudWatch; AppConfig shows `Unhandled error` and fails closed).
 5. The attested version with `AllAtOnce`: **refused** by the broker.
+6. A developer role trying the same direct deploy: **AccessDenied** by IAM before AppConfig is even reached.
+7. The reconciler checks every 5 minutes that the gate is still attached (`GATE_PRESENT`) and alerts if it is removed.
+
+Details: [docs/aws-evidence/iam-gate-and-stage2-20261217.md](docs/aws-evidence/iam-gate-and-stage2-20261217.md).
 
 ## How it works
 
@@ -46,7 +50,7 @@ The same story, end to end, against real AppConfig, Step Functions, KMS and Lamb
              sequences · fault plans · mixed versions · generated counterexamples · scope · references
              BLOCKED ─▶ corrective repair (conflicts + minimum-weight hitting set, each option fully re-verified)
              PASS ─▶ ATTEST: in-toto statement in a DSSE envelope, signed by KMS (ECDSA P-256)
- deploy ─▶ BROKER (the only role allowed to call StartDeployment): attestation, strategy, lock, action states
+ deploy ─▶ BROKER (IAM denies StartDeployment to every other role): attestation, strategy, lock, action states
         ─▶ Stage 2 ENFORCE: AppConfig PRE_START_DEPLOYMENT extension re-checks the attestation and the broker intent
  incident ─▶ INVESTIGATE: replay matrix ─▶ verdict ─▶ replay-proven rollback target ─▶ recovery verified with enough traffic
 ```
@@ -56,12 +60,13 @@ The same story, end to end, against real AppConfig, Step Functions, KMS and Lamb
 | Area | Status |
 |---|---|
 | Behaviour replay, contracts, invariants, verdicts | Implemented, tested locally |
-| Corrective repair (N1 keeps 153 of 154) | Implemented, tested locally |
+| Corrective repair (N1 keeps 153 of 154; N13 keeps 59 of 60, checked by brute force) | Implemented, tested locally |
 | Attestations (in-toto/DSSE, KMS signer, offline verifier) | Implemented; signed with KMS in AWS |
 | Stage 1 Verify as a Step Functions workflow | Implemented; runs in AWS (ap-south-1) |
 | Stage 2 AppConfig extension | Implemented; refuses unverified deployments in AWS, fails closed |
 | Deployment broker (strategy binding, intents, lock, reconciliation) | Implemented; refuses `AllAtOnce` in AWS; reconciliation tested locally |
-| Scope analysis and runtime scope guard (S6, N16) | Implemented, tested locally |
+| Scope analysis and runtime scope guard (S6, N9, N16) | Implemented, tested locally |
+| Cross-config contracts, incompatibility facts, change-set planner (N6, N7) | Implemented, tested locally |
 | Weighted blast radius (N17) | Implemented, tested locally |
 | Sequences (N18), fault plans (N19), mixed versions (N20), decay (N21), references (N23) | Implemented, tested locally |
 | Generated counterexamples (N14), policy API with independent authorization (N22) | Implemented, tested locally |
@@ -111,7 +116,7 @@ python -m kasauti.cli demo N17     # biased sampling vs weighted estimate
 python -m kasauti.cli demo INCIDENT  # investigation, replay-proven rollback, second push blocked
 ```
 
-Other scenarios: `N2 N20 N21 N23 N25 S4 S5 S9 S11`. Real outage mechanisms at toy scale (SIMULATED, source postmortem named in each module under `demo/chillar_pay/outages/`): `S1 S2 S3 S7 S8 N3 N4 N5 N10 N11`.
+Other scenarios: `N2 N6 N7 N9 N13 N20 N21 N23 N25 S4 S5 S9 S10 S11` (`S10` is the 400-mutation gate fuzz, about 80 s). Real outage mechanisms at toy scale (SIMULATED, source postmortem named in each module under `demo/chillar_pay/outages/`): `S1 S2 S3 S7 S8 N3 N4 N5 N10 N11`.
 
 **On AWS:** `infra/README.md` deploys the stack (AppConfig, Step Functions, KMS, the broker and the Stage 2 extension) with `python infra/build.py` plus two `aws cloudformation` commands. `AWS_PROFILE=<profile> python -m demo.aws_flow` runs the flagship against real AWS and writes evidence to `docs/aws-evidence/`.
 

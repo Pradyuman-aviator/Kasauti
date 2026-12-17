@@ -1,0 +1,30 @@
+{
+  "status": "SUCCEEDED",
+  "output": {
+    "app": "s6wt1f7",
+    "env": "q2rcem4",
+    "env_name": "prod",
+    "profile": "ctmavn0",
+    "profile_name": "risk-features",
+    "version": 18,
+    "strategy": "duq6rd3",
+    "requester": "arn:aws:iam::<account-id>:user/pradyuman",
+    "run_id": "run_2ed296fc9a5b",
+    "verdict": "PASS",
+    "baseline_version": "18",
+    "static_blocked": false,
+    "coverage": {
+      "requests": 2000,
+      "requests_by_class": {
+        "score_payment:card": 219,
+        "score_payment:upi_collect": 1223,
+        "score_payment:upi_intent": 558
+      },
+      "label": "MEASURED"
+    },
+    "content_sha256": "b4a4e506efe03d055918896dfc3a40a28285b8133d7fe035dea9f3db53f51120",
+    "reasons": [],
+    "attestation_id": "att_run_2ed296fc9a5b"
+  },
+  "execution": "arn:aws:states:ap-south-1:<account-id>:execution:VerifyStateMachine-OiS4EOYeZjNI:9a554270-0bdc-4b26-9bd1-588008da459f"
+}
