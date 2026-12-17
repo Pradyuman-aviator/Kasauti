@@ -67,7 +67,9 @@ class FieldRule:
             # A cost the handler reports (work counter, outbound calls...): falling is fine,
             # growing beyond max_ratio x baseline (+ abs_tol) is a change.
             if type(old) in (int, float) and type(new) in (int, float):
-                return "same" if new <= old * self.max_ratio + self.abs_tol else "changed"
+                # new <= old first: equal or falling values are never growth (old * ratio can round
+                # below old, and for a negative old a ratio above 1 puts the bound below old)
+                return "same" if new <= old or new <= old * self.max_ratio + self.abs_tol else "changed"
             return "same" if type(old) is type(new) and old == new else "changed"
         if c == "count":
             if type(old) is type(new) and isinstance(old, (list, dict, str)):
