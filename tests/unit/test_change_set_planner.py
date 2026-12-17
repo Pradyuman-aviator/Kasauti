@@ -42,3 +42,35 @@ def test_missing_or_unevaluable_dependency_is_fail_closed():
 def test_exhausted_search_is_inconclusive():
     result = plan_change_set({}, {"app": version(1)}, [], search_limit=1)
     assert result.verdict == "INCONCLUSIVE"
+
+
+def test_check_order_refuses_the_first_incompatible_intermediate_snapshot():
+    from kasauti.graph.planner import check_order
+    edges = [Dependency("schema-required", "app", "store", "consumer.required <= provider.supports")]
+    baseline = {"app": version(1, required=1), "store": version(1, supports=1)}
+    changes = {"app": version(2, required=2), "store": version(2, supports=2)}
+    bad = check_order(baseline, changes, ("app", "store"), edges)
+    assert bad.verdict == "REFUSED" and bad.failed_step == 1
+    assert dict(bad.snapshot) == {"app": "2", "store": "1"}
+    assert check_order(baseline, changes, ("store", "app"), edges).verdict == "PASS"
+
+
+def test_memory_blocks_known_combination_and_ignores_fail_closed_facts():
+    from kasauti.graph.planner import IncompatibilityMemory, verify_snapshot
+    edge = Dependency("schema-required", "app", "store", "consumer.required <= provider.supports")
+    memory = IncompatibilityMemory()
+    first = verify_snapshot({"app": version(2, required=2), "store": version(1, supports=1)}, [edge], memory, "run_1")
+    assert first.verdict == "BLOCKED" and not first.known
+    again = verify_snapshot({"app": version(2, required=2), "store": version(1, supports=1)}, [edge], memory, "run_2")
+    assert again.known and again.evidence == ("run_1",)
+    assert verify_snapshot({"app": version(2, required=2), "store": version(2, supports=2)}, [edge], memory,
+                           "run_3").verdict == "PASS"
+    verify_snapshot({"app": version(3, required=2), "store": version(3)}, [edge], memory, "run_4")
+    assert len(memory.facts) == 1                       # "could not be evaluated" is not a fact
+
+
+def test_missing_reports_references_absent_from_every_collection():
+    from kasauti.compare.expr import evaluate
+    ctx = {"c": {"a": 1, "b": 2, "z": 3}, "p": {"a": 0}, "alias": {"b": "a"}}
+    assert evaluate("missing(c, p, alias)", ctx) == ["z"]
+    assert evaluate("missing(c, p) == []", ctx) is False
