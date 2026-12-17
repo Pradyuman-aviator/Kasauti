@@ -11,6 +11,7 @@ on, which the scope guard enforces when the job really runs (#23).
 
 from __future__ import annotations
 
+import fnmatch
 import hashlib
 import json
 from collections.abc import Callable
@@ -52,6 +53,22 @@ class CountingClient:
 
     def delete_merchant(self, merchant_id: str) -> None:
         self._destroy("merchant", merchant_id)
+
+    def cancel_mandates(self, mandate_ids: list[str]) -> None:
+        """Bulk API: every ID counts once, duplicates included only once."""
+        for mid in mandate_ids:
+            self._destroy("mandate", mid)
+
+    def delete_where(self, rtype: str, selector: dict[str, str]) -> int:
+        """Selector API (e.g. {"status": "SELECTED"} or {"id": "mdt_7*"}): expanded against the
+        inventory with shell-style wildcards, then counted like single deletes."""
+        if not isinstance(selector, dict) or not selector:
+            raise Unmeasurable(f"empty or unsupported selector on {rtype}: {selector!r}")
+        matches = [r for r in self.inventory.by_type(rtype)
+                   if all(isinstance(v, str) and fnmatch.fnmatchcase(str(r.get(k, "")), v) for k, v in selector.items())]
+        for r in matches:
+            self._destroy(rtype, r["id"])
+        return len(matches)
 
     def _destroy(self, rtype: str, rid: str) -> None:
         self.calls += 1
