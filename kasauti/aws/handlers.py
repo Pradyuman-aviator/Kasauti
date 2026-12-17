@@ -29,6 +29,7 @@ from kasauti.broker.broker import Broker, BrokerRefusal, strategy_digest
 from kasauti.compare.contract import Contract
 from kasauti.enforce.extension import enforce
 from kasauti.rules.risk_features import StaticValidationError, validate_risk_features
+from kasauti.rules.structure import mine_structure
 from kasauti.verify.engine import VerifyInput, verify
 
 CONTRACT_DIR = Path(__file__).resolve().parents[2] / "demo" / "chillar_pay" / "contracts"
@@ -63,13 +64,20 @@ def policy_digest(profile_name: str) -> str:
     return hashlib.sha256((CONTRACT_DIR / _profiles()[profile_name]["contract"]).read_bytes()).hexdigest()
 
 
-def _inputs(event: dict[str, Any]) -> tuple[VerifyInput, bytes, Any]:
-    from demo.chillar_pay import data
-    ac = _appconfig()
-    prof = _profiles()[event["profile_name"]]
+def _configuration(event: dict[str, Any], ac: Any) -> tuple[bytes, bytes, Any, list[Any]]:
     cand = ac.get_content(event["app"], event["profile"], event["version"])
-    base_v = ac.deployed_version(event["app"], event["env"], event["profile"]) or event.get("baseline_version")
+    versions = ac.deployed_versions(event["app"], event["env"], event["profile"])
+    base_v = next(iter(versions), None) or event.get("baseline_version")
     base = ac.get_content(event["app"], event["profile"], base_v) if base_v else cand
+    return cand, base, base_v, versions
+
+
+def _inputs(event: dict[str, Any], configuration: tuple[bytes, bytes, Any, list[Any]] | None = None
+            ) -> tuple[VerifyInput, bytes, Any]:
+    from demo.chillar_pay import data
+
+    cand, base, base_v, _ = configuration if configuration is not None else _configuration(event, _appconfig())
+    prof = _profiles()[event["profile_name"]]
     inp = VerifyInput(handler=prof["handler"], profile=event["profile_name"], baseline=json.loads(base),
                       candidate=json.loads(cand), corpus=data.traffic(int(event.get("corpus_n", 2000))),
                       contract=Contract.load(CONTRACT_DIR / prof["contract"]),
@@ -79,10 +87,13 @@ def _inputs(event: dict[str, Any]) -> tuple[VerifyInput, bytes, Any]:
 
 
 def verify_handler(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
-    inp, cand, base_v = _inputs(event)
+    ac = _appconfig()
+    configuration = _configuration(event, ac)
+    cand, base, base_v, versions = configuration
+    risk_features = event["profile_name"] == "risk-features"
     static_blocked = False
     try:
-        if inp.profile == "risk-features":
+        if risk_features:
             validate_risk_features(cand)
     except StaticValidationError as error:
         static_blocked = True
@@ -90,11 +101,25 @@ def verify_handler(event: dict[str, Any], context: Any = None) -> dict[str, Any]
             "run_id": f"run_{uuid.uuid4().hex[:12]}",
             "stage": "pre-deploy",
             "verdict": "BLOCKED",
-            "versions": {"candidate": inp.candidate_version, "baseline": inp.baseline_version},
-            "reasons": [{"kind": "static", "id": "risk-features-structure", "why": str(error), "effect": "BLOCKED"}],
+            "versions": {"candidate": event["version"], "baseline": base_v},
+            "reasons": [{"kind": "static", "tier": "T0", "id": "risk-features-structure", "why": str(error),
+                         "effect": "BLOCKED"}],
+            "coverage": {"requests": 0, "requests_by_class": {}, "label": "MEASURED"},
         }
     else:
+        inp, _, _ = _inputs(event, configuration)
+        findings = []
+        if risk_features and len(versions) >= 2:
+            history = [json.loads(base)] + [
+                json.loads(ac.get_content(event["app"], event["profile"], version)) for version in versions[1:3]
+            ]
+            rules = mine_structure(history, variable_key_paths=frozenset({("categories",)}))
+            findings = [finding for rule in rules if (finding := rule.finding(inp.candidate)) is not None]
         result = verify(inp).record
+        if findings:
+            result["reasons"].extend(findings)
+            if result["verdict"] == "PASS":
+                result["verdict"] = "REVIEW_REQUIRED"
     record = {**result, "corpus": "SIMULATED demo traffic", "input": {k: event[k] for k in
               ("app", "env", "profile", "profile_name", "version")}}
     run_id = _deps().put_run(record)
