@@ -56,7 +56,10 @@ export function DashboardShell({ active, children }: { active: string; children:
         <Brand />
         {mobile && (
           <Suspense fallback={<Skeleton className="size-9 motion-reduce:animate-none" />}>
-            <MobileNavigation><DashboardNavigation active={active} /></MobileNavigation>
+            <MobileNavigation>
+              <DashboardNavigation active={active} />
+              <div className="px-6"><ThemeSwitch /></div>
+            </MobileNavigation>
           </Suspense>
         )}
       </header>

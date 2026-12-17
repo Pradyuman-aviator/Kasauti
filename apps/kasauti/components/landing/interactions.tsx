@@ -1,19 +1,37 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useTheme } from "next-themes";
-import { IconDeviceDesktop } from "@tabler/icons-react";
+import { IconDeviceDesktop, IconMoon, IconSun } from "@tabler/icons-react";
+import { RadioGroup } from "@base-ui/react/radio-group";
+import { Radio } from "@base-ui/react/radio";
+
+const themes = [
+  { value: "system", label: "System", icon: IconDeviceDesktop },
+  { value: "light", label: "Light", icon: IconSun },
+  { value: "dark", label: "Dark", icon: IconMoon },
+] as const;
+
+const subscribe = () => () => {};
+const getClientSnapshot = () => true;
+const getServerSnapshot = () => false;
 
 export function ThemeSwitch() {
   const { theme, setTheme } = useTheme();
-  const Icon = IconDeviceDesktop;
+  const mounted = useSyncExternalStore(subscribe, getClientSnapshot, getServerSnapshot);
   return (
-    <label className="theme-switch" suppressHydrationWarning>
-      <span aria-hidden suppressHydrationWarning><Icon size={18} /></span>
-      <select aria-label="Color theme" value={theme ?? "system"} onChange={(event) => setTheme(event.target.value)} suppressHydrationWarning>
-        <option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option>
-      </select>
-    </label>
+    <RadioGroup
+      aria-label="Color theme"
+      className="theme-switch"
+      value={mounted ? theme ?? "system" : "system"}
+      onValueChange={setTheme}
+    >
+      {themes.map(({ value, label, icon: Icon }) => (
+        <Radio.Root key={value} value={value} aria-label={label} title={label} className="theme-option">
+          <Icon size={17} aria-hidden />
+        </Radio.Root>
+      ))}
+    </RadioGroup>
   );
 }
 

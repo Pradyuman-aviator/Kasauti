@@ -1,3 +1,5 @@
+import { CodeBlock } from "@/components/ui/code-block";
+import { TableOfContents } from "@/components/ui/table-of-contents";
 import { IconArrowLeft, IconArrowRight, IconShieldCheck } from "@tabler/icons-react";
 
 const topics = [
@@ -9,11 +11,13 @@ const topics = [
 ];
 export default function Docs() {
   return <main className="landing"><div className="public-width docs-layout">
-    <aside><a className="public-brand" href="/"><IconShieldCheck size={22} aria-hidden />Kasauti</a><nav aria-label="On this page">{topics.map(({id,title}) => <a key={id} href={`#${id}`}>{title}</a>)}</nav></aside>
+    <aside><a className="public-brand" href="/"><IconShieldCheck size={22} aria-hidden />Kasauti</a><nav className="docs-section-links" aria-label="On this page">{topics.map(({id,title}) => <a key={id} href={`#${id}`}>{title}</a>)}</nav><TableOfContents className="docs-section-rail" aria-label="On this page" items={topics.map(({id,title}) => ({id,label:title}))} /></aside>
     <article><a className="source-link" href="/dashboard/"><IconArrowLeft size={16} aria-hidden /> Dashboard</a>
       <h1 className="docs-title">Developer guide</h1>
       <p>Follow a config change from its first replay through repair, attestation, and deployment.</p>
-      {topics.map(({id,title,text,href,action}) => <section className="public-section" key={id} id={id}><h2>{title}</h2><p>{text}</p><a className="public-text-link" href={href}>{action} <IconArrowRight size={16} aria-hidden /></a></section>)}
+      {topics.map(({id,title,text,href,action}) => <section className="public-section" key={id} id={id}><h2>{title}</h2><p>{text}</p>{id === "first-run" && (
+        <CodeBlock title="Run N1 from the repository root" language="sh" code="bun run kasauti demo N1" wrap />
+      )}<a className="public-text-link" href={href}>{action} <IconArrowRight size={16} aria-hidden /></a></section>)}
     </article>
   </div></main>;
 }

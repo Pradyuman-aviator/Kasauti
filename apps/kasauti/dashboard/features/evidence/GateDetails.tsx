@@ -1,3 +1,4 @@
+import { InputCopy } from "@/components/ui/input-copy";
 import { CheckCircle2 } from "lucide-react";
 import { EvidenceBadges, SourceLink, VerdictBadge } from "@/dashboard/components/dashboard/EvidenceUi";
 import {
@@ -47,7 +48,7 @@ export function PaymentGateDetail({
               <VerdictBadge verdict={verify.verdict} />
             </div>
             <CardDescription>
-              Run {verify.run_id} · Stage {verify.stage} · Baseline v
+              Stage {verify.stage} · Baseline v
               {verify.versions.baseline} → Candidate v{verify.versions.candidate}
             </CardDescription>
           </div>
@@ -57,6 +58,7 @@ export function PaymentGateDetail({
           </div>
         </CardHeader>
         <CardContent>
+          <div className="mb-4 max-w-sm"><InputCopy value={verify.run_id} label="Run ID" size="compact" /></div>
           {reasons.length === 0 ? (
             <Empty>
               <EmptyHeader>
