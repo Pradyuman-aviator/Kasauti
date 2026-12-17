@@ -1,0 +1,34 @@
+{
+  "ok": {
+    "verdict": "PASS",
+    "effect": 5,
+    "inventory_size": 4306,
+    "authorized_abs": 5,
+    "message": "Authorized <= 5. Effect 5 of 4,306. PASS.",
+    "target_set": [
+      "md00003",
+      "md00010",
+      "md00042",
+      "md00077",
+      "md00100"
+    ],
+    "target_set_sha256": "e093fc719cc8ae12a6c65558cd0d86f98230d425148fbece9bd6cfc77c7ebd44",
+    "inventory_digest": "695b5765e9156b793083718e91edbdfa5f2026477850a9c73ba72580eb00e6cd"
+  },
+  "bad": {
+    "verdict": "BLOCKED",
+    "effect": 1100,
+    "inventory_size": 4306,
+    "authorized_abs": 5,
+    "message": "Authorized <= 5. Effect 1,100 of 4,306. BLOCKED.",
+    "target_set": [
+      "md00000",
+      "md00001",
+      "md00002",
+      "md00003",
+      "md00004"
+    ],
+    "target_set_sha256": "64bb5c5b10713b7272f654c969e89dccff40e9186616c0470745698abbbfc25f",
+    "inventory_digest": "695b5765e9156b793083718e91edbdfa5f2026477850a9c73ba72580eb00e6cd"
+  }
+}

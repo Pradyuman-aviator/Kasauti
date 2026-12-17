@@ -1,0 +1,83 @@
+{
+  "verify": {
+    "run_id": "run_64b6e6d114af",
+    "stage": "pre-deploy",
+    "verdict": "BLOCKED",
+    "reasons": [
+      {
+        "kind": "contract",
+        "id": "fee-at-most-3-percent",
+        "requests": 108,
+        "of": 2000,
+        "examples": [
+          "p_42_00029",
+          "p_42_00033",
+          "p_42_00046",
+          "p_42_00081",
+          "p_42_00096"
+        ],
+        "effect": "BLOCKED"
+      },
+      {
+        "kind": "behaviour",
+        "field": "$.fee",
+        "from": "changed",
+        "to": "changed",
+        "count": 108,
+        "of": 2000,
+        "examples": [
+          "p_42_00029",
+          "p_42_00081",
+          "p_42_00096",
+          "p_42_00103",
+          "p_42_00120"
+        ],
+        "effect": "BLOCKED",
+        "why": "critical-field change that is not permitted"
+      },
+      {
+        "kind": "behaviour",
+        "field": "$.mdr_rate",
+        "count": 108,
+        "of": 2000,
+        "effect": "REVIEW_REQUIRED",
+        "why": "non-critical difference above the 1% review threshold"
+      }
+    ],
+    "notes": [],
+    "versions": {
+      "candidate": 2,
+      "baseline": 1
+    },
+    "uncertainty": [],
+    "blast": {
+      "found": "216 of 2000 replayed (targeted, not a rate)",
+      "label": "MEASURED"
+    }
+  },
+  "repair": {
+    "conflicts": [
+      [
+        "categories.5411.mdr_rate"
+      ]
+    ],
+    "options": [
+      {
+        "option": 1,
+        "revert": [
+          "categories.5411.mdr_rate"
+        ],
+        "kept": 0,
+        "of": 1,
+        "weight": 1.0,
+        "exact": true,
+        "verdict": "PASS",
+        "reasons": []
+      }
+    ],
+    "guarantee": "minimum among repairs consistent with the failures found",
+    "tests_run": 1,
+    "seconds": 0.1,
+    "note": ""
+  }
+}

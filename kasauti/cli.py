@@ -16,9 +16,16 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
 
     if args.cmd == "demo":
+        import contextlib
+        import io
+
         from demo.scenarios_local import run_scenario
 
-        out = run_scenario(args.scenario)
+        if args.json:
+            with contextlib.redirect_stdout(io.StringIO()):
+                out = run_scenario(args.scenario)
+        else:
+            out = run_scenario(args.scenario)
         if args.json:
             print(json.dumps(out, indent=2, default=str))
         return 0
