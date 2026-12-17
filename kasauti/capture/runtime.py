@@ -26,22 +26,23 @@ def runtime_tape(tape: TapeRecorder | TapeReplay) -> Iterator[None]:
         _active_tape.reset(token)
 
 
-def _call(operation: str, invoke: Callable[[], _Result]) -> Any:
+def dependency_call(operation: str, arguments: Any, invoke: Callable[[], _Result]) -> Any:
+    """Record or replay an explicitly wrapped, JSON-compatible dependency call."""
     tape = _active_tape.get()
     if isinstance(tape, TapeReplay):
-        return tape.call(operation, [])
+        return tape.call(operation, arguments)
     if isinstance(tape, TapeRecorder):
-        return tape.call(operation, [], invoke)
+        return tape.call(operation, arguments, invoke)
     return invoke()
 
 
 def clock_time() -> float:
-    return _call("time.time", time)
+    return dependency_call("time.time", [], time)
 
 
 def random_float() -> float:
-    return _call("random.random", random)
+    return dependency_call("random.random", [], random)
 
 
 def new_uuid() -> UUID:
-    return UUID(_call("uuid.uuid4", lambda: str(uuid4())))
+    return UUID(dependency_call("uuid.uuid4", [], lambda: str(uuid4())))

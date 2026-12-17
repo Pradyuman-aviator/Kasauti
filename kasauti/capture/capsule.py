@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from copy import deepcopy
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from typing import Any
 
 from kasauti.capture.pseudonymize import Pseudonymizer
@@ -38,6 +38,29 @@ class SyntheticCapture:
     dropped_by_scanner: int = 0
 
 
+def _tape_payload(entries: tuple[TapeEntry, ...]) -> list[dict[str, Any]]:
+    return [asdict(entry) for entry in entries]
+
+
+def capture_initialization(initializer: Callable[[], Handler]) -> tuple[Handler, tuple[TapeEntry, ...]]:
+    """Collect a synthetic handler's initialization tape independently of requests."""
+    tape = TapeRecorder()
+    with runtime_tape(tape):
+        handler = initializer()
+    entries = tape.entries
+    if should_drop(json.dumps(_tape_payload(entries), ensure_ascii=False), include_pii=False):
+        raise ValueError("Initialization tape was rejected by the capture scanner")
+    return handler, entries
+
+
+def replay_initialization(initializer: Callable[[], Handler], entries: tuple[TapeEntry, ...]) -> Handler:
+    tape = TapeReplay(entries)
+    with runtime_tape(tape):
+        handler = initializer()
+    tape.assert_consumed()
+    return handler
+
+
 def capture_synthetic(
     handler: Handler,
     requests: Iterable[tuple[str, dict[str, Any]]],
@@ -62,13 +85,18 @@ def capture_synthetic(
         sample, _report = pseudo.pseudonymize(request)
         # Write-time scanner after pseudonymization: shapes stay PII-like by design, so look for
         # secrets and canaries only; never store a flagged capsule.
-        if should_drop(json.dumps(sample), include_pii=False):
+        if should_drop(json.dumps(sample, ensure_ascii=False), include_pii=False):
             dropped += 1
             continue
         tape = TapeRecorder()
         with runtime_tape(tape):
             recorded = run_one(handler, deepcopy(sample), snapshot)
-        capsule = SyntheticCapsule(sample, stratum, recorded, tape.entries)
+        entries = tape.entries
+        payload = {"behaviour": recorded.to_json(), "tape": _tape_payload(entries)}
+        if should_drop(json.dumps(payload, ensure_ascii=False), include_pii=False):
+            dropped += 1
+            continue
+        capsule = SyntheticCapsule(sample, stratum, recorded, entries)
         capsules.append(capsule)
         captured[stratum] += 1
     return SyntheticCapture(capsules, seen, captured, dropped)
