@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import contextvars
 import copy
+import time
 from collections import Counter
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
@@ -44,8 +45,21 @@ class IOContext:
 _ctx: contextvars.ContextVar[IOContext | None] = contextvars.ContextVar("kasauti_io", default=None)
 
 
+_real_sleep = time.sleep
+
+
+def _tape_sleep(seconds: float) -> None:
+    """time.sleep inside a replay advances the tape clock instead of waiting (§7.13)."""
+    ctx = _ctx.get()
+    if ctx is None:
+        _real_sleep(seconds)
+    else:
+        ctx.clock_ms += max(0, round(seconds * 1000))
+
+
 @contextmanager
 def io_context(ctx: IOContext) -> Iterator[IOContext]:
+    time.sleep = _tape_sleep  # installed once; outside a replay it is the real sleep
     tok = _ctx.set(ctx)
     try:
         yield ctx
