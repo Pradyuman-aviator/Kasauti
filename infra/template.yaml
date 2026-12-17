@@ -351,6 +351,21 @@ Resources:
       Role: !GetAtt BrokerRole.Arn
       FunctionUrlConfig: {AuthType: AWS_IAM}
 
+  ReconcileFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../build/lambda
+      Handler: kasauti.reconcile.aws_reader.reconcile_handler
+      Timeout: 60
+      Role: !GetAtt ReconcileRole.Arn
+      Environment:
+        Variables:
+          KASAUTI_RECONCILE_TARGETS: !Sub '[{"app": "${App}", "env": "${ProdEnv}", "profile": "${RiskFeaturesProfile}", "cache_ttl_s": 300}]'
+      Events:
+        Every5Minutes:
+          Type: Schedule
+          Properties: {Schedule: rate(5 minutes), Enabled: true}
+
   VerifyStateMachine:
     Type: AWS::Serverless::StateMachine
     Properties:
@@ -464,6 +479,37 @@ Resources:
                 Resource: "*"
               - Effect: Deny
                 Action: [dynamodb:PutItem, dynamodb:DeleteItem, kms:Sign]
+                Resource: "*"
+
+  ReconcileRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement: [{Effect: Allow, Principal: {Service: lambda.amazonaws.com}, Action: sts:AssumeRole}]
+      ManagedPolicyArns: [arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole]
+      Policies:
+        - PolicyName: reconcile
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: appconfig:ListDeployments
+                Resource: "*"
+              - Effect: Allow
+                Action: [dynamodb:Query, dynamodb:Scan, dynamodb:GetItem]
+                Resource: !GetAtt Table.Arn
+              - Sid: WriteOnlyReconcileRecords
+                Effect: Allow
+                Action: dynamodb:PutItem
+                Resource: !GetAtt Table.Arn
+                Condition:
+                  ForAllValues:StringLike: {dynamodb:LeadingKeys: ["RECON#*"]}
+              - Effect: Allow
+                Action: kms:GetPublicKey
+                Resource: !GetAtt SignerKey.Arn
+              - Effect: Deny
+                Action: [appconfig:StartDeployment, appconfig:StopDeployment, kms:Sign]
                 Resource: "*"
 
   BrokerRole:
