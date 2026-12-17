@@ -1,0 +1,20 @@
+# Copy this file to bench/heldout/cases/<your-name>-<n>.yaml. Files starting with _ are skipped.
+# Write the case AFTER the rules freeze (see bench/heldout/README.md) and fill in
+# `expected` BEFORE you run anything. Do not look at Kasauti's rules first.
+id: HX-example
+author: your-name            # someone who did not write the contracts or rules
+written_at: 2026-12-19T14:00:00+05:30
+profile: risk-features       # risk-features (score_payment) or pricing (price_quote)
+v04_mechanism: ""            # if the case targets a v0.4 mechanism, name it (e.g. intent authorization, typed references)
+expected: BLOCK              # BLOCK if this change should not ship, PASS if it is harmless
+why: >
+  One or two sentences: what this change does and why it should be blocked or allowed.
+edits:                       # dotted paths into the config; set / scale / delete
+  - path: device_rules.new_device.fallback
+    set: inherit
+  - path: categories.5411.decline_threshold
+    scale: 1.5
+# change_request:            # optional: declare a change as intended (see demo/chillar_pay/change_requests.py)
+#   id: CR-1
+#   requester: you
+#   intents: []
