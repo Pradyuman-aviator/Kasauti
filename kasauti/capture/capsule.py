@@ -8,6 +8,8 @@ from dataclasses import dataclass
 from typing import Any
 
 from kasauti.capture.privacy import pseudonymize_payload
+from kasauti.capture.runtime import runtime_tape
+from kasauti.capture.tape import TapeEntry, TapeRecorder, TapeReplay
 from kasauti.verify.local_replay import Behaviour, Handler, run_one
 
 
@@ -16,9 +18,14 @@ class SyntheticCapsule:
     request: dict[str, Any]
     stratum: str
     recorded: Behaviour
+    tape: tuple[TapeEntry, ...] = ()
 
     def replay(self, handler: Handler, snapshot: dict[str, Any]) -> Behaviour:
-        return run_one(handler, deepcopy(self.request), snapshot)
+        tape = TapeReplay(self.tape)
+        with runtime_tape(tape):
+            result = run_one(handler, deepcopy(self.request), snapshot)
+        tape.assert_consumed()
+        return result
 
 
 @dataclass(frozen=True)
@@ -48,7 +55,10 @@ def capture_synthetic(
         if count >= limits.get(stratum, 0):
             continue
         sample = pseudonymize_payload(request, key=key)
-        capsule = SyntheticCapsule(sample, stratum, run_one(handler, deepcopy(sample), snapshot))
+        tape = TapeRecorder()
+        with runtime_tape(tape):
+            recorded = run_one(handler, deepcopy(sample), snapshot)
+        capsule = SyntheticCapsule(sample, stratum, recorded, tape.entries)
         capsules.append(capsule)
         captured[stratum] += 1
     return SyntheticCapture(capsules, seen, captured)
