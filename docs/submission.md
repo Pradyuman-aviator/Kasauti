@@ -55,12 +55,25 @@ The benchmark uses 140 generated mutations with ground truth from a separate 3,0
 
 With alarm-based rollback alone, 1,312 wrong decisions reached users in the modelled rollout (SIMULATED).
 
+## Stress tested (MEASURED on SIMULATED traffic)
+
+Ground truth for these suites comes from an independent business-rule oracle, not from Kasauti's contracts.
+
+- **1,000 fresh generated scenarios** (made after every fix, never used for tuning):
+  - 531 of 532 harmful changes stopped, 1 missed;
+  - 75 of 468 harmless changes wrongly blocked;
+  - 0 engine crashes.
+- **106 attacks on the gate:** forged signatures, replayed intents, races and storage tampering. All 106 handled, with 0 wrongly allowed.
+- **What the stress suites found:** 13 engine and 30 gate failure paths, all fixed with regression tests. Before the fixes they included 5 attacks the gate wrongly allowed and an empty-corpus PASS.
+
+The main cost is false blocks (16%). Most of them come from deliberate policy: any undeclared price change needs a declared intent.
+
 Held-out results, written after the rules freeze by people who did not write the rules: TODO (see `docs/heldout.md`; misses are reported first).
 
 ## Limits we publish
 
 - Traffic is SIMULATED, from a demo payments service. We have no production users.
-- The benchmark oracle uses the same invariants as the contracts. It therefore measures replay coverage and decision logic, not whether a contract is right.
+- The benchmark oracle uses the same invariants as the contracts, so it measures replay coverage and decision logic, not whether a contract is right. The stress suites use an independent oracle to cover that gap.
 - The repair guarantee is "minimum among repairs consistent with the failures found", not a global optimum.
 - Kasauti is only as good as the recorded traffic and the contracts. A behaviour nobody recorded or wrote down can still slip through.
 
