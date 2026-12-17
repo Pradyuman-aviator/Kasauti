@@ -1,0 +1,98 @@
+"""Generated requests and the four conditions under which they may block (§7.6).
+
+Requests are generated from the contract's request domain, including values
+that only appear in the candidate config (counterfactuals: a new role, a new
+category). Each generated request must satisfy every precondition. A finding
+seen only on generated requests is BLOCKED only if all four hold:
+
+1. valid input: every request precondition holds;
+2. reliable execution: no crash in the baseline and no unsupported interface;
+3. reproducible: the violation holds in 3 of 3 runs and survives shrinking;
+4. hard contract: a non-overridable invariant in category security, financial
+   or correctness with blocks_on_generated: true.
+
+Otherwise it is REVIEW_REQUIRED and points to the request.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import itertools
+from typing import Any
+
+from kasauti.compare.expr import evaluate
+from kasauti.verify.engine import VerifyInput, verify
+from kasauti.verify.local_replay import run_one, snapshot
+
+HARD = {"security", "financial", "correctness"}
+
+
+def generate(domain: dict[str, list[Any]], candidate_values: dict[str, list[Any]] | None = None,
+             limit: int = 500) -> list[dict[str, Any]]:
+    """Full product of the (small) request domain plus candidate-only values."""
+    dims = {k: list(v) for k, v in domain.items()}
+    for k, vals in (candidate_values or {}).items():
+        dims[k] = list(dict.fromkeys(dims.get(k, []) + vals))
+    keys = sorted(dims)
+    out = []
+    for i, combo in enumerate(itertools.product(*(dims[k] for k in keys))):
+        if i >= limit:
+            break
+        out.append({"id": f"gen_{i:04d}", **dict(zip(keys, combo, strict=True))})
+    return out
+
+
+def preconditions_hold(req: dict[str, Any], preconditions: list[str], domain: dict[str, Any]) -> bool:
+    ctx = {**domain, **req}
+    try:
+        return all(bool(evaluate(p, ctx)) for p in preconditions)
+    except Exception:
+        return False
+
+
+def shrink(req: dict[str, Any], fails: Any, valid: Any = lambda r: True) -> dict[str, Any]:
+    """Drop fields while the request still fails AND still meets every precondition."""
+    cur = dict(req)
+    for k in [k for k in req if k not in ("id",)]:
+        trial = {kk: vv for kk, vv in cur.items() if kk != k}
+        try:
+            if valid(trial) and fails(trial):
+                cur = trial
+        except Exception:
+            continue
+    return cur
+
+
+def verify_generated(inp: VerifyInput, generated: list[dict[str, Any]]) -> dict[str, Any]:
+    raw = inp.contract.raw
+    pre = raw.get("request_preconditions") or []
+    domain = raw.get("request_domain") or {}
+    valid = [g for g in generated if preconditions_hold(g, pre, domain)]
+    invalid = len(generated) - len(valid)
+    res = verify(dataclasses.replace(inp, corpus=valid))
+    hard_ids = {i.id for i in inp.contract.invariants if i.category in HARD and not i.overridable
+                and i.blocks_on_generated}
+    blocking, review = [], []
+    base_snap = snapshot(inp.profile, inp.baseline, inp.baseline_version)
+    cand_snap = snapshot(inp.profile, inp.candidate, inp.candidate_version)
+    for r in res.reasons:
+        if r["kind"] == "contract" and r["id"] in hard_ids:
+            ex = next(g for g in valid if g["id"] == r["examples"][0])
+            reliable = run_one(inp.handler, ex, base_snap).exception is None
+            inv = next(i for i in inp.contract.invariants if i.id == r["id"])
+
+            def violates(req, inv=inv):
+                c = run_one(inp.handler, req, cand_snap)
+                return c.exception is None and not inv.holds(inp.contract.context(req, c.body, inp.candidate))
+
+            stable = all(violates(ex) for _ in range(3))
+            minimal = shrink(ex, violates, lambda q: preconditions_hold(q, pre, domain))
+            entry = {**r, "evidence": "generated counterexample", "counterexample": minimal,
+                     "conditions": {"valid_input": True, "reliable_execution": reliable, "reproducible": stable,
+                                    "hard_contract": True}}
+            (blocking if reliable and stable else review).append(entry)
+        elif r["effect"] != "PASS":
+            review.append({**r, "evidence": "generated", "effect": "REVIEW_REQUIRED"})
+    verdict = "BLOCKED" if blocking else ("REVIEW_REQUIRED" if review else "PASS")
+    return {"verdict": verdict, "blocking": blocking, "review": review, "generated": len(generated),
+            "valid": len(valid), "discarded_invalid": invalid}
