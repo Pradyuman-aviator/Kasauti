@@ -419,7 +419,7 @@ function useTargetClasses() {
     // Only a menu trigger's open state: Base UI's Tooltip marks its trigger
     // data-popup-open too, and a truncated link's tooltip is not a menu.
     "[&[aria-haspopup][data-state=open]]:text-foreground [&[aria-haspopup][data-popup-open]]:text-foreground",
-    "focus-visible:text-foreground focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]",
+    "focus-visible:text-foreground focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring)]",
     "disabled:pointer-events-none disabled:opacity-50"
   );
 }

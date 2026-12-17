@@ -250,7 +250,7 @@ const Tabs = forwardRef<HTMLDivElement, TabsProps>(
               <AnimatePresence>
                 {focusRect && (
                   <motion.div
-                    className={cn("absolute pointer-events-none z-20 border border-[color:var(--focus-ring,#6B97FF)]", shape.focusRing)}
+                    className={cn("absolute pointer-events-none z-20 border border-[color:var(--focus-ring)]", shape.focusRing)}
                     initial={false}
                     animate={{
                       left: focusRect.left - 2,

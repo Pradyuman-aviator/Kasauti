@@ -1,48 +1,82 @@
+/* Kasauti design tokens: the one place colour, depth, shape and motion values live.
+   Every page (Next site, playground, verifier) reads these; nothing else may hardcode a colour.
+   Light is the default; .dark (set by next-themes / kasauti-theme.js) swaps the palette. */
 :root {
   color-scheme: light;
+  /* surfaces */
   --ks-paper: #f6f8fc;
   --ks-panel: #fff;
+  --ks-sunken: #eef2f8;
+  --ks-tint: #e8eefb;
+  --ks-line: #d8dfeb;
+  --ks-line-strong: #c3ccdb;
+  /* text */
   --ks-ink: #101828;
   --ks-quiet: #465568;
-  --ks-line: #d8dfeb;
+  --ks-faint: #6b7789;
+  /* accent */
   --ks-blue: #224fb3;
-  --ks-tint: #e8eefb;
   --ks-accent: #6b97ff;
   --ks-accent-ink: #081630;
-  --ks-nav-bg: color-mix(in srgb, var(--ks-panel) 82%, transparent);
-  --ks-shadow: 0 18px 50px rgb(16 41 70 / 8%);
-  --ks-nav-h: 3.75rem;
+  --ks-focus: #224fb3;
+  /* verdicts */
   --ks-pass: #166345;
   --ks-pass-bg: #e6f4ec;
   --ks-review: #785009;
   --ks-review-bg: #fff3dc;
   --ks-blocked: #a02d27;
   --ks-blocked-bg: #ffebe9;
+  /* depth */
+  --ks-scrim: rgb(9 14 26 / 40%);
+  --ks-shadow-color: rgb(16 41 70 / 6%);
+  --ks-shadow-sm: 0 1px 2px rgb(16 41 70 / 6%);
+  --ks-shadow: 0 18px 50px rgb(16 41 70 / 8%);
+  --ks-nav-bg: color-mix(in srgb, var(--ks-panel) 82%, transparent);
+  /* shape */
+  --ks-radius-sm: .375rem;
+  --ks-radius: .5rem;
+  --ks-radius-lg: .75rem;
+  --ks-nav-h: 3.75rem;
+  /* motion: interaction feedback stays at or under 200ms; entrances may run longer */
+  --ks-ease: cubic-bezier(.2, 0, 0, 1);
+  --ks-dur-fast: 120ms;
+  --ks-dur: 200ms;
+  --ks-dur-enter: 480ms;
+  /* the Fluid Functionalism components read --fluid-accent; point it at ours */
+  --fluid-accent: var(--ks-accent);
 }
 .dark {
   color-scheme: dark;
-  --ks-paper: #181818;
-  --ks-panel: #1f1f1f;
+  --ks-paper: #141414;
+  --ks-panel: #1c1c1c;
+  --ks-sunken: #171717;
+  --ks-tint: #262626;
+  --ks-line: #333;
+  --ks-line-strong: #454545;
   --ks-ink: #f4f6fa;
   --ks-quiet: #b5c0d1;
-  --ks-line: #383838;
+  --ks-faint: #8a95a6;
   --ks-blue: #a3c0ff;
-  --ks-tint: #272727;
   --ks-accent: #8fb0ff;
   --ks-accent-ink: #081630;
-  --ks-nav-bg: color-mix(in srgb, var(--ks-panel) 82%, transparent);
-  --ks-shadow: 0 18px 50px rgb(0 0 0 / 35%);
+  --ks-focus: #a3c0ff;
   --ks-pass: #9ce1bd;
   --ks-pass-bg: #1b3429;
   --ks-review: #ffd18a;
   --ks-review-bg: #392d20;
   --ks-blocked: #ffb4ac;
   --ks-blocked-bg: #402825;
+  --ks-scrim: rgb(0 0 0 / 60%);
+  --ks-shadow-color: rgb(0 0 0 / 40%);
+  --ks-shadow-sm: 0 1px 2px rgb(0 0 0 / 40%);
+  --ks-shadow: 0 18px 50px rgb(0 0 0 / 35%);
+  --ks-nav-bg: color-mix(in srgb, var(--ks-panel) 82%, transparent);
 }
 [data-kasauti-theme] {
   color: var(--ks-ink);
   background: var(--ks-panel);
   border: 1px solid var(--ks-line);
+  border-radius: var(--ks-radius-sm);
   padding: .4rem;
   min-height: 2.5rem;
   font: inherit;

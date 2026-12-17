@@ -3,7 +3,7 @@ import { ArrowUpRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 export function VerdictBadge({ verdict }: { verdict: string }) {
-  const color = verdict === "BLOCKED" ? "red" : verdict === "PASS" ? "green" : "gray";
+  const color = verdict === "BLOCKED" ? "red" : verdict === "PASS" ? "green" : verdict.startsWith("REVIEW") ? "amber" : "gray";
   return <Badge variant="dot" color={color}>{verdict}</Badge>;
 }
 

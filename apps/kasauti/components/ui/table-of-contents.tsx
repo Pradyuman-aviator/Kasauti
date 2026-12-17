@@ -455,7 +455,7 @@ const Row = memo(function Row({
           "pointer-events-none absolute top-1/2 -mt-px h-0.5 rounded-full",
           // No color transition: the mark sets the tone frame by frame.
           "bg-foreground/[var(--toc-tone,25%)]",
-          "[a:focus-visible>&]:bg-[color:var(--focus-ring,#6B97FF)]"
+          "[a:focus-visible>&]:bg-[color:var(--focus-ring)]"
         )}
         style={
           {

@@ -27,7 +27,7 @@ const buttonVariants = cva(
     // A loading button is disabled too, but stays at full strength: aria-busy
     // marks it as working, not unavailable.
     "disabled:not-aria-busy:opacity-50 disabled:pointer-events-none",
-    "focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]",
+    "focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring)]",
   ],
   {
     variants: {

@@ -229,7 +229,7 @@ function Dot({
       aria-current={current ? "true" : undefined}
       // Equal padding on every side: an 18px round click area per dot, and
       // 12px between dots. No gap, so the highlight never drops out.
-      className={cn("relative z-10 flex items-center p-1.5 outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]", round)}
+      className={cn("relative z-10 flex items-center p-1.5 outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring)]", round)}
     >
       <motion.span
         className={cn("relative block overflow-hidden", round)}

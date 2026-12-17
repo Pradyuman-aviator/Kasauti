@@ -3557,7 +3557,7 @@ function DataTable<TData>({
             <div
               ref={dropLineRef}
               aria-hidden
-              className="pointer-events-none fixed z-[var(--z-popover,60)] hidden h-px bg-[var(--fluid-accent,#6B97FF)]"
+              className="pointer-events-none fixed z-[var(--z-popover,60)] hidden h-px bg-[var(--fluid-accent)]"
             />
           </>,
           document.body
@@ -3582,7 +3582,7 @@ function DataTable<TData>({
             <div
               ref={columnLineRef}
               aria-hidden
-              className="pointer-events-none fixed z-[var(--z-popover,60)] hidden w-px bg-[var(--fluid-accent,#6B97FF)]"
+              className="pointer-events-none fixed z-[var(--z-popover,60)] hidden w-px bg-[var(--fluid-accent)]"
               style={{ top: ghost.top, height: ghost.column }}
             />
           </>,
@@ -3640,7 +3640,7 @@ function ResizeHandle({ label, width, resizing, onStart, onReset, onStep }: Resi
           // with a half-pixel shift, it was smeared across two.
           "absolute inset-y-0 left-[3px] w-px transition-colors duration-80",
           "in-[th:last-child]:left-auto in-[th:last-child]:right-0",
-          "bg-transparent group-hover/resize:bg-[var(--fluid-accent,#6B97FF)] group-focus-visible/resize:bg-[var(--focus-ring,#6B97FF)] group-data-resizing/resize:bg-[var(--fluid-accent,#6B97FF)]"
+          "bg-transparent group-hover/resize:bg-[var(--fluid-accent)] group-focus-visible/resize:bg-[var(--focus-ring)] group-data-resizing/resize:bg-[var(--fluid-accent)]"
         )}
       />
     </div>
@@ -3797,7 +3797,7 @@ function DataTableColumnHeader<TData, TValue>({
         // Keyboard focus rings the whole header cell, the area its hover
         // fill covers, not the label alone: the ring is drawn from the cell
         // (the nearest positioned box), clear of the header's bottom line.
-        "after:pointer-events-none after:absolute after:inset-x-0 after:top-0 after:bottom-px after:hidden after:border after:border-[color:var(--focus-ring,#6B97FF)] focus-visible:after:block",
+        "after:pointer-events-none after:absolute after:inset-x-0 after:top-0 after:bottom-px after:hidden after:border after:border-[color:var(--focus-ring)] focus-visible:after:block",
         shape.variant === "pill" ? "after:rounded-[20px]" : shape.variant === "sharp" ? "after:rounded-[1px]" : "after:rounded-lg",
         className
       )}
@@ -7130,7 +7130,7 @@ function DataTableFilters<TData>({
           {hidden && (
             <span
               aria-hidden
-              className="pointer-events-none absolute top-1.5 right-1.5 size-1.5 rounded-full bg-[var(--fluid-accent,#6B97FF)]"
+              className="pointer-events-none absolute top-1.5 right-1.5 size-1.5 rounded-full bg-[var(--fluid-accent)]"
             />
           )}
         </span>
@@ -7562,7 +7562,7 @@ function FilterChip({ label, filter, value, autoOpen, compact, size, onChange, o
     "relative z-[1] inline-flex h-full min-w-0 items-center gap-1 outline-none",
     // 4px around the word and the value (the × keeps its square).
     "px-1",
-    "focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]",
+    "focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring)]",
     // The part whose menu is open stays pressed until it closes, as any
     // trigger does: the pointer has left it for the menu.
     "transition-[background-color] duration-80 aria-expanded:bg-active",
@@ -7838,7 +7838,7 @@ function FilterChip({ label, filter, value, autoOpen, compact, size, onChange, o
           onClick={onRemove}
           className={cn(
             "relative z-[1] inline-flex h-full shrink-0 cursor-pointer items-center justify-center text-muted-foreground outline-none hover:text-foreground",
-            "focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]",
+            "focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring)]",
             compact ? "w-6" : "w-7",
             innerRadius
           )}

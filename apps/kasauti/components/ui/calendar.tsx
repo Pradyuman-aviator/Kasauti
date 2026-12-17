@@ -683,7 +683,7 @@ function Months({ className, style, children, ...props }: HTMLAttributes<HTMLDiv
             <motion.div
               data-slot="calendar-focus-ring"
               className={cn(
-                "pointer-events-none absolute left-0 top-0 z-[3] border border-[color:var(--focus-ring,#6B97FF)]",
+                "pointer-events-none absolute left-0 top-0 z-[3] border border-[color:var(--focus-ring)]",
                 cal.pill ? "rounded-full" : shape.focusRing
               )}
               initial={{

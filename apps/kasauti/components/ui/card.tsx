@@ -370,7 +370,7 @@ const Card = forwardRef<HTMLDivElement, CardProps>(
           target={external ? "_blank" : undefined}
           rel={external ? "noopener noreferrer" : undefined}
           aria-label={label}
-          className="absolute inset-0 z-20 outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[color:var(--focus-ring,#6B97FF)] rounded-[inherit]"
+          className="absolute inset-0 z-20 outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[color:var(--focus-ring)] rounded-[inherit]"
         />
       ) : (
         <button
@@ -378,7 +378,7 @@ const Card = forwardRef<HTMLDivElement, CardProps>(
           onClick={onClick}
           aria-label={label}
           aria-pressed={selected || undefined}
-          className="absolute inset-0 z-20 outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[color:var(--focus-ring,#6B97FF)] rounded-[inherit]"
+          className="absolute inset-0 z-20 outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[color:var(--focus-ring)] rounded-[inherit]"
         />
       )
     ) : null;
@@ -507,7 +507,7 @@ const Card = forwardRef<HTMLDivElement, CardProps>(
               onClick={onDismiss}
               aria-label="Dismiss"
               className={cn(
-                "absolute right-2 top-2 z-30 flex h-7 w-7 items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer outline-none transition-colors duration-80 focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]",
+                "absolute right-2 top-2 z-30 flex h-7 w-7 items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer outline-none transition-colors duration-80 focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring)]",
                 // Over media the control needs its own ground, or the icon
                 // reads against whatever the image happens to be. Elsewhere
                 // the usual hover fill is enough. The chip takes the button
@@ -805,7 +805,7 @@ function CardMedia({ logo, logoAlt, icon: Icon, size = 22, accent = false, class
         className={cn(
           "inline-flex items-center justify-center shrink-0 size-8",
           tinted
-            ? "bg-[color-mix(in_oklab,var(--fluid-accent,#6B97FF)_16%,transparent)]"
+            ? "bg-[color-mix(in_oklab,var(--fluid-accent)_16%,transparent)]"
             : "bg-hover",
           shape.bg,
           wrap
@@ -814,7 +814,7 @@ function CardMedia({ logo, logoAlt, icon: Icon, size = 22, accent = false, class
         <Icon
           size={compact ? 16 : 18}
           strokeWidth={1.5}
-          className={tinted ? "text-[color:var(--fluid-accent,#6B97FF)]" : "text-muted-foreground"}
+          className={tinted ? "text-[color:var(--fluid-accent)]" : "text-muted-foreground"}
         />
       </span>
     );
@@ -1010,7 +1010,7 @@ function CardButton({
     "group/action relative z-30 inline-flex items-center justify-center gap-1.5 h-7 px-2.5 cursor-pointer outline-none",
     typeClass("caption", compact ? "compact" : "default"),
     "transition-colors duration-80",
-    "focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]",
+    "focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring)]",
     "disabled:opacity-50 disabled:pointer-events-none",
     shape.button,
     CARD_BUTTON_VARIANTS[variant]

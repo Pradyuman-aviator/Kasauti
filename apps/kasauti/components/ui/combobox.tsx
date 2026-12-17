@@ -427,7 +427,7 @@ const chipRadius = { pill: "rounded-full", rounded: "rounded-md", sharp: "rounde
 const fieldButtonRadius = { pill: "rounded-full", rounded: "", sharp: "rounded-[1px]" };
 
 const fieldButtonClass =
-  "flex shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors duration-80 hover:text-foreground focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)] data-[disabled]:pointer-events-none";
+  "flex shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors duration-80 hover:text-foreground focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring)] data-[disabled]:pointer-events-none";
 // The clear ✕ is a real icon button: the hover fill says "press me", where
 // the chevron beside it only decorates the field it belongs to.
 const clearButtonClass = cn(
@@ -738,7 +738,7 @@ const ComboboxChips = forwardRef<HTMLInputElement, ComboboxChipsProps>(
                             className={cn(
                               "inline-flex max-w-full shrink-0 items-center gap-0.5 bg-hover pl-2 pr-0.5 text-foreground outline-none",
                               chipRadius[shape.variant],
-                              "focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]",
+                              "focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring)]",
                               compact ? "h-5" : "h-6",
                               typeClass("caption", compact ? "compact" : "default")
                             )}

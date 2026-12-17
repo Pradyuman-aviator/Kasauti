@@ -8,10 +8,10 @@
     --border: var(--ks-line);
     background: var(--background);
     color: var(--foreground);
-    --primary: var(--fluid-accent, #6b97ff);
+    --primary: var(--ks-accent);
     --secondary: color-mix(in srgb, var(--primary) 17%, var(--background));
     --secondary-foreground: var(--foreground);
-    --ring: oklch(0.53 0.16 264);
+    --ring: var(--ks-focus);
 }
 
 .dashboard-shell { min-height: 100dvh; }
@@ -198,7 +198,7 @@
 .dashboard-crumb { display: flex; align-items: center; gap: .5rem; color: var(--ks-quiet); font-size: .875rem; }
 .dashboard-crumb strong { color: var(--ks-ink); }
 .dashboard-topbar .theme-switch { margin-inline-start: auto; }
-.dashboard-action { color: #081630; }
+.dashboard-action { color: var(--ks-accent-ink); }
 .dashboard-main .source-link { color: var(--ks-blue); }
 .dashboard-main [data-slot="card"] { border-radius: 0; background: var(--ks-panel); color: var(--ks-ink); }
 .dashboard-main .flagship { border-inline-start-width: 1px; }

@@ -330,7 +330,7 @@ const MessageScroller = forwardRef<HTMLDivElement, MessageScrollerProps>(
             className={cn(
               "relative min-h-0 flex-1 overflow-y-auto overscroll-contain outline-none [overflow-anchor:none]",
               // Focusable, so it shows where focus is. Inset: the frame clips.
-              "focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[color:var(--focus-ring,#6B97FF)]",
+              "focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[color:var(--focus-ring)]",
               viewportClassName
             )}
           >
@@ -447,7 +447,7 @@ function MessageScrollerButton({
             className={cn(
               "pointer-events-auto grid cursor-pointer place-items-center rounded-full border border-border bg-background text-muted-foreground shadow-sm outline-none",
               "transition-[color,background-color,scale] duration-80 hover:bg-hover hover:text-foreground active:scale-[0.96]",
-              "focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]",
+              "focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring)]",
               compact ? "size-7" : "size-9",
               className
             )}
