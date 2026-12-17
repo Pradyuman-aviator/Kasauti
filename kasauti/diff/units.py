@@ -29,7 +29,9 @@ class Unit:
 
     @property
     def id(self) -> str:
-        return ".".join(self.path)
+        # Escape "." (and "\\") inside keys so ("a.b",) and ("a", "b") get different ids;
+        # repair keys units by id, and a collision silently dropped one of the two edits.
+        return ".".join(p.replace("\\", "\\\\").replace(".", "\\.") for p in self.path)
 
     @property
     def kind(self) -> str:
