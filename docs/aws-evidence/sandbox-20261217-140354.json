@@ -1,0 +1,147 @@
+{
+  "when": "2026-12-17T08:33:54+00:00",
+  "label": "MEASURED in AWS, SIMULATED traffic",
+  "replay_jobs": 18,
+  "identical_to_local": 18,
+  "network_blocked": true,
+  "flipped_requests": [
+    "p_42_00013",
+    "p_42_00227",
+    "p_42_00326",
+    "p_42_00334",
+    "p_42_00396"
+  ],
+  "rows": [
+    {
+      "job": "p_42_00013 v42",
+      "status": "REPLAYED",
+      "aws_decision": "DECLINE",
+      "local_decision": "DECLINE",
+      "identical": true
+    },
+    {
+      "job": "p_42_00013 v43",
+      "status": "REPLAYED",
+      "aws_decision": "APPROVE",
+      "local_decision": "APPROVE",
+      "identical": true
+    },
+    {
+      "job": "p_42_00227 v42",
+      "status": "REPLAYED",
+      "aws_decision": "DECLINE",
+      "local_decision": "DECLINE",
+      "identical": true
+    },
+    {
+      "job": "p_42_00227 v43",
+      "status": "REPLAYED",
+      "aws_decision": "APPROVE",
+      "local_decision": "APPROVE",
+      "identical": true
+    },
+    {
+      "job": "p_42_00326 v42",
+      "status": "REPLAYED",
+      "aws_decision": "DECLINE",
+      "local_decision": "DECLINE",
+      "identical": true
+    },
+    {
+      "job": "p_42_00326 v43",
+      "status": "REPLAYED",
+      "aws_decision": "APPROVE",
+      "local_decision": "APPROVE",
+      "identical": true
+    },
+    {
+      "job": "p_42_00334 v42",
+      "status": "REPLAYED",
+      "aws_decision": "DECLINE",
+      "local_decision": "DECLINE",
+      "identical": true
+    },
+    {
+      "job": "p_42_00334 v43",
+      "status": "REPLAYED",
+      "aws_decision": "APPROVE",
+      "local_decision": "APPROVE",
+      "identical": true
+    },
+    {
+      "job": "p_42_00396 v42",
+      "status": "REPLAYED",
+      "aws_decision": "DECLINE",
+      "local_decision": "DECLINE",
+      "identical": true
+    },
+    {
+      "job": "p_42_00396 v43",
+      "status": "REPLAYED",
+      "aws_decision": "APPROVE",
+      "local_decision": "APPROVE",
+      "identical": true
+    },
+    {
+      "job": "p_42_00000 v42",
+      "status": "REPLAYED",
+      "aws_decision": "APPROVE",
+      "local_decision": "APPROVE",
+      "identical": true
+    },
+    {
+      "job": "p_42_00000 v43",
+      "status": "REPLAYED",
+      "aws_decision": "APPROVE",
+      "local_decision": "APPROVE",
+      "identical": true
+    },
+    {
+      "job": "p_42_00001 v42",
+      "status": "REPLAYED",
+      "aws_decision": "APPROVE",
+      "local_decision": "APPROVE",
+      "identical": true
+    },
+    {
+      "job": "p_42_00001 v43",
+      "status": "REPLAYED",
+      "aws_decision": "APPROVE",
+      "local_decision": "APPROVE",
+      "identical": true
+    },
+    {
+      "job": "p_42_00002 v42",
+      "status": "REPLAYED",
+      "aws_decision": "APPROVE",
+      "local_decision": "APPROVE",
+      "identical": true
+    },
+    {
+      "job": "p_42_00002 v43",
+      "status": "REPLAYED",
+      "aws_decision": "APPROVE",
+      "local_decision": "APPROVE",
+      "identical": true
+    },
+    {
+      "job": "p_42_00003 v42",
+      "status": "REPLAYED",
+      "aws_decision": "APPROVE",
+      "local_decision": "APPROVE",
+      "identical": true
+    },
+    {
+      "job": "p_42_00003 v43",
+      "status": "REPLAYED",
+      "aws_decision": "APPROVE",
+      "local_decision": "APPROVE",
+      "identical": true
+    },
+    {
+      "job": "net_probe",
+      "status": "TAPE_MISS",
+      "aws": null
+    }
+  ]
+}
