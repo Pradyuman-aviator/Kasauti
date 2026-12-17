@@ -51,3 +51,15 @@ def test_web_root_prefers_lambda_bundle_then_build_then_public(tmp_path, monkeyp
     assert paths.web_root() == web_app / "dist"
     (engine / "web").mkdir(parents=True)
     assert paths.web_root() == engine / "web"
+
+
+@pytest.mark.parametrize("page", ["evidence", "benchmarks", "aws-evidence"])
+def test_dashboard_directory_entry_points(built_site, page):
+    (built_site / page).mkdir()
+    html = f"<!doctype html><title>{page}</title>"
+    (built_site / page / "index.html").write_text(html, encoding="utf-8")
+
+    for path in (f"/{page}", f"/{page}/"):
+        response = site.lambda_handler(ev(path))
+        assert response["statusCode"] == 200
+        assert response["body"] == html
