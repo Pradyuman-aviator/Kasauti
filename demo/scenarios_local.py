@@ -56,6 +56,9 @@ def print_result(title: str, res: Any) -> None:
 
 def run_scenario(name: str) -> dict[str, Any]:
     name = name.upper()
+    if name in ("S4", "S5", "S9", "S11", "N25", "INCIDENT"):
+        from demo.incident_scenarios import run_investigation_scenario
+        return run_investigation_scenario(name)
     if name == "N20":
         from demo.mixed_versions import run_n20
         return run_n20()
