@@ -1,6 +1,6 @@
 "use client";
 
-import { IconArrowRight, IconBrandGithub, IconMenu2, IconShieldCheck } from "@tabler/icons-react";
+import { IconBrandGithub, IconMenu2, IconShieldCheck } from "@tabler/icons-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/dashboard-ui/sheet";
 import { ThemeSwitch } from "./interactions";
 
@@ -46,7 +46,7 @@ export function PublicNav({ current = "home" }: { current?: Current }) {
           </a>
           <ThemeSwitch />
           <a className="public-nav-cta" href={demo}>
-            Run the demo <IconArrowRight size={16} aria-hidden />
+            Run the demo
           </a>
           <Sheet>
             <SheetTrigger className="public-nav-icon public-nav-menu" aria-label="Open navigation">
@@ -59,7 +59,7 @@ export function PublicNav({ current = "home" }: { current?: Current }) {
               </nav>
               <div className="public-nav-sheet-footer">
                 <ThemeSwitch />
-                <a className="public-nav-cta" href={demo}>Run the demo <IconArrowRight size={16} aria-hidden /></a>
+                <a className="public-nav-cta" href={demo}>Run the demo</a>
                 <a className="public-nav-sheet-source" href={repository}><IconBrandGithub size={17} aria-hidden /> Source</a>
               </div>
             </SheetContent>

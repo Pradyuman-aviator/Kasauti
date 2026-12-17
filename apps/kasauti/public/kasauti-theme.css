@@ -19,6 +19,14 @@
   --ks-accent: #6b97ff;
   --ks-accent-ink: #081630;
   --ks-focus: #224fb3;
+  /* the touchstone motif: the slab and the streak drawn on it (hero only) */
+  --ks-stone: #20242a;
+  --ks-stone-line: #343a42;
+  --ks-gold: #d9a93a;
+  --ks-on-stone: #e9ecf0;
+  --ks-on-stone-quiet: #9aa3ae;
+  --ks-on-stone-blocked: #ff8f84;
+  --ks-on-stone-pass: #86dfae;
   /* verdicts */
   --ks-pass: #166345;
   --ks-pass-bg: #e6f4ec;
@@ -42,6 +50,7 @@
   --ks-dur-fast: 120ms;
   --ks-dur: 200ms;
   --ks-dur-enter: 480ms;
+  --ks-font-display: var(--font-display, var(--font-sans, system-ui)), system-ui, sans-serif;
   /* the Fluid Functionalism components read --fluid-accent; point it at ours */
   --fluid-accent: var(--ks-accent);
 }
@@ -60,6 +69,9 @@
   --ks-accent: #8fb0ff;
   --ks-accent-ink: #081630;
   --ks-focus: #a3c0ff;
+  --ks-stone: #0f1114;
+  --ks-stone-line: #262a30;
+  --ks-gold: #e6b84c;
   --ks-pass: #9ce1bd;
   --ks-pass-bg: #1b3429;
   --ks-review: #ffd18a;

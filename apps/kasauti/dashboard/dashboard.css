@@ -98,9 +98,11 @@
 
 .page-header h1 {
     font-size: clamp(1.9rem, 4vw, 2.75rem);
-    font-weight: 670;
-    line-height: 1.12;
-    letter-spacing: -0.055em;
+    font-family: var(--ks-font-display);
+    font-weight: 720;
+    font-stretch: 92%;
+    line-height: 1.1;
+    text-wrap: balance;
 }
 
 .page-header p {
@@ -111,7 +113,7 @@
 
 .flagship { border-left: 3px solid var(--primary); }
 .metric-grid { display: grid; gap: 0.85rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); }
-.metric-value { font-size: 1.8rem; line-height: 1.15; font-weight: 660; font-variant-numeric: tabular-nums; letter-spacing: -0.045em; }
+.metric-value { font-family: var(--ks-font-display); font-size: 2rem; line-height: 1.1; font-weight: 720; font-stretch: 92%; font-variant-numeric: tabular-nums; }
 .metric-card [data-slot="card-title"] { color: var(--muted-foreground); font-size: 0.85rem; }
 
 .source-link, .dashboard-action {
@@ -246,3 +248,5 @@
 @media (prefers-reduced-motion: reduce) {
   .dashboard-shell *, .dashboard-shell *::before { animation: none !important; transition: none !important; }
 }
+
+.dashboard-main h2 { font-family: var(--ks-font-display); text-wrap: balance; }
