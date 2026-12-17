@@ -120,7 +120,7 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       FunctionName: !Sub '${AWS::StackName}-replay-sandbox'
-      CodeUri: ../build/lambda
+      CodeUri: build/lambda
       Handler: kasauti.aws.replay.sandbox_batch_handler
       Role: !GetAtt ReplaySandboxRole.Arn
       Timeout: 90
@@ -132,7 +132,7 @@ Resources:
     Condition: DeployReplaySandbox
     Type: AWS::Serverless::Function
     Properties:
-      CodeUri: ../build/lambda
+      CodeUri: build/lambda
       Handler: kasauti.aws.replay.runner_handler
       Timeout: 110
       Environment:
@@ -212,7 +212,7 @@ Resources:
   RiskFeaturesValidator:
     Type: AWS::Serverless::Function
     Properties:
-      CodeUri: ../build/lambda
+      CodeUri: build/lambda
       Handler: kasauti.rules.risk_features.appconfig_validator
       Timeout: 5
 
@@ -251,7 +251,7 @@ Resources:
     Condition: HasScoringAgent
     Type: AWS::Serverless::Function
     Properties:
-      CodeUri: ../build/lambda
+      CodeUri: build/lambda
       Handler: demo.chillar_pay.score_payment.handler
       Timeout: 5
       Layers: [!Ref ScoringAgentLayerArn]
@@ -302,7 +302,7 @@ Resources:
   EnforceFunction:
     Type: AWS::Serverless::Function
     Properties:
-      CodeUri: ../build/lambda
+      CodeUri: build/lambda
       Handler: kasauti.aws.handlers.enforce_handler
       Timeout: 10
       Role: !GetAtt EnforceRole.Arn
@@ -340,14 +340,14 @@ Resources:
   VerifyFunction:
     Type: AWS::Serverless::Function
     Properties:
-      CodeUri: ../build/lambda
+      CodeUri: build/lambda
       Handler: kasauti.aws.handlers.verify_handler
       Role: !GetAtt VerifyRole.Arn
 
   ExplainFunction:
     Type: AWS::Serverless::Function
     Properties:
-      CodeUri: ../build/lambda
+      CodeUri: build/lambda
       Handler: kasauti.explain.llm.explain_handler
       Timeout: 60
       Role: !GetAtt ExplainRole.Arn
@@ -359,7 +359,7 @@ Resources:
   RepairFunction:
     Type: AWS::Serverless::Function
     Properties:
-      CodeUri: ../build/lambda
+      CodeUri: build/lambda
       Handler: kasauti.aws.handlers.repair_handler
       Timeout: 900
       Role: !GetAtt VerifyRole.Arn
@@ -367,14 +367,14 @@ Resources:
   AttestFunction:
     Type: AWS::Serverless::Function
     Properties:
-      CodeUri: ../build/lambda
+      CodeUri: build/lambda
       Handler: kasauti.aws.handlers.attest_handler
       Role: !GetAtt SignerRole.Arn
 
   BrokerFunction:
     Type: AWS::Serverless::Function
     Properties:
-      CodeUri: ../build/lambda
+      CodeUri: build/lambda
       Handler: kasauti.aws.handlers.broker_handler
       Timeout: 180
       Role: !GetAtt BrokerRole.Arn
@@ -383,7 +383,7 @@ Resources:
   ReconcileFunction:
     Type: AWS::Serverless::Function
     Properties:
-      CodeUri: ../build/lambda
+      CodeUri: build/lambda
       Handler: kasauti.reconcile.aws_reader.reconcile_handler
       Timeout: 60
       Role: !GetAtt ReconcileRole.Arn
@@ -666,7 +666,7 @@ Resources:
   ScopeAttestFunction:
     Type: AWS::Serverless::Function
     Properties:
-      CodeUri: ../build/lambda
+      CodeUri: build/lambda
       Handler: kasauti.scopeguard.aws.scope_attest_handler
       Timeout: 60
       Role: !GetAtt SignerRole.Arn
@@ -677,7 +677,7 @@ Resources:
   ScopeGuardFunction:
     Type: AWS::Serverless::Function
     Properties:
-      CodeUri: ../build/lambda
+      CodeUri: build/lambda
       Handler: kasauti.scopeguard.aws.guard_handler
       Timeout: 10
       Role: !GetAtt ScopeGuardRole.Arn
@@ -688,7 +688,7 @@ Resources:
   CleanupFunction:
     Type: AWS::Serverless::Function
     Properties:
-      CodeUri: ../build/lambda
+      CodeUri: build/lambda
       Handler: kasauti.scopeguard.aws.cleanup_handler
       Timeout: 300
       Role: !GetAtt CleanupRole.Arn
@@ -765,7 +765,7 @@ Resources:
   DepsLayer:
     Type: AWS::Serverless::LayerVersion
     Properties:
-      ContentUri: ../build/layer
+      ContentUri: build/layer
       CompatibleRuntimes: [python3.12]
 
   # ------------------------------------------------------------------ judge playground + public site (§13)
@@ -821,7 +821,7 @@ Resources:
     Type: AWS::Serverless::Function
     Condition: HasPlayground
     Properties:
-      CodeUri: ../build/lambda
+      CodeUri: build/lambda
       Handler: kasauti.playground.site.lambda_handler
       Timeout: 30
       Role: !GetAtt PlaygroundRole.Arn
