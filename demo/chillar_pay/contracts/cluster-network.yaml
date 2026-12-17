@@ -1,0 +1,19 @@
+# I09 contract for cluster-network (Reddit, 14 Mar 2023). SIMULATED.
+# Plausibility: high for "$.reachable" (pod-to-pod reachability is what the
+# network team owns); medium for the reflector invariant, which needs someone
+# to have known the route reflectors matter.
+profile: cluster-network
+consumer: calico
+critical: true
+
+fields:
+  "$.reachable":        {comparator: exact, critical: true}
+  "$.route_reflectors": {comparator: ignore}
+
+invariants:
+  - id: at-least-one-route-reflector
+    rule: "route_reflectors >= 1"
+    category: availability
+    overridable: false
+
+permitted_changes: []

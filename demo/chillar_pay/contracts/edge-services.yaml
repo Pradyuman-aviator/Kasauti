@@ -1,0 +1,14 @@
+# I01 contract for edge-services (Fastly, 8 Jun 2021). SIMULATED.
+# Plausibility: high. Nothing here is specific to the incident: the catch is a
+# crash, which every Kasauti contract gets for free. The fields are what any
+# edge team would pin: a request is served, from the right origin.
+profile: edge-services
+consumer: edge_worker
+critical: true
+
+fields:
+  "$.served":            {comparator: exact, critical: true}
+  "$.origin":            {comparator: exact, critical: true}
+  "$.cache_key_headers": {comparator: ignore}
+
+permitted_changes: []

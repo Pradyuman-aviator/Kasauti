@@ -1,0 +1,11 @@
+# I08 contract for frontend-flags (Azure Storage, 18 Nov 2014). SIMULATED.
+# Plausibility: high; the catch is a (timeout) crash on blob requests.
+profile: frontend-flags
+consumer: storage_frontend
+critical: true
+
+fields:
+  "$.status": {comparator: exact, critical: true}
+  "$.kind":   {comparator: ignore}
+
+permitted_changes: []

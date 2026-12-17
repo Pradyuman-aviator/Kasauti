@@ -1,0 +1,17 @@
+# I13 contract for maintenance-scope (Google Cloud, 2 Jun 2019). SIMULATED.
+# Plausibility: high for "$.routed"; medium for the control-plane invariant.
+profile: maintenance-scope
+consumer: network_control
+critical: true
+
+fields:
+  "$.routed":             {comparator: exact, critical: true}
+  "$.control_plane_jobs": {comparator: ignore}
+
+invariants:
+  - id: control-plane-survives-maintenance
+    rule: "control_plane_jobs >= 1"
+    category: availability
+    overridable: false
+
+permitted_changes: []

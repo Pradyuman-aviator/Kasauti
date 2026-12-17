@@ -1,0 +1,11 @@
+# I16 contract for backbone-maintenance (Facebook, 4 Oct 2021). SIMULATED. LIMITATION.
+# A reasonable DNS contract: queries are answered with the same address.
+profile: backbone-maintenance
+consumer: edge_dns
+critical: true
+
+fields:
+  "$.answered": {comparator: exact, critical: true}
+  "$.address":  {comparator: exact, critical: true}
+
+permitted_changes: []

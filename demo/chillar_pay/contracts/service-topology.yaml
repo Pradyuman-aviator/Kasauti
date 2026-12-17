@@ -1,0 +1,13 @@
+# I04 contract for service-topology (Cloudflare 1.1.1.1, 14 Jul 2025). SIMULATED.
+# Plausibility: high. Pins where each prefix is advertised. It does NOT state
+# "a prefix belongs to exactly one service": a config-level rule like that would
+# have caught the dormant 6 June change, but we do not assume the team had it.
+profile: service-topology
+consumer: topology_compiler
+critical: true
+
+fields:
+  "$.advertised":            {comparator: exact, critical: true}
+  "$.advertising_locations": {comparator: ignore}
+
+permitted_changes: []

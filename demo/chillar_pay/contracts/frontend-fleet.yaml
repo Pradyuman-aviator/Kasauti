@@ -1,0 +1,12 @@
+# I07 contract for frontend-fleet (Amazon Kinesis, 25 Nov 2020). SIMULATED.
+# Plausibility: high; the catch is a crash. The assumption that matters is in
+# the module: the replay must hit the same per-host thread limit.
+profile: frontend-fleet
+consumer: kinesis_frontend
+critical: true
+
+fields:
+  "$.accepted": {comparator: exact, critical: true}
+  "$.shard":    {comparator: exact, critical: true}
+
+permitted_changes: []

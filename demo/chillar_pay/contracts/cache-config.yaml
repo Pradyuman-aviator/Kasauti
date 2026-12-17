@@ -1,0 +1,15 @@
+# I14 contract for cache-config (Facebook, 23 Sep 2010). SIMULATED.
+# Plausibility: medium. Pinning a per-request cost (database queries) is less
+# common than pinning outputs; teams that do it usually do so after an incident
+# like this one. The rendered page and TTL are unchanged, so without the cost
+# field this change PASSES.
+profile: cache-config
+consumer: web_tier
+critical: true
+
+fields:
+  "$.rendered": {comparator: exact, critical: true}
+  "$.ttl_s":    {comparator: exact, critical: true}
+  "$.cost.db_queries": {comparator: budget, max_ratio: 1.0, abs_tol: 0, critical: true}
+
+permitted_changes: []
