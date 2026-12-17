@@ -8,6 +8,7 @@ The same logic runs inside the Step Functions Compare and Decide states (#11).
 
 from __future__ import annotations
 
+import json
 import uuid
 from collections import Counter, defaultdict
 from collections.abc import Callable
@@ -61,7 +62,7 @@ def verify(inp: VerifyInput) -> Result:
     cand_snap = snapshot(inp.profile, inp.candidate, inp.candidate_version)
 
     class_size: Counter[str] = Counter(inp.request_class(r) for r in inp.corpus)
-    transitions: dict[tuple[str, Any, Any, str], list[str]] = defaultdict(list)
+    transitions: dict[tuple[str, str, str, str], list[str]] = defaultdict(list)
     stricter: dict[tuple[str, Any, Any], int] = Counter()
     reasons: list[dict[str, Any]] = []
     notes: list[dict[str, Any]] = []
@@ -79,45 +80,56 @@ def verify(inp: VerifyInput) -> Result:
         c = run_one(inp.handler, req, cand_snap)
 
         if c.exception and not b1.exception:
-            crashes[c.exception].append(rid)
-            failing.add(rid)
+            confirmed = not b2.exception
+            if inp.noise_runs:
+                confirmed = confirmed and all(
+                    run_one(inp.handler, req, cand_snap).exception == c.exception for _ in range(2)
+                )
+            if confirmed:
+                crashes[c.exception].append(rid)
+                failing.add(rid)
+            else:
+                uncertainty.append({"kind": "unstable_candidate", "request": rid, "critical": True})
             continue
 
-        noisy = {f.path for f in contract.fields if get_path(b1.body, f.path) != get_path(b2.body, f.path)}
-        differs = any(get_path(b1.body, f.path) != get_path(c.body, f.path) for f in contract.fields
-                      if f.comparator != "ignore")
-        if differs and inp.noise_runs:
-            c2, c3 = run_one(inp.handler, req, cand_snap), run_one(inp.handler, req, cand_snap)
-            if not (c.body == c2.body == c3.body):
-                uncertainty.append({"kind": "unstable_candidate", "request": rid})
-                continue
+        fields = [(f, get_path(b1.body, f.path), get_path(c.body, f.path)) for f in contract.fields]
+        changes = {f.path: f.compare(old, new) for f, old, new in fields}
+        cfg_b, cfg_c = inp.baseline, inp.candidate
+        ctx_b = contract.context(req, b1.body, cfg_b)
+        ctx_c = contract.context(req, c.body, cfg_c)
+        violations = [inv for inv in contract.invariants if not inv.holds(ctx_c) and inv.holds(ctx_b)]
+        confirmations = []
+        if inp.noise_runs and (violations or any(change != "same" for change in changes.values())):
+            confirmations = [run_one(inp.handler, req, cand_snap) for _ in range(2)]
 
-        for f in contract.fields:
-            if f.path in noisy:
+        for f, old, new in fields:
+            if f.comparator != "ignore" and get_path(b1.body, f.path) != get_path(b2.body, f.path):
                 if f.critical:
                     uncertainty.append({"kind": "nondeterministic_critical_field", "field": f.path, "request": rid})
                 continue
-            old, new = get_path(b1.body, f.path), get_path(c.body, f.path)
-            res = f.compare(old, new)
+            res = changes[f.path]
             if res == "same":
+                continue
+            if any(run.exception or get_path(run.body, f.path) != new for run in confirmations):
+                uncertainty.append({"kind": "unstable_candidate", "field": f.path, "request": rid, "critical": f.critical})
                 continue
             changed_ids.add(rid)
             if res == "stricter":
                 stricter[(f.path, old, new)] += 1
             elif f.critical and f.comparator in ("monotonic", "exact"):
-                transitions[(f.path, _j(old), _j(new), cls)].append(rid)
+                transitions[(f.path, _transition_key(old), _transition_key(new), cls)].append(rid)
             elif f.critical:  # numeric, set, pattern...: group by field, not by value
-                transitions[(f.path, "changed", "changed", cls)].append(rid)
+                transitions[(f.path, '"changed"', '"changed"', cls)].append(rid)
             else:
                 noncritical[f.path].append(rid)
 
-        cfg_b, cfg_c = inp.baseline, inp.candidate
-        ctx_b = contract.context(req, b1.body, cfg_b)
-        ctx_c = contract.context(req, c.body, cfg_c)
-        for inv in contract.invariants:
-            if not inv.holds(ctx_c) and inv.holds(ctx_b):
-                inv_viol[inv.id].append(rid)
-                failing.add(rid)
+        for inv in violations:
+            if (not inv.holds(contract.context(req, b2.body, cfg_b))
+                or any(run.exception or inv.holds(contract.context(req, run.body, cfg_c)) for run in confirmations)):
+                uncertainty.append({"kind": "unstable_candidate", "invariant": inv.id, "request": rid, "critical": True})
+                continue
+            inv_viol[inv.id].append(rid)
+            failing.add(rid)
 
     n = len(inp.corpus)
     for cid, ids in crashes.items():
@@ -131,7 +143,8 @@ def verify(inp: VerifyInput) -> Result:
     by_t: dict[tuple[str, Any, Any], dict[str, list[str]]] = defaultdict(dict)
     for (fld, old, new, cls), ids in transitions.items():
         by_t[(fld, old, new)][cls] = ids
-    for (fld, old, new), per_cls in sorted(by_t.items(), key=lambda kv: -sum(map(len, kv[1].values()))):
+    for (fld, before, after), per_cls in sorted(by_t.items(), key=lambda kv: -sum(map(len, kv[1].values()))):
+        old, new = json.loads(before), json.loads(after)
         ids = [i for v in per_cls.values() for i in v]
         effect, why = _judge(contract, fld, old, new, per_cls, class_size)
         entry = {"kind": "behaviour", "field": fld, "from": old, "to": new, "count": len(ids), "of": n,
@@ -149,7 +162,7 @@ def verify(inp: VerifyInput) -> Result:
             {"kind": "behaviour", "field": fld, "count": len(ids), "of": n, "effect": effect,
              "why": "non-critical difference" + (" above the 1% review threshold" if effect != "PASS" else "")})
 
-    crit_uncertain = [u for u in uncertainty if u["kind"] == "nondeterministic_critical_field"]
+    crit_uncertain = {u["request"] for u in uncertainty if u["kind"] == "nondeterministic_critical_field" or u.get("critical")}
     verdict = "PASS"
     for r in reasons:
         if ORDER[r["effect"]] > ORDER[verdict]:
@@ -164,6 +177,10 @@ def verify(inp: VerifyInput) -> Result:
 
 def _j(v: Any) -> Any:
     return None if v is MISSING else v
+
+
+def _transition_key(value: Any) -> str:
+    return json.dumps(_j(value), sort_keys=True, separators=(",", ":"))
 
 
 def _judge(contract: Contract, fld: str, old: Any, new: Any, per_cls: dict[str, list[str]],
