@@ -259,7 +259,19 @@ def reconcile_handler(event: dict[str, Any], context: Any = None) -> dict[str, A
         def publish(subject: str, message: str) -> None:
             sns.publish(TopicArn=os.environ["KASAUTI_ALERT_TOPIC"], Subject=subject, Message=message)
     out = run_reconcile([Target.from_json(t) for t in raw], AwsStateReader.from_env(), publish=publish)
-    print(json.dumps({"kasauti": "reconcile", "alerts": out["alerts"],
+    if os.environ.get("KASAUTI_GATE_APP_ARN") and os.environ.get("KASAUTI_GATE_EXTENSION"):
+        import boto3
+
+        from kasauti.reconcile.gate import check_gate
+        gate = check_gate(boto3.client("appconfig"), os.environ["KASAUTI_GATE_APP_ARN"],
+                          os.environ["KASAUTI_GATE_EXTENSION"])
+        out["gate"] = gate or {"state": "GATE_PRESENT"}
+        if gate:
+            out["alerts"] += 1
+            print(json.dumps({"kasauti": "ALERT", **gate}))
+            if publish:
+                publish("Kasauti: GATE_REMOVED", json.dumps(gate))
+    print(json.dumps({"kasauti": "reconcile", "alerts": out["alerts"], "gate": out.get("gate"),
                       "targets": [{k: r[k] for k in ("app", "env", "profile", "alerts", "lpg_eligible")}
                                   for r in out["results"]]}))
     return out

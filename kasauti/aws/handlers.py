@@ -124,7 +124,7 @@ def verify_handler(event: dict[str, Any], context: Any = None) -> dict[str, Any]
               ("app", "env", "profile", "profile_name", "version")}}
     run_id = _deps().put_run(record)
     return {**event, "run_id": run_id, "verdict": result["verdict"], "baseline_version": base_v,
-            "static_blocked": static_blocked,
+            "static_blocked": static_blocked, "coverage": result.get("coverage"),
             "content_sha256": hashlib.sha256(cand).hexdigest(),
             "reasons": [{k: r.get(k) for k in ("kind", "id", "field", "from", "to", "count", "requests", "effect")}
                         for r in result["reasons"]][:10]}
