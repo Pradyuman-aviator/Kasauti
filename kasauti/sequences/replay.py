@@ -100,7 +100,8 @@ def run_with_faults(handler: Handler, req: dict[str, Any], snapshot: dict[str, A
     ctx = io.IOContext(Store(), faults=plan, request_id=str(req.get("payment_id", req.get("id", ""))))
     with config_override(snapshot), io.io_context(ctx):
         resp = handler(req, None)
-    return {"body": resp["body"], "attempts": dict(ctx.attempts), "time_ms": ctx.clock_ms}
+    return {"body": resp["body"], "attempts": dict(ctx.attempts), "time_ms": ctx.clock_ms,
+            "failed_dependencies": sorted(ctx.failed_dependencies)}
 
 
 def verify_faults(handler: Handler, requests: list[dict[str, Any]], baseline: dict[str, Any],
@@ -118,13 +119,15 @@ def verify_faults(handler: Handler, requests: list[dict[str, Any]], baseline: di
             maxima = worst.setdefault(plan.id, {})
             for metric, value in metrics.items():
                 maxima[metric] = max(value, maxima.get(metric, 0))
+            allowed_on_failure = resilience["on_dependency_failure"]["decision_in"]
+            unsafe_candidate = plan.dependency in c["failed_dependencies"] and c["body"].get("decision") not in allowed_on_failure
+            unsafe_baseline = plan.dependency in b["failed_dependencies"] and b["body"].get("decision") not in allowed_on_failure
             checks = {
                 "attempts_per_request_max": att_c > resilience["attempts_per_request_max"]
                 and att_b <= resilience["attempts_per_request_max"],
                 "time_to_outcome_ms_max": c["time_ms"] > resilience["time_to_outcome_ms_max"]
                 and b["time_ms"] <= resilience["time_to_outcome_ms_max"],
-                "fail_safe": c["body"].get("decision") not in resilience["on_dependency_failure"]["decision_in"]
-                and b["body"].get("decision") in resilience["on_dependency_failure"]["decision_in"],
+                "fail_safe": unsafe_candidate and not unsafe_baseline,
             }
             for k, broken in checks.items():
                 if broken:

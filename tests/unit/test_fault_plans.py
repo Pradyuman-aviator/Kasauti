@@ -66,6 +66,26 @@ def test_attempts_are_counted_across_dependencies_and_worst_survives_later_reque
     assert res["reasons"][0]["requests"] == 1
 
 
+def test_successful_retry_does_not_trigger_the_fail_safe_only_rule():
+    def handler(request, context):
+        for _ in range(get_config("demo")["attempts"]):
+            try:
+                io.call("model", lambda: None)
+                return {"body": {"decision": "APPROVE"}}
+            except io.DependencyThrottled:
+                continue
+        return {"body": {"decision": "QUEUE"}}
+
+    result = verify_faults(
+        handler, [{"id": "one"}],
+        {"demo": {"data": {"attempts": 1}}}, {"demo": {"data": {"attempts": 2}}},
+        [FaultPlan("recover", "model", "throttling", first_calls=1)],
+        {"attempts_per_request_max": 6, "time_to_outcome_ms_max": 1,
+         "on_dependency_failure": {"decision_in": ["QUEUE"]}},
+    )
+    assert result["verdict"] == "PASS"
+
+
 @pytest.mark.parametrize("bad", [{"fault": "unknown"}, {"calls": "first"}, {"calls": "first 3", "share": 0.5}])
 def test_invalid_fault_plans_fail_explicitly(bad):
     with pytest.raises(ValueError):
