@@ -20,7 +20,7 @@ Every component is labelled honestly. Nothing is **Implemented** without a test 
 | Runtime scope guard logic (N16) | Implemented, local logic (tests); AWS wiring not yet |
 | Capture layer, replay sandbox | Designed, not implemented |
 | Stage 1 Verify (Step Functions) | Designed, not implemented |
-| Attestations (KMS, in-toto/DSSE) | Designed, not implemented |
+| Attestations: in-toto statement, DSSE, ECDSA P-256 signing (KMS signer + local), offline verifier, Stage 2 checks 1-9 | Implemented, local (tests; openssl verifies offline); KMS signing not yet run in AWS |
 | Stage 2 enforcement (AppConfig extension) | Designed, not implemented |
 | Deployment broker | Designed, not implemented |
 | Everything else in the design | Designed, not implemented |
