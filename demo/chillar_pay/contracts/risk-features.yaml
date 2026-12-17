@@ -1,0 +1,30 @@
+# Contract for the risk-features profile, read by score_payment (design doc §10.4).
+# Owned by people, versioned. SIMULATED demo service.
+profile: risk-features
+consumer: score_payment
+critical: true
+
+fields:
+  "$.decision":   {comparator: monotonic, order: [APPROVE, STEP_UP, DECLINE], critical: true}
+  "$.risk_score": {comparator: numeric, abs_tol: 0.02}
+  "$.reason":     {comparator: ignore}
+
+derived:
+  # 0 or missing means "no limit" in the code; the contract's default limit is 6.
+  limit_or_default: "config.device_rules.new_device.velocity_limit_per_hour or 6"
+
+invariants:
+  - id: no-new-risky-approvals
+    rule: "decision == APPROVE implies kyc_status == VERIFIED and (not device.is_new or velocity_1h <= limit_or_default)"
+    category: financial
+    overridable: false
+    blocks_on_generated: true
+
+permitted_changes:
+  # Standing authorization for the daily threshold refresh (§7.7).
+  - id: daily-refresh
+    authorization: IA-12
+    authorized: true
+    field: "$.decision"
+    transitions: [[DECLINE, STEP_UP], [STEP_UP, DECLINE]]
+    max_share: 0.05
