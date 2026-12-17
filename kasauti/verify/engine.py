@@ -11,12 +11,12 @@ from __future__ import annotations
 import json
 import uuid
 from collections import Counter, defaultdict
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
 from kasauti.compare.contract import MISSING, Contract, get_path
-from kasauti.verify.local_replay import Handler, run_one, snapshot
+from kasauti.verify.local_replay import Behaviour, Handler, run_one, snapshot
 
 ORDER = {"PASS": 0, "REVIEW_REQUIRED": 1, "INCONCLUSIVE": 2, "BLOCKED": 3}
 
@@ -56,7 +56,10 @@ def _id(req: dict[str, Any], i: int) -> str:
     return str(req.get("payment_id") or req.get("id") or i)
 
 
-def verify(inp: VerifyInput) -> Result:
+def verify(inp: VerifyInput, *, baseline_replays: Sequence[Behaviour] | None = None) -> Result:
+    """Verify a candidate, optionally reusing a single-pass benchmark baseline."""
+    if baseline_replays is not None and (inp.noise_runs or len(baseline_replays) != len(inp.corpus)):
+        raise ValueError("Cached baseline requires one observation per request with noise runs disabled")
     contract = inp.contract.with_intents(inp.change_request)
     base_snap = snapshot(inp.profile, inp.baseline, inp.baseline_version)
     cand_snap = snapshot(inp.profile, inp.candidate, inp.candidate_version)
@@ -75,7 +78,7 @@ def verify(inp: VerifyInput) -> Result:
 
     for i, req in enumerate(inp.corpus):
         rid, cls = _id(req, i), inp.request_class(req)
-        b1 = run_one(inp.handler, req, base_snap)
+        b1 = run_one(inp.handler, req, base_snap) if baseline_replays is None else baseline_replays[i]
         b2 = run_one(inp.handler, req, base_snap) if inp.noise_runs else b1
         c = run_one(inp.handler, req, cand_snap)
 

@@ -16,19 +16,20 @@ Baselines:
 
 from __future__ import annotations
 
+import argparse
 import copy
 import dataclasses
 import json
 import math
 import random
-import sys
 import time
 from collections.abc import Callable
 from typing import Any
 
 from demo.chillar_pay import data
 from demo.scenarios_local import n1_input
-from kasauti.verify.engine import verify
+from kasauti.verify.engine import Result, verify
+from kasauti.verify.local_replay import run_one, snapshot
 
 # --------------------------------------------------------------------------- mutations
 
@@ -112,26 +113,30 @@ def b1_schema(cfg: dict[str, Any]) -> bool:
     return False
 
 
+def _compare_candidates(corpus: list[dict[str, Any]]) -> Callable[[dict[str, Any]], Result]:
+    base = dataclasses.replace(n1_input(n=0), corpus=corpus, change_request=None, noise_runs=False)
+    baseline = snapshot(base.profile, base.baseline, base.baseline_version)
+    cached = [run_one(base.handler, request, baseline) for request in corpus]
+
+    def compare(cfg):
+        return verify(dataclasses.replace(base, candidate=cfg), baseline_replays=cached)
+
+    return compare
+
+
 def make_gates(corpus: list[dict[str, Any]]) -> dict[str, Callable[[dict[str, Any]], bool]]:
-    base = n1_input(n=10)
-
-    def b6(cfg):
-        return verify(dataclasses.replace(base, candidate=cfg, corpus=corpus, change_request=None,
-                                          noise_runs=False)).verdict in ("BLOCKED", "INCONCLUSIVE")
-
-    def b4(cfg):
-        res = verify(dataclasses.replace(base, candidate=cfg, corpus=corpus, change_request=None, noise_runs=False))
-        return any(r["kind"] == "crash" for r in res.reasons)
-
-    return {"B0 no gate": lambda cfg: False, "B1 JSON Schema": b1_schema, "B4 replay, crashes only": b4,
-            "B6 Kasauti": b6}
+    compare = _compare_candidates(corpus)
+    return {
+        "B0 no gate": lambda cfg: False,
+        "B1 JSON Schema": b1_schema,
+        "B4 replay, crashes only": lambda cfg: any(r["kind"] == "crash" for r in compare(cfg).reasons),
+        "B6 Kasauti": lambda cfg: compare(cfg).verdict in ("BLOCKED", "INCONCLUSIVE"),
+    }
 
 
 def oracle(cfg: dict[str, Any], traffic: list[dict[str, Any]]) -> bool:
-    """True = harmful: a crash or an invariant violation on the larger held traffic set."""
-    base = n1_input(n=10)
-    res = verify(dataclasses.replace(base, candidate=cfg, corpus=traffic, change_request=None, noise_runs=False))
-    return any(r["kind"] in ("crash", "contract") for r in res.reasons)
+    return any(r["kind"] in ("crash", "contract") for r in _compare_candidates(traffic)(cfg).reasons)
+
 
 # --------------------------------------------------------------------------- stats
 
@@ -195,15 +200,23 @@ def upper_one_sided(k: int, n: int) -> float:
 # --------------------------------------------------------------------------- run
 
 def run(n_bad: int = 70, n_benign: int = 70, seed: int = 0, corpus_n: int = 200, oracle_n: int = 3000) -> dict[str, Any]:
-    t0 = time.time()
+    t0 = time.perf_counter()
     rng = random.Random(seed)
     base = data.risk_features_v42()
     corpus = data.traffic(corpus_n, seed=500 + seed)
     held = data.traffic(oracle_n, seed=777)
     cases = [("bad", k, c) for k, c in bad_mutations(rng, base, n_bad)] + \
             [("benign", k, c) for k, c in benign_mutations(rng, base, n_benign)]
-    labelled = [(intended, kind, cfg, oracle(cfg, held)) for intended, kind, cfg in cases]
-    gates = make_gates(corpus)
+    oracle = _compare_candidates(held)
+    compare = _compare_candidates(corpus)
+    gate_names = ("B0 no gate", "B1 JSON Schema", "B4 replay, crashes only", "B6 Kasauti")
+    labelled = []
+    for intended, kind, cfg in cases:
+        harmful = any(reason["kind"] in ("crash", "contract") for reason in oracle(cfg).reasons)
+        verdict = compare(cfg)
+        gates = (False, b1_schema(cfg), any(reason["kind"] == "crash" for reason in verdict.reasons),
+                 verdict.verdict in ("BLOCKED", "INCONCLUSIVE"))
+        labelled.append((intended, kind, gates, harmful))
     harmful = [x for x in labelled if x[3]]
     harmless = [x for x in labelled if not x[3]]
     out: dict[str, Any] = {"seed": seed, "corpus_n": corpus_n, "oracle_n": oracle_n,
@@ -211,26 +224,26 @@ def run(n_bad: int = 70, n_benign: int = 70, seed: int = 0, corpus_n: int = 200,
                            "mislabelled_intent": sum(1 for i, _, _, h in labelled if (i == "bad") != h),
                            "intended_bad_but_harmless": sorted({k for i, k, _, h in labelled if i == "bad" and not h}),
                            "gates": {}}
-    for name, gate in gates.items():
-        caught = sum(gate(cfg) for _, _, cfg, _ in harmful)
-        false_blocks = sum(gate(cfg) for _, _, cfg, _ in harmless)
+    for index, name in enumerate(gate_names):
+        caught = sum(gates[index] for _, _, gates, _ in harmful)
+        false_blocks = sum(gates[index] for _, _, gates, _ in harmless)
         lo, hi = clopper_pearson(caught, len(harmful))
         out["gates"][name] = {
             "recall": caught / max(len(harmful), 1), "recall_ci95": [lo, hi], "caught": caught,
             "false_blocks": false_blocks, "false_block_upper95": upper_one_sided(false_blocks, len(harmless)),
         }
         per_kind: dict[str, list[int]] = {}
-        for _, kind, cfg, _ in harmful:
+        for _, kind, gates, _ in harmful:
             per_kind.setdefault(kind, [0, 0])
             per_kind[kind][1] += 1
-            per_kind[kind][0] += gate(cfg)
+            per_kind[kind][0] += gates[index]
         out["gates"][name]["per_kind"] = {k: f"{a}/{b}" for k, (a, b) in per_kind.items()}
         fb: dict[str, int] = {}
-        for intended, kind, cfg, _ in harmless:
-            if gate(cfg):
+        for intended, kind, gates, _ in harmless:
+            if gates[index]:
                 fb[f"{kind} (intended {intended})"] = fb.get(f"{kind} (intended {intended})", 0) + 1
         out["gates"][name]["false_block_kinds"] = fb
-    out["seconds"] = round(time.time() - t0, 1)
+    out["seconds"] = round(time.perf_counter() - t0, 1)
     return out
 
 
@@ -261,12 +274,35 @@ def report(r: dict[str, Any]) -> str:
     for name, g in r["gates"].items():
         if g["false_block_kinds"]:
             lines.append(f"- {name}: " + ", ".join(f"{k}: {v}" for k, v in sorted(g["false_block_kinds"].items())))
+    if "seed_subset" in r:
+        lines.extend(["", "## Ten-seed subset (SIMULATED inputs, MEASURED outcomes)", "",
+                      "| Seed | Harmful | Harmless | B6 caught | B6 false blocks |",
+                      "|---|---|---|---|---|"])
+        for sample in r["seed_subset"]:
+            full_gate = sample["gates"]["B6 Kasauti"]
+            lines.append(f"| {sample['seed']} | {sample['harmful']} | {sample['harmless']} | "
+                         f"{full_gate['caught']} | {full_gate['false_blocks']} |")
+        lines.extend(["", f"Total benchmark wall time: {r['suite_seconds']} s (MEASURED)."])
     return "\n".join(lines) + "\n"
 
 
+def run_suite(n: int, *, subset_n: int = 7) -> dict[str, Any]:
+    if n <= 0 or subset_n <= 0:
+        raise ValueError("Benchmark mutation counts must be positive")
+    started = time.perf_counter()
+    result = run(n_bad=n, n_benign=n)
+    result["seed_subset"] = [run(n_bad=subset_n, n_benign=subset_n, seed=seed) for seed in range(10)]
+    result["suite_seconds"] = round(time.perf_counter() - started, 1)
+    return result
+
+
 if __name__ == "__main__":
-    n = int(sys.argv[1]) if len(sys.argv) > 1 else 70
-    res = run(n_bad=n, n_benign=n)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("mutations_per_group", nargs="?", type=int, default=70)
+    parser.add_argument("--all-seeds", action="store_true")
+    options = parser.parse_args()
+    n = options.mutations_per_group
+    res = run_suite(n) if options.all_seeds else run(n_bad=n, n_benign=n)
     text = report(res)
     print(text)
     with open("docs/bench.md", "w", encoding="utf-8") as f:
