@@ -46,6 +46,14 @@ class ExprError(ValueError):
     pass
 
 
+MAX_SIZE = 100_000  # longest string or list an expression may build (a rule is not a memory bomb)
+
+
+def _sized(n: int) -> None:
+    if n > MAX_SIZE:
+        raise ExprError(f"result too large ({n} > {MAX_SIZE} items)")
+
+
 def _rewrite_implies(src: str) -> str:
     src = src.strip()
     m = _IMPLIES.match(src)
@@ -55,8 +63,12 @@ def _rewrite_implies(src: str) -> str:
 
 
 def compile_expr(src: str) -> ast.Expression:
-    tree = ast.parse(_rewrite_implies(src), mode="eval")
-    for node in ast.walk(tree):
+    try:
+        tree = ast.parse(_rewrite_implies(src), mode="eval")
+        nodes = list(ast.walk(tree))
+    except (SyntaxError, ValueError, RecursionError, MemoryError) as exc:
+        raise ExprError(f"cannot parse contract expression: {type(exc).__name__}: {exc}") from None
+    for node in nodes:
         if not isinstance(node, _ALLOWED):
             raise ExprError(f"not allowed in a contract expression: {type(node).__name__}")
         if isinstance(node, ast.Call):
@@ -132,9 +144,14 @@ class _Eval:
             if isinstance(op, ast.Sub):
                 return a - b
             if isinstance(op, ast.Mult):
+                for seq, k in ((a, b), (b, a)):
+                    if isinstance(seq, (str, list)) and isinstance(k, int):
+                        _sized(len(seq) * max(k, 0))
                 return a * b
             if isinstance(op, ast.Div):
                 return a / b
+            if isinstance(a, str):
+                raise ExprError("string formatting with % is not allowed")
             return a % b
         if isinstance(n, ast.Compare):
             left = self.ev(n.left)
@@ -167,5 +184,11 @@ class _Eval:
 
 
 def evaluate(src: str | ast.Expression, ctx: Mapping[str, Any]) -> Any:
+    """Evaluate a contract expression. Every failure is an ExprError (a ValueError)."""
     tree = compile_expr(src) if isinstance(src, str) else src
-    return _Eval(ctx).ev(tree)
+    try:
+        return _Eval(ctx).ev(tree)
+    except ExprError:
+        raise
+    except (ArithmeticError, TypeError, LookupError, ValueError, RecursionError, MemoryError) as exc:
+        raise ExprError(f"{type(exc).__name__}: {exc}") from None
