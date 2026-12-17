@@ -71,6 +71,39 @@ def test_live_traffic_counts_each_executed_version(capsys):
     }
 
 
+@pytest.mark.parametrize(("observed", "exit_code"), [(("2", "10"), 0), (("2", "2"), 1), (("2", "3"), 1)])
+def test_verify_routing_checks_configured_and_observed_versions(observed, exit_code, capsys):
+    client = Mock()
+    client.get_alias.return_value = {
+        "FunctionVersion": "2",
+        "RoutingConfig": {"AdditionalVersionWeights": {"10": 0.2}},
+    }
+    client.invoke.side_effect = [
+        {"Payload": io.BytesIO(b'{"statusCode":200}'), "ExecutedVersion": version}
+        for version in observed
+    ]
+    args = ["traffic", "--count", "2", "--function", "score", "--verify-routing"]
+    if exit_code:
+        with pytest.raises(SystemExit) as error:
+            main(args, lambda_client=client)
+        assert error.value.code == exit_code
+    else:
+        assert main(args, lambda_client=client) == 0
+    client.get_alias.assert_called_once_with(FunctionName="score", Name="live")
+    assert set(json.loads(capsys.readouterr().out)["executed_versions"]) == set(observed)
+
+
+@pytest.mark.parametrize("weight", [None, 0, 1])
+def test_verify_routing_rejects_single_version_alias_before_invoking(weight):
+    client = Mock()
+    client.get_alias.return_value = {"FunctionVersion": "2"}
+    if weight is not None:
+        client.get_alias.return_value["RoutingConfig"] = {"AdditionalVersionWeights": {"10": weight}}
+    with pytest.raises(RuntimeError, match="two published versions"):
+        main(["traffic", "--count", "2", "--function", "score", "--verify-routing"], lambda_client=client)
+    client.invoke.assert_not_called()
+
+
 @pytest.mark.parametrize(
     "response,error",
     [

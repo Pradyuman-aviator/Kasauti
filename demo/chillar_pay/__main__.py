@@ -47,6 +47,17 @@ def aws_client(parser: argparse.ArgumentParser, service: str) -> Any:
     return boto3.client(service)
 
 
+def weighted_live_versions(client: Any, function: str) -> set[str]:
+    alias = client.get_alias(FunctionName=function, Name="live")
+    primary = alias["FunctionVersion"]
+    weights = alias.get("RoutingConfig", {}).get("AdditionalVersionWeights", {})
+    if len(weights) == 1:
+        secondary, weight = next(iter(weights.items()))
+        if primary != secondary and 0 < weight < 1:
+            return {primary, secondary}
+    raise RuntimeError("The live alias must route traffic to two published versions")
+
+
 def main(
     argv: list[str] | None = None,
     *,
@@ -61,11 +72,16 @@ def main(
     traffic_parser.add_argument("--count", type=nonnegative_count, default=2000)
     traffic_parser.add_argument("--seed", type=int, default=42)
     traffic_parser.add_argument("--function", help="invoke this scoring Lambda's live alias")
+    traffic_parser.add_argument(
+        "--verify-routing", action="store_true", help="require successful traffic through both configured versions"
+    )
     publish_parser = commands.add_parser("publish-v43", help="create a hosted AppConfig version")
     publish_parser.add_argument("--application-id", required=True)
     publish_parser.add_argument("--profile-id", required=True)
     publish_parser.add_argument("--latest-version-number", type=int)
     args = parser.parse_args(argv)
+    if args.command == "traffic" and args.verify_routing and (not args.function or args.count < 2):
+        traffic_parser.error("--verify-routing requires --function and at least two requests")
 
     if args.command == "config":
         config = data.risk_features_v42() if args.version == 42 else data.risk_features_v43()
@@ -88,6 +104,7 @@ def main(
     else:
         if args.count and lambda_client is None:
             lambda_client = aws_client(parser, "lambda")
+        expected_versions = weighted_live_versions(lambda_client, args.function) if args.verify_routing else None
         versions: Counter[str] = Counter()
         for event in data.traffic(args.count, args.seed):
             version = invoke_live(lambda_client, args.function, event)
@@ -100,6 +117,8 @@ def main(
                 for version, count in sorted(versions.items(), key=lambda item: int(item[0]))
             },
         }))
+        if expected_versions is not None and versions.keys() != expected_versions:
+            parser.exit(1, "Traffic did not reach exactly the two configured live versions\n")
     return 0
 
 
