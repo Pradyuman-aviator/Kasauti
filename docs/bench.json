@@ -2,6 +2,8 @@
   "seed": 0,
   "corpus_n": 200,
   "oracle_n": 3000,
+  "n_bad": 70,
+  "n_benign": 70,
   "harmful": 42,
   "harmless": 98,
   "mislabelled_intent": 28,
@@ -21,13 +23,14 @@
       "false_blocks": 0,
       "false_block_upper95": 0.030106198694773323,
       "per_kind": {
-        "velocity_zero_inherit": "0/10",
-        "fallback_inherit_low_limit": "0/2",
         "category_removed": "0/10",
+        "default_decision_flip": "0/10",
         "fallback_empty": "0/10",
-        "default_decision_flip": "0/10"
+        "fallback_inherit_low_limit": "0/2",
+        "velocity_zero_inherit": "0/10"
       },
-      "false_block_kinds": {}
+      "false_block_kinds": {},
+      "wrong_served": 1312
     },
     "B1 JSON Schema": {
       "recall": 0.23809523809523808,
@@ -39,16 +42,62 @@
       "false_blocks": 20,
       "false_block_upper95": 0.28257158571667274,
       "per_kind": {
-        "velocity_zero_inherit": "0/10",
-        "fallback_inherit_low_limit": "0/2",
         "category_removed": "0/10",
+        "default_decision_flip": "0/10",
         "fallback_empty": "10/10",
-        "default_decision_flip": "0/10"
+        "fallback_inherit_low_limit": "0/2",
+        "velocity_zero_inherit": "0/10"
       },
       "false_block_kinds": {
         "decline_threshold_unit_slip (intended bad)": 10,
         "step_up_threshold_loosen (intended bad)": 10
-      }
+      },
+      "wrong_served": 902
+    },
+    "B2 unit tests (spec only)": {
+      "recall": 0.47619047619047616,
+      "recall_ci95": [
+        0.3200405088602256,
+        0.6358220290786669
+      ],
+      "caught": 20,
+      "false_blocks": 20,
+      "false_block_upper95": 0.28257158571667274,
+      "per_kind": {
+        "category_removed": "10/10",
+        "default_decision_flip": "0/10",
+        "fallback_empty": "10/10",
+        "fallback_inherit_low_limit": "0/2",
+        "velocity_zero_inherit": "0/10"
+      },
+      "false_block_kinds": {
+        "decline_threshold_unit_slip (intended bad)": 10,
+        "step_up_threshold_loosen (intended bad)": 10
+      },
+      "wrong_served": 902
+    },
+    "B3 historical invariants": {
+      "recall": 1.0,
+      "recall_ci95": [
+        0.9159161450596447,
+        1.0
+      ],
+      "caught": 42,
+      "false_blocks": 28,
+      "false_block_upper95": 0.37015508602967084,
+      "per_kind": {
+        "category_removed": "10/10",
+        "default_decision_flip": "10/10",
+        "fallback_empty": "10/10",
+        "fallback_inherit_low_limit": "2/2",
+        "velocity_zero_inherit": "10/10"
+      },
+      "false_block_kinds": {
+        "decline_threshold_unit_slip (intended bad)": 10,
+        "step_up_threshold_loosen (intended bad)": 10,
+        "fallback_inherit_low_limit (intended bad)": 8
+      },
+      "wrong_served": 0
     },
     "B4 replay, crashes only": {
       "recall": 0.23809523809523808,
@@ -60,13 +109,33 @@
       "false_blocks": 0,
       "false_block_upper95": 0.030106198694773323,
       "per_kind": {
-        "velocity_zero_inherit": "0/10",
-        "fallback_inherit_low_limit": "0/2",
         "category_removed": "10/10",
+        "default_decision_flip": "0/10",
         "fallback_empty": "0/10",
-        "default_decision_flip": "0/10"
+        "fallback_inherit_low_limit": "0/2",
+        "velocity_zero_inherit": "0/10"
       },
-      "false_block_kinds": {}
+      "false_block_kinds": {},
+      "wrong_served": 1312
+    },
+    "B5 alarm rollback": {
+      "recall": 0.23809523809523808,
+      "recall_ci95": [
+        0.12051618649217985,
+        0.39450242902157606
+      ],
+      "caught": 10,
+      "false_blocks": 0,
+      "false_block_upper95": 0.030106198694773323,
+      "per_kind": {
+        "category_removed": "10/10",
+        "default_decision_flip": "0/10",
+        "fallback_empty": "0/10",
+        "fallback_inherit_low_limit": "0/2",
+        "velocity_zero_inherit": "0/10"
+      },
+      "false_block_kinds": {},
+      "wrong_served": 1312
     },
     "B6 Kasauti": {
       "recall": 1.0,
@@ -78,913 +147,844 @@
       "false_blocks": 8,
       "false_block_upper95": 0.14247235954703746,
       "per_kind": {
-        "velocity_zero_inherit": "10/10",
-        "fallback_inherit_low_limit": "2/2",
         "category_removed": "10/10",
+        "default_decision_flip": "10/10",
         "fallback_empty": "10/10",
-        "default_decision_flip": "10/10"
+        "fallback_inherit_low_limit": "2/2",
+        "velocity_zero_inherit": "10/10"
+      },
+      "false_block_kinds": {
+        "fallback_inherit_low_limit (intended bad)": 8
+      },
+      "wrong_served": 0
+    }
+  },
+  "b5_by_kind": {
+    "category_removed": {
+      "changes": 10,
+      "alarm_fired": 10,
+      "wrong_served": 0,
+      "wrong_no_alarm": 0,
+      "crashes_served": 150
+    },
+    "default_decision_flip": {
+      "changes": 10,
+      "alarm_fired": 0,
+      "wrong_served": 410,
+      "wrong_no_alarm": 410,
+      "crashes_served": 0
+    },
+    "fallback_empty": {
+      "changes": 10,
+      "alarm_fired": 0,
+      "wrong_served": 410,
+      "wrong_no_alarm": 410,
+      "crashes_served": 0
+    },
+    "fallback_inherit_low_limit": {
+      "changes": 2,
+      "alarm_fired": 0,
+      "wrong_served": 82,
+      "wrong_no_alarm": 82,
+      "crashes_served": 0
+    },
+    "velocity_zero_inherit": {
+      "changes": 10,
+      "alarm_fired": 0,
+      "wrong_served": 410,
+      "wrong_no_alarm": 410,
+      "crashes_served": 0
+    }
+  },
+  "ablations": {
+    "B6 full": {
+      "recall": 1.0,
+      "recall_ci95": [
+        0.9159161450596447,
+        1.0
+      ],
+      "caught": 42,
+      "false_blocks": 8,
+      "false_block_upper95": 0.14247235954703746,
+      "per_kind": {
+        "category_removed": "10/10",
+        "default_decision_flip": "10/10",
+        "fallback_empty": "10/10",
+        "fallback_inherit_low_limit": "2/2",
+        "velocity_zero_inherit": "10/10"
+      },
+      "false_block_kinds": {
+        "fallback_inherit_low_limit (intended bad)": 8
+      }
+    },
+    "B6 minus semantic comparators (crash + invariants only)": {
+      "recall": 1.0,
+      "recall_ci95": [
+        0.9159161450596447,
+        1.0
+      ],
+      "caught": 42,
+      "false_blocks": 0,
+      "false_block_upper95": 0.030106198694773323,
+      "per_kind": {
+        "category_removed": "10/10",
+        "default_decision_flip": "10/10",
+        "fallback_empty": "10/10",
+        "fallback_inherit_low_limit": "2/2",
+        "velocity_zero_inherit": "10/10"
+      },
+      "false_block_kinds": {}
+    },
+    "B6 minus contracts/invariants (comparators only)": {
+      "recall": 1.0,
+      "recall_ci95": [
+        0.9159161450596447,
+        1.0
+      ],
+      "caught": 42,
+      "false_blocks": 8,
+      "false_block_upper95": 0.14247235954703746,
+      "per_kind": {
+        "category_removed": "10/10",
+        "default_decision_flip": "10/10",
+        "fallback_empty": "10/10",
+        "fallback_inherit_low_limit": "2/2",
+        "velocity_zero_inherit": "10/10"
+      },
+      "false_block_kinds": {
+        "fallback_inherit_low_limit (intended bad)": 8
+      }
+    },
+    "B6 minus permitted changes": {
+      "recall": 1.0,
+      "recall_ci95": [
+        0.9159161450596447,
+        1.0
+      ],
+      "caught": 42,
+      "false_blocks": 8,
+      "false_block_upper95": 0.14247235954703746,
+      "per_kind": {
+        "category_removed": "10/10",
+        "default_decision_flip": "10/10",
+        "fallback_empty": "10/10",
+        "fallback_inherit_low_limit": "2/2",
+        "velocity_zero_inherit": "10/10"
       },
       "false_block_kinds": {
         "fallback_inherit_low_limit (intended bad)": 8
       }
     }
   },
-  "seconds": 115.7,
-  "seed_subset": [
+  "noise_ablation": {
+    "with noise control": {
+      "caught": 42,
+      "harmful": 42,
+      "recall": 1.0,
+      "recall_ci95": [
+        0.9159161450596447,
+        1.0
+      ],
+      "harmful_blocked": 42,
+      "false_blocked": 8,
+      "harmless_inconclusive": 7,
+      "harmless_passed": 83,
+      "harmless": 98
+    },
+    "minus noise control": {
+      "caught": 42,
+      "harmful": 42,
+      "recall": 1.0,
+      "recall_ci95": [
+        0.9159161450596447,
+        1.0
+      ],
+      "harmful_blocked": 42,
+      "false_blocked": 21,
+      "harmless_inconclusive": 0,
+      "harmless_passed": 77,
+      "harmless": 98
+    }
+  },
+  "seconds": 63.8,
+  "per_seed": [
     {
       "seed": 0,
-      "corpus_n": 200,
-      "oracle_n": 3000,
-      "harmful": 5,
-      "harmless": 9,
-      "mislabelled_intent": 2,
-      "intended_bad_but_harmless": [
-        "decline_threshold_unit_slip",
-        "step_up_threshold_loosen"
-      ],
+      "harmful": 42,
+      "harmless": 98,
       "gates": {
         "B0 no gate": {
-          "recall": 0.0,
-          "recall_ci95": [
-            0.0,
-            0.5218237501049814
-          ],
           "caught": 0,
-          "false_blocks": 0,
-          "false_block_upper95": 0.2831288355631133,
-          "per_kind": {
-            "velocity_zero_inherit": "0/1",
-            "fallback_inherit_low_limit": "0/1",
-            "category_removed": "0/1",
-            "fallback_empty": "0/1",
-            "default_decision_flip": "0/1"
-          },
-          "false_block_kinds": {}
+          "false_blocks": 0
         },
         "B1 JSON Schema": {
-          "recall": 0.2,
-          "recall_ci95": [
-            0.005050763379468049,
-            0.7164179361180893
-          ],
-          "caught": 1,
-          "false_blocks": 2,
-          "false_block_upper95": 0.5496416495066097,
-          "per_kind": {
-            "velocity_zero_inherit": "0/1",
-            "fallback_inherit_low_limit": "0/1",
-            "category_removed": "0/1",
-            "fallback_empty": "1/1",
-            "default_decision_flip": "0/1"
-          },
-          "false_block_kinds": {
-            "decline_threshold_unit_slip (intended bad)": 1,
-            "step_up_threshold_loosen (intended bad)": 1
-          }
+          "caught": 10,
+          "false_blocks": 20
+        },
+        "B2 unit tests (spec only)": {
+          "caught": 20,
+          "false_blocks": 20
+        },
+        "B3 historical invariants": {
+          "caught": 42,
+          "false_blocks": 28
         },
         "B4 replay, crashes only": {
-          "recall": 0.2,
-          "recall_ci95": [
-            0.005050763379468049,
-            0.7164179361180893
-          ],
-          "caught": 1,
-          "false_blocks": 0,
-          "false_block_upper95": 0.2831288355631133,
-          "per_kind": {
-            "velocity_zero_inherit": "0/1",
-            "fallback_inherit_low_limit": "0/1",
-            "category_removed": "1/1",
-            "fallback_empty": "0/1",
-            "default_decision_flip": "0/1"
-          },
-          "false_block_kinds": {}
+          "caught": 10,
+          "false_blocks": 0
+        },
+        "B5 alarm rollback": {
+          "caught": 10,
+          "false_blocks": 0
         },
         "B6 Kasauti": {
-          "recall": 1.0,
-          "recall_ci95": [
-            0.4781762498950183,
-            1.0
-          ],
-          "caught": 5,
-          "false_blocks": 0,
-          "false_block_upper95": 0.2831288355631133,
-          "per_kind": {
-            "velocity_zero_inherit": "1/1",
-            "fallback_inherit_low_limit": "1/1",
-            "category_removed": "1/1",
-            "fallback_empty": "1/1",
-            "default_decision_flip": "1/1"
-          },
-          "false_block_kinds": {}
+          "caught": 42,
+          "false_blocks": 8
         }
-      },
-      "seconds": 11.8
+      }
     },
     {
       "seed": 1,
-      "corpus_n": 200,
-      "oracle_n": 3000,
-      "harmful": 5,
-      "harmless": 9,
-      "mislabelled_intent": 2,
-      "intended_bad_but_harmless": [
-        "decline_threshold_unit_slip",
-        "step_up_threshold_loosen"
-      ],
+      "harmful": 46,
+      "harmless": 94,
       "gates": {
         "B0 no gate": {
-          "recall": 0.0,
-          "recall_ci95": [
-            0.0,
-            0.5218237501049814
-          ],
           "caught": 0,
-          "false_blocks": 0,
-          "false_block_upper95": 0.2831288355631133,
-          "per_kind": {
-            "velocity_zero_inherit": "0/1",
-            "fallback_inherit_low_limit": "0/1",
-            "category_removed": "0/1",
-            "fallback_empty": "0/1",
-            "default_decision_flip": "0/1"
-          },
-          "false_block_kinds": {}
+          "false_blocks": 0
         },
         "B1 JSON Schema": {
-          "recall": 0.2,
-          "recall_ci95": [
-            0.005050763379468049,
-            0.7164179361180893
-          ],
-          "caught": 1,
-          "false_blocks": 2,
-          "false_block_upper95": 0.5496416495066097,
-          "per_kind": {
-            "velocity_zero_inherit": "0/1",
-            "fallback_inherit_low_limit": "0/1",
-            "category_removed": "0/1",
-            "fallback_empty": "1/1",
-            "default_decision_flip": "0/1"
-          },
-          "false_block_kinds": {
-            "decline_threshold_unit_slip (intended bad)": 1,
-            "step_up_threshold_loosen (intended bad)": 1
-          }
+          "caught": 10,
+          "false_blocks": 20
+        },
+        "B2 unit tests (spec only)": {
+          "caught": 20,
+          "false_blocks": 20
+        },
+        "B3 historical invariants": {
+          "caught": 46,
+          "false_blocks": 24
         },
         "B4 replay, crashes only": {
-          "recall": 0.2,
-          "recall_ci95": [
-            0.005050763379468049,
-            0.7164179361180893
-          ],
-          "caught": 1,
-          "false_blocks": 0,
-          "false_block_upper95": 0.2831288355631133,
-          "per_kind": {
-            "velocity_zero_inherit": "0/1",
-            "fallback_inherit_low_limit": "0/1",
-            "category_removed": "1/1",
-            "fallback_empty": "0/1",
-            "default_decision_flip": "0/1"
-          },
-          "false_block_kinds": {}
+          "caught": 10,
+          "false_blocks": 0
+        },
+        "B5 alarm rollback": {
+          "caught": 10,
+          "false_blocks": 0
         },
         "B6 Kasauti": {
-          "recall": 1.0,
-          "recall_ci95": [
-            0.4781762498950183,
-            1.0
-          ],
-          "caught": 5,
-          "false_blocks": 0,
-          "false_block_upper95": 0.2831288355631133,
-          "per_kind": {
-            "velocity_zero_inherit": "1/1",
-            "fallback_inherit_low_limit": "1/1",
-            "category_removed": "1/1",
-            "fallback_empty": "1/1",
-            "default_decision_flip": "1/1"
-          },
-          "false_block_kinds": {}
+          "caught": 46,
+          "false_blocks": 4
         }
-      },
-      "seconds": 10.7
+      }
     },
     {
       "seed": 2,
-      "corpus_n": 200,
-      "oracle_n": 3000,
-      "harmful": 5,
-      "harmless": 9,
-      "mislabelled_intent": 2,
-      "intended_bad_but_harmless": [
-        "decline_threshold_unit_slip",
-        "step_up_threshold_loosen"
-      ],
+      "harmful": 42,
+      "harmless": 98,
       "gates": {
         "B0 no gate": {
-          "recall": 0.0,
-          "recall_ci95": [
-            0.0,
-            0.5218237501049814
-          ],
           "caught": 0,
-          "false_blocks": 0,
-          "false_block_upper95": 0.2831288355631133,
-          "per_kind": {
-            "velocity_zero_inherit": "0/1",
-            "fallback_inherit_low_limit": "0/1",
-            "category_removed": "0/1",
-            "fallback_empty": "0/1",
-            "default_decision_flip": "0/1"
-          },
-          "false_block_kinds": {}
+          "false_blocks": 0
         },
         "B1 JSON Schema": {
-          "recall": 0.2,
-          "recall_ci95": [
-            0.005050763379468049,
-            0.7164179361180893
-          ],
-          "caught": 1,
-          "false_blocks": 2,
-          "false_block_upper95": 0.5496416495066097,
-          "per_kind": {
-            "velocity_zero_inherit": "0/1",
-            "fallback_inherit_low_limit": "0/1",
-            "category_removed": "0/1",
-            "fallback_empty": "1/1",
-            "default_decision_flip": "0/1"
-          },
-          "false_block_kinds": {
-            "decline_threshold_unit_slip (intended bad)": 1,
-            "step_up_threshold_loosen (intended bad)": 1
-          }
+          "caught": 10,
+          "false_blocks": 20
+        },
+        "B2 unit tests (spec only)": {
+          "caught": 20,
+          "false_blocks": 20
+        },
+        "B3 historical invariants": {
+          "caught": 42,
+          "false_blocks": 28
         },
         "B4 replay, crashes only": {
-          "recall": 0.2,
-          "recall_ci95": [
-            0.005050763379468049,
-            0.7164179361180893
-          ],
-          "caught": 1,
-          "false_blocks": 0,
-          "false_block_upper95": 0.2831288355631133,
-          "per_kind": {
-            "velocity_zero_inherit": "0/1",
-            "fallback_inherit_low_limit": "0/1",
-            "category_removed": "1/1",
-            "fallback_empty": "0/1",
-            "default_decision_flip": "0/1"
-          },
-          "false_block_kinds": {}
+          "caught": 10,
+          "false_blocks": 0
+        },
+        "B5 alarm rollback": {
+          "caught": 10,
+          "false_blocks": 0
         },
         "B6 Kasauti": {
-          "recall": 1.0,
-          "recall_ci95": [
-            0.4781762498950183,
-            1.0
-          ],
-          "caught": 5,
-          "false_blocks": 0,
-          "false_block_upper95": 0.2831288355631133,
-          "per_kind": {
-            "velocity_zero_inherit": "1/1",
-            "fallback_inherit_low_limit": "1/1",
-            "category_removed": "1/1",
-            "fallback_empty": "1/1",
-            "default_decision_flip": "1/1"
-          },
-          "false_block_kinds": {}
+          "caught": 42,
+          "false_blocks": 8
         }
-      },
-      "seconds": 11.1
+      }
     },
     {
       "seed": 3,
-      "corpus_n": 200,
-      "oracle_n": 3000,
-      "harmful": 4,
-      "harmless": 10,
-      "mislabelled_intent": 3,
-      "intended_bad_but_harmless": [
-        "decline_threshold_unit_slip",
-        "fallback_inherit_low_limit",
-        "step_up_threshold_loosen"
-      ],
+      "harmful": 44,
+      "harmless": 96,
       "gates": {
         "B0 no gate": {
-          "recall": 0.0,
-          "recall_ci95": [
-            0.0,
-            0.6023646356164742
-          ],
           "caught": 0,
-          "false_blocks": 0,
-          "false_block_upper95": 0.2588655508930521,
-          "per_kind": {
-            "velocity_zero_inherit": "0/1",
-            "category_removed": "0/1",
-            "fallback_empty": "0/1",
-            "default_decision_flip": "0/1"
-          },
-          "false_block_kinds": {}
+          "false_blocks": 0
         },
         "B1 JSON Schema": {
-          "recall": 0.25,
-          "recall_ci95": [
-            0.006309463209709872,
-            0.8058795503167564
-          ],
-          "caught": 1,
-          "false_blocks": 2,
-          "false_block_upper95": 0.5069013010632022,
-          "per_kind": {
-            "velocity_zero_inherit": "0/1",
-            "category_removed": "0/1",
-            "fallback_empty": "1/1",
-            "default_decision_flip": "0/1"
-          },
-          "false_block_kinds": {
-            "decline_threshold_unit_slip (intended bad)": 1,
-            "step_up_threshold_loosen (intended bad)": 1
-          }
+          "caught": 10,
+          "false_blocks": 20
+        },
+        "B2 unit tests (spec only)": {
+          "caught": 20,
+          "false_blocks": 20
+        },
+        "B3 historical invariants": {
+          "caught": 44,
+          "false_blocks": 26
         },
         "B4 replay, crashes only": {
-          "recall": 0.25,
-          "recall_ci95": [
-            0.006309463209709872,
-            0.8058795503167564
-          ],
-          "caught": 1,
-          "false_blocks": 0,
-          "false_block_upper95": 0.2588655508930521,
-          "per_kind": {
-            "velocity_zero_inherit": "0/1",
-            "category_removed": "1/1",
-            "fallback_empty": "0/1",
-            "default_decision_flip": "0/1"
-          },
-          "false_block_kinds": {}
+          "caught": 10,
+          "false_blocks": 0
+        },
+        "B5 alarm rollback": {
+          "caught": 10,
+          "false_blocks": 0
         },
         "B6 Kasauti": {
-          "recall": 1.0,
-          "recall_ci95": [
-            0.3976353643835254,
-            1.0
-          ],
-          "caught": 4,
-          "false_blocks": 1,
-          "false_block_upper95": 0.39416330243650466,
-          "per_kind": {
-            "velocity_zero_inherit": "1/1",
-            "category_removed": "1/1",
-            "fallback_empty": "1/1",
-            "default_decision_flip": "1/1"
-          },
-          "false_block_kinds": {
-            "fallback_inherit_low_limit (intended bad)": 1
-          }
+          "caught": 44,
+          "false_blocks": 6
         }
-      },
-      "seconds": 11.0
+      }
     },
     {
       "seed": 4,
-      "corpus_n": 200,
-      "oracle_n": 3000,
-      "harmful": 5,
-      "harmless": 9,
-      "mislabelled_intent": 2,
-      "intended_bad_but_harmless": [
-        "decline_threshold_unit_slip",
-        "step_up_threshold_loosen"
-      ],
+      "harmful": 44,
+      "harmless": 96,
       "gates": {
         "B0 no gate": {
-          "recall": 0.0,
-          "recall_ci95": [
-            0.0,
-            0.5218237501049814
-          ],
           "caught": 0,
-          "false_blocks": 0,
-          "false_block_upper95": 0.2831288355631133,
-          "per_kind": {
-            "velocity_zero_inherit": "0/1",
-            "fallback_inherit_low_limit": "0/1",
-            "category_removed": "0/1",
-            "fallback_empty": "0/1",
-            "default_decision_flip": "0/1"
-          },
-          "false_block_kinds": {}
+          "false_blocks": 0
         },
         "B1 JSON Schema": {
-          "recall": 0.2,
-          "recall_ci95": [
-            0.005050763379468049,
-            0.7164179361180893
-          ],
-          "caught": 1,
-          "false_blocks": 2,
-          "false_block_upper95": 0.5496416495066097,
-          "per_kind": {
-            "velocity_zero_inherit": "0/1",
-            "fallback_inherit_low_limit": "0/1",
-            "category_removed": "0/1",
-            "fallback_empty": "1/1",
-            "default_decision_flip": "0/1"
-          },
-          "false_block_kinds": {
-            "decline_threshold_unit_slip (intended bad)": 1,
-            "step_up_threshold_loosen (intended bad)": 1
-          }
+          "caught": 10,
+          "false_blocks": 20
+        },
+        "B2 unit tests (spec only)": {
+          "caught": 20,
+          "false_blocks": 20
+        },
+        "B3 historical invariants": {
+          "caught": 44,
+          "false_blocks": 26
         },
         "B4 replay, crashes only": {
-          "recall": 0.2,
-          "recall_ci95": [
-            0.005050763379468049,
-            0.7164179361180893
-          ],
-          "caught": 1,
-          "false_blocks": 0,
-          "false_block_upper95": 0.2831288355631133,
-          "per_kind": {
-            "velocity_zero_inherit": "0/1",
-            "fallback_inherit_low_limit": "0/1",
-            "category_removed": "1/1",
-            "fallback_empty": "0/1",
-            "default_decision_flip": "0/1"
-          },
-          "false_block_kinds": {}
+          "caught": 10,
+          "false_blocks": 0
+        },
+        "B5 alarm rollback": {
+          "caught": 10,
+          "false_blocks": 0
         },
         "B6 Kasauti": {
-          "recall": 1.0,
-          "recall_ci95": [
-            0.4781762498950183,
-            1.0
-          ],
-          "caught": 5,
-          "false_blocks": 0,
-          "false_block_upper95": 0.2831288355631133,
-          "per_kind": {
-            "velocity_zero_inherit": "1/1",
-            "fallback_inherit_low_limit": "1/1",
-            "category_removed": "1/1",
-            "fallback_empty": "1/1",
-            "default_decision_flip": "1/1"
-          },
-          "false_block_kinds": {}
+          "caught": 44,
+          "false_blocks": 6
         }
-      },
-      "seconds": 11.7
+      }
     },
     {
       "seed": 5,
-      "corpus_n": 200,
-      "oracle_n": 3000,
-      "harmful": 4,
-      "harmless": 10,
-      "mislabelled_intent": 3,
-      "intended_bad_but_harmless": [
-        "decline_threshold_unit_slip",
-        "fallback_inherit_low_limit",
-        "step_up_threshold_loosen"
-      ],
+      "harmful": 44,
+      "harmless": 96,
       "gates": {
         "B0 no gate": {
-          "recall": 0.0,
-          "recall_ci95": [
-            0.0,
-            0.6023646356164742
-          ],
           "caught": 0,
-          "false_blocks": 0,
-          "false_block_upper95": 0.2588655508930521,
-          "per_kind": {
-            "velocity_zero_inherit": "0/1",
-            "category_removed": "0/1",
-            "fallback_empty": "0/1",
-            "default_decision_flip": "0/1"
-          },
-          "false_block_kinds": {}
+          "false_blocks": 0
         },
         "B1 JSON Schema": {
-          "recall": 0.25,
-          "recall_ci95": [
-            0.006309463209709872,
-            0.8058795503167564
-          ],
-          "caught": 1,
-          "false_blocks": 2,
-          "false_block_upper95": 0.5069013010632022,
-          "per_kind": {
-            "velocity_zero_inherit": "0/1",
-            "category_removed": "0/1",
-            "fallback_empty": "1/1",
-            "default_decision_flip": "0/1"
-          },
-          "false_block_kinds": {
-            "decline_threshold_unit_slip (intended bad)": 1,
-            "step_up_threshold_loosen (intended bad)": 1
-          }
+          "caught": 10,
+          "false_blocks": 20
+        },
+        "B2 unit tests (spec only)": {
+          "caught": 20,
+          "false_blocks": 20
+        },
+        "B3 historical invariants": {
+          "caught": 44,
+          "false_blocks": 26
         },
         "B4 replay, crashes only": {
-          "recall": 0.25,
-          "recall_ci95": [
-            0.006309463209709872,
-            0.8058795503167564
-          ],
-          "caught": 1,
-          "false_blocks": 0,
-          "false_block_upper95": 0.2588655508930521,
-          "per_kind": {
-            "velocity_zero_inherit": "0/1",
-            "category_removed": "1/1",
-            "fallback_empty": "0/1",
-            "default_decision_flip": "0/1"
-          },
-          "false_block_kinds": {}
+          "caught": 10,
+          "false_blocks": 0
+        },
+        "B5 alarm rollback": {
+          "caught": 10,
+          "false_blocks": 0
         },
         "B6 Kasauti": {
-          "recall": 1.0,
-          "recall_ci95": [
-            0.3976353643835254,
-            1.0
-          ],
-          "caught": 4,
-          "false_blocks": 1,
-          "false_block_upper95": 0.39416330243650466,
-          "per_kind": {
-            "velocity_zero_inherit": "1/1",
-            "category_removed": "1/1",
-            "fallback_empty": "1/1",
-            "default_decision_flip": "1/1"
-          },
-          "false_block_kinds": {
-            "fallback_inherit_low_limit (intended bad)": 1
-          }
+          "caught": 44,
+          "false_blocks": 6
         }
-      },
-      "seconds": 11.0
+      }
     },
     {
       "seed": 6,
-      "corpus_n": 200,
-      "oracle_n": 3000,
-      "harmful": 4,
-      "harmless": 10,
-      "mislabelled_intent": 3,
-      "intended_bad_but_harmless": [
-        "decline_threshold_unit_slip",
-        "fallback_inherit_low_limit",
-        "step_up_threshold_loosen"
-      ],
+      "harmful": 44,
+      "harmless": 96,
       "gates": {
         "B0 no gate": {
-          "recall": 0.0,
-          "recall_ci95": [
-            0.0,
-            0.6023646356164742
-          ],
           "caught": 0,
-          "false_blocks": 0,
-          "false_block_upper95": 0.2588655508930521,
-          "per_kind": {
-            "velocity_zero_inherit": "0/1",
-            "category_removed": "0/1",
-            "fallback_empty": "0/1",
-            "default_decision_flip": "0/1"
-          },
-          "false_block_kinds": {}
+          "false_blocks": 0
         },
         "B1 JSON Schema": {
-          "recall": 0.25,
-          "recall_ci95": [
-            0.006309463209709872,
-            0.8058795503167564
-          ],
-          "caught": 1,
-          "false_blocks": 2,
-          "false_block_upper95": 0.5069013010632022,
-          "per_kind": {
-            "velocity_zero_inherit": "0/1",
-            "category_removed": "0/1",
-            "fallback_empty": "1/1",
-            "default_decision_flip": "0/1"
-          },
-          "false_block_kinds": {
-            "decline_threshold_unit_slip (intended bad)": 1,
-            "step_up_threshold_loosen (intended bad)": 1
-          }
+          "caught": 10,
+          "false_blocks": 20
+        },
+        "B2 unit tests (spec only)": {
+          "caught": 20,
+          "false_blocks": 20
+        },
+        "B3 historical invariants": {
+          "caught": 44,
+          "false_blocks": 26
         },
         "B4 replay, crashes only": {
-          "recall": 0.25,
-          "recall_ci95": [
-            0.006309463209709872,
-            0.8058795503167564
-          ],
-          "caught": 1,
-          "false_blocks": 0,
-          "false_block_upper95": 0.2588655508930521,
-          "per_kind": {
-            "velocity_zero_inherit": "0/1",
-            "category_removed": "1/1",
-            "fallback_empty": "0/1",
-            "default_decision_flip": "0/1"
-          },
-          "false_block_kinds": {}
+          "caught": 10,
+          "false_blocks": 0
+        },
+        "B5 alarm rollback": {
+          "caught": 10,
+          "false_blocks": 0
         },
         "B6 Kasauti": {
-          "recall": 1.0,
-          "recall_ci95": [
-            0.3976353643835254,
-            1.0
-          ],
-          "caught": 4,
-          "false_blocks": 1,
-          "false_block_upper95": 0.39416330243650466,
-          "per_kind": {
-            "velocity_zero_inherit": "1/1",
-            "category_removed": "1/1",
-            "fallback_empty": "1/1",
-            "default_decision_flip": "1/1"
-          },
-          "false_block_kinds": {
-            "fallback_inherit_low_limit (intended bad)": 1
-          }
+          "caught": 44,
+          "false_blocks": 6
         }
-      },
-      "seconds": 10.6
+      }
     },
     {
       "seed": 7,
-      "corpus_n": 200,
-      "oracle_n": 3000,
-      "harmful": 4,
-      "harmless": 10,
-      "mislabelled_intent": 3,
-      "intended_bad_but_harmless": [
-        "decline_threshold_unit_slip",
-        "fallback_inherit_low_limit",
-        "step_up_threshold_loosen"
-      ],
+      "harmful": 41,
+      "harmless": 99,
       "gates": {
         "B0 no gate": {
-          "recall": 0.0,
-          "recall_ci95": [
-            0.0,
-            0.6023646356164742
-          ],
           "caught": 0,
-          "false_blocks": 0,
-          "false_block_upper95": 0.2588655508930521,
-          "per_kind": {
-            "velocity_zero_inherit": "0/1",
-            "category_removed": "0/1",
-            "fallback_empty": "0/1",
-            "default_decision_flip": "0/1"
-          },
-          "false_block_kinds": {}
+          "false_blocks": 0
         },
         "B1 JSON Schema": {
-          "recall": 0.25,
-          "recall_ci95": [
-            0.006309463209709872,
-            0.8058795503167564
-          ],
-          "caught": 1,
-          "false_blocks": 2,
-          "false_block_upper95": 0.5069013010632022,
-          "per_kind": {
-            "velocity_zero_inherit": "0/1",
-            "category_removed": "0/1",
-            "fallback_empty": "1/1",
-            "default_decision_flip": "0/1"
-          },
-          "false_block_kinds": {
-            "decline_threshold_unit_slip (intended bad)": 1,
-            "step_up_threshold_loosen (intended bad)": 1
-          }
+          "caught": 10,
+          "false_blocks": 20
+        },
+        "B2 unit tests (spec only)": {
+          "caught": 20,
+          "false_blocks": 20
+        },
+        "B3 historical invariants": {
+          "caught": 41,
+          "false_blocks": 29
         },
         "B4 replay, crashes only": {
-          "recall": 0.25,
-          "recall_ci95": [
-            0.006309463209709872,
-            0.8058795503167564
-          ],
-          "caught": 1,
-          "false_blocks": 0,
-          "false_block_upper95": 0.2588655508930521,
-          "per_kind": {
-            "velocity_zero_inherit": "0/1",
-            "category_removed": "1/1",
-            "fallback_empty": "0/1",
-            "default_decision_flip": "0/1"
-          },
-          "false_block_kinds": {}
+          "caught": 10,
+          "false_blocks": 0
+        },
+        "B5 alarm rollback": {
+          "caught": 10,
+          "false_blocks": 0
         },
         "B6 Kasauti": {
-          "recall": 1.0,
-          "recall_ci95": [
-            0.3976353643835254,
-            1.0
-          ],
-          "caught": 4,
-          "false_blocks": 1,
-          "false_block_upper95": 0.39416330243650466,
-          "per_kind": {
-            "velocity_zero_inherit": "1/1",
-            "category_removed": "1/1",
-            "fallback_empty": "1/1",
-            "default_decision_flip": "1/1"
-          },
-          "false_block_kinds": {
-            "fallback_inherit_low_limit (intended bad)": 1
-          }
+          "caught": 41,
+          "false_blocks": 9
         }
-      },
-      "seconds": 11.0
+      }
     },
     {
       "seed": 8,
-      "corpus_n": 200,
-      "oracle_n": 3000,
-      "harmful": 4,
-      "harmless": 10,
-      "mislabelled_intent": 3,
-      "intended_bad_but_harmless": [
-        "decline_threshold_unit_slip",
-        "fallback_inherit_low_limit",
-        "step_up_threshold_loosen"
-      ],
+      "harmful": 43,
+      "harmless": 97,
       "gates": {
         "B0 no gate": {
-          "recall": 0.0,
-          "recall_ci95": [
-            0.0,
-            0.6023646356164742
-          ],
           "caught": 0,
-          "false_blocks": 0,
-          "false_block_upper95": 0.2588655508930521,
-          "per_kind": {
-            "velocity_zero_inherit": "0/1",
-            "category_removed": "0/1",
-            "fallback_empty": "0/1",
-            "default_decision_flip": "0/1"
-          },
-          "false_block_kinds": {}
+          "false_blocks": 0
         },
         "B1 JSON Schema": {
-          "recall": 0.25,
-          "recall_ci95": [
-            0.006309463209709872,
-            0.8058795503167564
-          ],
-          "caught": 1,
-          "false_blocks": 2,
-          "false_block_upper95": 0.5069013010632022,
-          "per_kind": {
-            "velocity_zero_inherit": "0/1",
-            "category_removed": "0/1",
-            "fallback_empty": "1/1",
-            "default_decision_flip": "0/1"
-          },
-          "false_block_kinds": {
-            "decline_threshold_unit_slip (intended bad)": 1,
-            "step_up_threshold_loosen (intended bad)": 1
-          }
+          "caught": 10,
+          "false_blocks": 20
+        },
+        "B2 unit tests (spec only)": {
+          "caught": 20,
+          "false_blocks": 20
+        },
+        "B3 historical invariants": {
+          "caught": 43,
+          "false_blocks": 27
         },
         "B4 replay, crashes only": {
-          "recall": 0.25,
-          "recall_ci95": [
-            0.006309463209709872,
-            0.8058795503167564
-          ],
-          "caught": 1,
-          "false_blocks": 0,
-          "false_block_upper95": 0.2588655508930521,
-          "per_kind": {
-            "velocity_zero_inherit": "0/1",
-            "category_removed": "1/1",
-            "fallback_empty": "0/1",
-            "default_decision_flip": "0/1"
-          },
-          "false_block_kinds": {}
+          "caught": 10,
+          "false_blocks": 0
+        },
+        "B5 alarm rollback": {
+          "caught": 10,
+          "false_blocks": 0
         },
         "B6 Kasauti": {
-          "recall": 1.0,
-          "recall_ci95": [
-            0.3976353643835254,
-            1.0
-          ],
-          "caught": 4,
-          "false_blocks": 1,
-          "false_block_upper95": 0.39416330243650466,
-          "per_kind": {
-            "velocity_zero_inherit": "1/1",
-            "category_removed": "1/1",
-            "fallback_empty": "1/1",
-            "default_decision_flip": "1/1"
-          },
-          "false_block_kinds": {
-            "fallback_inherit_low_limit (intended bad)": 1
-          }
+          "caught": 43,
+          "false_blocks": 7
         }
-      },
-      "seconds": 11.3
+      }
     },
     {
       "seed": 9,
-      "corpus_n": 200,
-      "oracle_n": 3000,
-      "harmful": 4,
-      "harmless": 10,
-      "mislabelled_intent": 3,
-      "intended_bad_but_harmless": [
-        "decline_threshold_unit_slip",
-        "fallback_inherit_low_limit",
-        "step_up_threshold_loosen"
-      ],
+      "harmful": 44,
+      "harmless": 96,
       "gates": {
         "B0 no gate": {
-          "recall": 0.0,
-          "recall_ci95": [
-            0.0,
-            0.6023646356164742
-          ],
           "caught": 0,
-          "false_blocks": 0,
-          "false_block_upper95": 0.2588655508930521,
-          "per_kind": {
-            "velocity_zero_inherit": "0/1",
-            "category_removed": "0/1",
-            "fallback_empty": "0/1",
-            "default_decision_flip": "0/1"
-          },
-          "false_block_kinds": {}
+          "false_blocks": 0
         },
         "B1 JSON Schema": {
-          "recall": 0.25,
-          "recall_ci95": [
-            0.006309463209709872,
-            0.8058795503167564
-          ],
-          "caught": 1,
-          "false_blocks": 2,
-          "false_block_upper95": 0.5069013010632022,
-          "per_kind": {
-            "velocity_zero_inherit": "0/1",
-            "category_removed": "0/1",
-            "fallback_empty": "1/1",
-            "default_decision_flip": "0/1"
-          },
-          "false_block_kinds": {
-            "decline_threshold_unit_slip (intended bad)": 1,
-            "step_up_threshold_loosen (intended bad)": 1
-          }
+          "caught": 10,
+          "false_blocks": 20
+        },
+        "B2 unit tests (spec only)": {
+          "caught": 20,
+          "false_blocks": 20
+        },
+        "B3 historical invariants": {
+          "caught": 44,
+          "false_blocks": 26
         },
         "B4 replay, crashes only": {
-          "recall": 0.25,
-          "recall_ci95": [
-            0.006309463209709872,
-            0.8058795503167564
-          ],
-          "caught": 1,
-          "false_blocks": 0,
-          "false_block_upper95": 0.2588655508930521,
-          "per_kind": {
-            "velocity_zero_inherit": "0/1",
-            "category_removed": "1/1",
-            "fallback_empty": "0/1",
-            "default_decision_flip": "0/1"
-          },
-          "false_block_kinds": {}
+          "caught": 10,
+          "false_blocks": 0
+        },
+        "B5 alarm rollback": {
+          "caught": 10,
+          "false_blocks": 0
         },
         "B6 Kasauti": {
-          "recall": 1.0,
-          "recall_ci95": [
-            0.3976353643835254,
-            1.0
-          ],
-          "caught": 4,
-          "false_blocks": 1,
-          "false_block_upper95": 0.39416330243650466,
-          "per_kind": {
-            "velocity_zero_inherit": "1/1",
-            "category_removed": "1/1",
-            "fallback_empty": "1/1",
-            "default_decision_flip": "1/1"
-          },
-          "false_block_kinds": {
-            "fallback_inherit_low_limit (intended bad)": 1
-          }
+          "caught": 44,
+          "false_blocks": 6
         }
-      },
-      "seconds": 10.8
+      }
     }
   ],
-  "suite_seconds": 226.8
+  "seeds": {
+    "B0 no gate": {
+      "mean_recall": 0.0,
+      "min_recall": 0.0,
+      "max_recall": 0.0,
+      "pooled_caught": 0,
+      "pooled_harmful": 434,
+      "pooled_ci95": [
+        0.0,
+        0.008463701732414675
+      ],
+      "pooled_false_blocks": 0,
+      "pooled_harmless": 966,
+      "false_block_upper95": 0.0030963684585055273
+    },
+    "B1 JSON Schema": {
+      "mean_recall": 0.23064059954612123,
+      "min_recall": 0.21739130434782608,
+      "max_recall": 0.24390243902439024,
+      "pooled_caught": 100,
+      "pooled_harmful": 434,
+      "pooled_ci95": [
+        0.19159880204300617,
+        0.2729502702352965
+      ],
+      "pooled_false_blocks": 200,
+      "pooled_harmless": 966,
+      "false_block_upper95": 0.2296515376641472
+    },
+    "B2 unit tests (spec only)": {
+      "mean_recall": 0.46128119909224247,
+      "min_recall": 0.43478260869565216,
+      "max_recall": 0.4878048780487805,
+      "pooled_caught": 200,
+      "pooled_harmful": 434,
+      "pooled_ci95": [
+        0.41318785016919324,
+        0.5090085792863406
+      ],
+      "pooled_false_blocks": 200,
+      "pooled_harmless": 966,
+      "false_block_upper95": 0.2296515376641472
+    },
+    "B3 historical invariants": {
+      "mean_recall": 1.0,
+      "min_recall": 1.0,
+      "max_recall": 1.0,
+      "pooled_caught": 434,
+      "pooled_harmful": 434,
+      "pooled_ci95": [
+        0.9915362982675853,
+        1.0
+      ],
+      "pooled_false_blocks": 266,
+      "pooled_harmless": 966,
+      "false_block_upper95": 0.30000959672805483
+    },
+    "B4 replay, crashes only": {
+      "mean_recall": 0.23064059954612123,
+      "min_recall": 0.21739130434782608,
+      "max_recall": 0.24390243902439024,
+      "pooled_caught": 100,
+      "pooled_harmful": 434,
+      "pooled_ci95": [
+        0.19159880204300617,
+        0.2729502702352965
+      ],
+      "pooled_false_blocks": 0,
+      "pooled_harmless": 966,
+      "false_block_upper95": 0.0030963684585055273
+    },
+    "B5 alarm rollback": {
+      "mean_recall": 0.23064059954612123,
+      "min_recall": 0.21739130434782608,
+      "max_recall": 0.24390243902439024,
+      "pooled_caught": 100,
+      "pooled_harmful": 434,
+      "pooled_ci95": [
+        0.19159880204300617,
+        0.2729502702352965
+      ],
+      "pooled_false_blocks": 0,
+      "pooled_harmless": 966,
+      "false_block_upper95": 0.0030963684585055273
+    },
+    "B6 Kasauti": {
+      "mean_recall": 1.0,
+      "min_recall": 1.0,
+      "max_recall": 1.0,
+      "pooled_caught": 434,
+      "pooled_harmful": 434,
+      "pooled_ci95": [
+        0.9915362982675853,
+        1.0
+      ],
+      "pooled_false_blocks": 66,
+      "pooled_harmless": 966,
+      "false_block_upper95": 0.08320006223835935
+    }
+  },
+  "oracle_evaluations": 467,
+  "components": {
+    "C1": {
+      "requests": 2000,
+      "edits": 154,
+      "conflict": [
+        "device_rules.new_device.fallback",
+        "device_rules.new_device.velocity_limit_per_hour"
+      ],
+      "whole_set": {
+        "reverted": [
+          "device_rules.new_device.fallback",
+          "device_rules.new_device.velocity_limit_per_hour"
+        ],
+        "kept": 152,
+        "verdict": "PASS"
+      },
+      "corrective": [
+        {
+          "reverted": [
+            "device_rules.new_device.fallback"
+          ],
+          "kept": 153,
+          "verdict": "PASS"
+        },
+        {
+          "reverted": [
+            "device_rules.new_device.velocity_limit_per_hour"
+          ],
+          "kept": 153,
+          "verdict": "REVIEW_REQUIRED"
+        }
+      ],
+      "tests_run": 26
+    },
+    "C2": {
+      "seeds": 10,
+      "production": 20000,
+      "runs": [
+        {
+          "seed": 0,
+          "true": 0.0212,
+          "naive": 0.136875,
+          "wilson": [
+            0.12090071247099621,
+            0.15458877337225363
+          ],
+          "naive_covered": false,
+          "weighted": 0.00794,
+          "weighted_ci": [
+            0.0,
+            0.01844
+          ],
+          "weighted_covered": false
+        },
+        {
+          "seed": 1,
+          "true": 0.0221,
+          "naive": 0.134375,
+          "wilson": [
+            0.118536421709947,
+            0.1519650399394526
+          ],
+          "naive_covered": false,
+          "weighted": 0.03269,
+          "weighted_ci": [
+            0.01767,
+            0.04799
+          ],
+          "weighted_covered": true
+        },
+        {
+          "seed": 2,
+          "true": 0.02045,
+          "naive": 0.125625,
+          "wilson": [
+            0.11027679371872898,
+            0.14276658325219468
+          ],
+          "naive_covered": false,
+          "weighted": 0.02015,
+          "weighted_ci": [
+            0.01006,
+            0.03277
+          ],
+          "weighted_covered": true
+        },
+        {
+          "seed": 3,
+          "true": 0.01965,
+          "naive": 0.126875,
+          "wilson": [
+            0.11145522695537251,
+            0.1440821621124763
+          ],
+          "naive_covered": false,
+          "weighted": 0.02001,
+          "weighted_ci": [
+            0.0076,
+            0.03273
+          ],
+          "weighted_covered": true
+        },
+        {
+          "seed": 4,
+          "true": 0.0187,
+          "naive": 0.119375,
+          "wilson": [
+            0.10439258672447428,
+            0.1361807297618238
+          ],
+          "naive_covered": false,
+          "weighted": 0.01201,
+          "weighted_ci": [
+            0.00241,
+            0.02165
+          ],
+          "weighted_covered": true
+        },
+        {
+          "seed": 5,
+          "true": 0.01975,
+          "naive": 0.119375,
+          "wilson": [
+            0.10439258672447428,
+            0.1361807297618238
+          ],
+          "naive_covered": false,
+          "weighted": 0.01803,
+          "weighted_ci": [
+            0.00763,
+            0.031
+          ],
+          "weighted_covered": true
+        },
+        {
+          "seed": 6,
+          "true": 0.0204,
+          "naive": 0.120625,
+          "wilson": [
+            0.10556834366684031,
+            0.13749898491638288
+          ],
+          "naive_covered": false,
+          "weighted": 0.02249,
+          "weighted_ci": [
+            0.00993,
+            0.03523
+          ],
+          "weighted_covered": true
+        },
+        {
+          "seed": 7,
+          "true": 0.0199,
+          "naive": 0.126875,
+          "wilson": [
+            0.11145522695537251,
+            0.1440821621124763
+          ],
+          "naive_covered": false,
+          "weighted": 0.01536,
+          "weighted_ci": [
+            0.0051,
+            0.02805
+          ],
+          "weighted_covered": true
+        },
+        {
+          "seed": 8,
+          "true": 0.0215,
+          "naive": 0.143125,
+          "wilson": [
+            0.12681953506044555,
+            0.16114001126742997
+          ],
+          "naive_covered": false,
+          "weighted": 0.0201,
+          "weighted_ci": [
+            0.00754,
+            0.03267
+          ],
+          "weighted_covered": true
+        },
+        {
+          "seed": 9,
+          "true": 0.02265,
+          "naive": 0.13875,
+          "wilson": [
+            0.12267516092156898,
+            0.1565553430670686
+          ],
+          "naive_covered": false,
+          "weighted": 0.0307,
+          "weighted_ci": [
+            0.01776,
+            0.0459
+          ],
+          "weighted_covered": true
+        }
+      ],
+      "naive_bias_pp": 10.85575,
+      "weighted_bias_pp": -0.06820000000000005,
+      "naive_coverage": 0,
+      "weighted_coverage": 9,
+      "mean_true_rate": 0.020630000000000003
+    },
+    "C3": {
+      "N18": {
+        "single_request_differences": 0,
+        "single_request": "missed",
+        "sequences": "caught",
+        "sequences_verdict": "BLOCKED",
+        "of": 200
+      },
+      "N19": {
+        "single_request_differences": 0,
+        "single_request": "missed",
+        "faults": "caught",
+        "faults_verdict": "BLOCKED",
+        "checks": [
+          "risk-model-timeouts: attempts_per_request_max",
+          "risk-model-timeouts: time_to_outcome_ms_max"
+        ]
+      }
+    }
+  },
+  "quick": false,
+  "suite_seconds": 304.1
 }

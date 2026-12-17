@@ -62,14 +62,19 @@ Every claim and its evidence: [docs/claims.md](docs/claims.md).
 
 ## Benchmark (development set, SIMULATED traffic)
 
-From [docs/bench.md](docs/bench.md) (`python -m bench.harness 70`, seed 0). 140 mutations of the risk-features config; ground truth replays a separate 3,000-request set.
+From [docs/bench.md](docs/bench.md) (`python -m bench.harness`, seed 0; 10 seeds, ablations and component baselines in the file). 140 mutations of the risk-features config; ground truth replays a separate 3,000-request set.
 
-| Gate | Harmful changes blocked | 95% CI | Harmless changes blocked |
-|---|---|---|---|
-| No gate | 0/42 | 0-8% | 0/98 |
-| JSON Schema | 10/42 | 12-39% | 20/98 |
-| Replay, crashes only | 10/42 | 12-39% | 0/98 |
-| **Kasauti** | **42/42** | **92-100%** | **8/98** |
+| Gate | Harmful changes blocked | 95% CI | Harmless changes blocked | SIMULATED wrong decisions served |
+|---|---|---|---|---|
+| No gate | 0/42 | 0-8% | 0/98 | 1312 |
+| JSON Schema | 10/42 | 12-39% | 20/98 | 902 |
+| Unit tests written from the spec | 20/42 | 32-64% | 20/98 | 902 |
+| Historical invariants (mined) | 42/42 | 92-100% | 28/98 | 0 |
+| Replay, crashes only | 10/42 | 12-39% | 0/98 | 1312 |
+| Alarm-based rollback (20%/min, 2% error alarm) | 10/42 | 12-39% | 0/98 | 1312 |
+| **Kasauti** | **42/42** | **92-100%** | **8/98** | **0** |
+
+Over 10 seeds Kasauti blocks 434/434 harmful mutations (pooled 95% CI 99.2-100%). The alarm never fires on HTTP-200 wrong decisions, so it stops only crashes.
 
 All 8 "harmless" changes Kasauti blocked are mutations we built as harmful that the demo contract's invariants don't cover; zero blocks on changes built as benign. Held-out results will be reported separately and first.
 

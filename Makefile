@@ -10,10 +10,10 @@ test:
 	$(PY) -m pytest
 
 lint:
-	$(PY) -m ruff check kasauti demo tests
+	$(PY) -m ruff check kasauti demo tests bench
 
 demo:            # make demo SCENARIO=N1
 	$(PY) -m kasauti.cli demo $(or $(SCENARIO),N1)
 
 bench:
-	$(PY) -m bench.harness 70 --all-seeds
+	$(PY) -m bench.harness 70

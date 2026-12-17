@@ -39,6 +39,9 @@ Labels: **MEASURED** (our own runs) · **ESTIMATED** (extrapolated, assumptions 
 |---|---|---|
 | Kasauti blocks 42/42 harmful mutations (95% CI 92-100%) vs JSON Schema 10/42 and crash-only replay 10/42 | MEASURED, seed 0, SIMULATED traffic | `docs/bench.md`, `python -m bench.harness 70` |
 | Zero blocks on mutations built as benign; 8 blocks on mutations built as harmful that the demo contract's invariants don't cover | MEASURED | `docs/bench.md` "Harmless changes that each gate blocked" |
+| Spec-only unit tests block 20/42, mined historical invariants 42/42 with 28/98 false blocks, alarm-based rollback 10/42 (crashes only); 1312 SIMULATED wrong decisions served with no gate vs 0 with Kasauti | MEASURED (rollout SIMULATED), seed 0 | `docs/bench.md` main table and B5 section |
+| Over 10 seeds Kasauti blocks 434/434 harmful mutations (pooled CI 99.2-100%), 66/966 false blocks (seed 0: all 8 on mutations built as harmful that the contract does not cover) | MEASURED, SIMULATED traffic | `docs/bench.md` "Seeds" |
+| Corrective repair keeps 153 of 154 edits vs 152 when removing the whole failure-inducing set (C1); single-request replay misses N18 and N19 (C3) | MEASURED | `docs/bench.md` "Component baselines" |
 | Held-out results | Not yet produced | `bench/heldout/` after the Sat 12:00 rules freeze |
 
 ## Claims we do not make
