@@ -16,7 +16,7 @@ Baselines:
   B5  alarm-based rollback: 20%/min rollout, error-rate alarm (SIMULATED, bench/baselines.py)
   B6  full Kasauti verify
 
-Component baselines C1-C3 live in bench/components.py; ablations of B6 below.
+Component baselines C1-C6 live in bench/components.py; ablations of B6 below.
 
     python -m bench.harness            # full suite: 70+70 mutations, 10 seeds, writes docs/bench.{md,json}
     python -m bench.harness --quick    # small, fast smoke run (used by tests), writes nothing
@@ -489,8 +489,9 @@ def report(r: dict[str, Any]) -> str:
               f"({c3['N18']['sequences_verdict']}) |",
               f"| N19 risk_model.attempts 1 -> 3 | {c3['N19']['single_request']} "
               f"({c3['N19']['single_request_differences']} differences) | {c3['N19']['faults']} by fault plans "
-              f"({c3['N19']['faults_verdict']}: {'; '.join(c3['N19']['checks'])}) |",
-              "", "C4-C6 from the issue are not covered by this harness yet."]
+              f"({c3['N19']['faults_verdict']}: {'; '.join(c3['N19']['checks'])}) |"]
+        if "C4" in comps:
+            L += component_report_c4_c6(comps)
 
     if "ablations" in r:
         L += ["", "## Ablations of B6 (seed 0, MEASURED on SIMULATED traffic)", "",
@@ -562,6 +563,51 @@ def report(r: dict[str, Any]) -> str:
           "a real deployment.",
           "- All traffic, configs and services are SIMULATED (Chillar Pay is fictional)."]
     return "\n".join(L) + "\n"
+
+
+def component_report_c4_c6(comps: dict[str, Any]) -> list[str]:
+    c4, c5, c6 = comps["C4"], comps["C5"], comps["C6"]
+    arms = list(c4["duplicates"])
+    L = ["", "**C4 deploy path under ambiguous responses, N26.** Both arms run against the same fake AppConfig with "
+         "Stage 2 detached, so only the deploy path differs (Stage 2's single-use broker intent is a separate, later "
+         "defence).", "",
+         "| Injected fault | " + " | ".join(f"{a}: v43 deployments (final state)" for a in arms) + " |",
+         "|---" * (1 + len(arms)) + "|"]
+    for case, row in c4["cases"].items():
+        L.append(f"| {case} | " + " | ".join(f"{row[a]['deployments_of_v43']} ({row[a]['final_state']})"
+                                             for a in arms) + " |")
+    L += ["", "Duplicate deployments: " + "; ".join(f"{a}: {n}" for a, n in c4["duplicates"].items()) + ". When "
+          "another deployment lands during the ambiguity, the v0.3 retry deploys on top of it without re-planning; "
+          "the broker marks the action SUPERSEDED.",
+          "", f"**C5 recovery verification, N25 ({c5['seeds']} seeds per cell, SIMULATED post-rollback traffic, one "
+          "10-minute window).** Each request still fails with a residual rate; 0 means truly recovered. v0.3 calls it "
+          "recovered when the error metric sits at baseline (0) for 10 minutes; Kasauti also needs enough clean "
+          f"requests per affected class (N25 itself: v0.3 {c5['n25']['v03']}, Kasauti {c5['n25']['kasauti']}, "
+          f"{c5['n25']['message']}).", "",
+          "| Requests in window | Residual failure rate | Cases | v0.3 VERIFIED | Kasauti VERIFIED |",
+          "|---|---|---|---|---|"]
+    for r in c5["rows"]:
+        L.append(f"| {r['requests']} | {r['residual_rate']:.0%} | {r['cases']} | {r['v03_verified']} | "
+                 f"{r['kasauti_verified']} |")
+    nr, rc = c5["not_recovered"], c5["recovered"]
+    L += ["", f"Not recovered (residual rate > 0): v0.3 wrongly marked {nr['v03_wrongly_verified']} of {nr['cases']} "
+          f"VERIFIED, Kasauti {nr['kasauti_wrongly_verified']} of {nr['cases']}. The cost: of {rc['cases']} truly "
+          f"recovered cases Kasauti verified {rc['kasauti_verified']} (the rest stay RECOVERY_UNVERIFIED until "
+          f"enough traffic arrives), v0.3 {rc['v03_verified']}.",
+          "", f"**C6 generated counterexamples, N14 and a benign set ({c6['harmful']} harmful and {c6['benign']} "
+          "benign access-policy changes, SIMULATED).** v0.3 never blocks on generated evidence; Kasauti blocks "
+          "only when all four conditions hold (valid input, reliable execution, reproducible, hard contract).", "",
+          "| Change | Harmful | Recorded traffic | Generated | C6 blocks | Kasauti blocks |", "|---|---|---|---|---|---|"]
+    for r in c6["rows"]:
+        L.append(f"| {r['change']} | {'yes' if r['harmful'] else 'no'} | {r['recorded_verdict']} | "
+                 f"{r['generated_verdict']} | {'yes' if r['c6_blocks'] else 'no'} | "
+                 f"{'yes' if r['kasauti_blocks'] else 'no'} |")
+    L += ["", f"Harmful changes passed: C6 {c6['c6_harmful_passed']} of {c6['harmful']}, Kasauti "
+          f"{c6['kasauti_harmful_passed']} of {c6['harmful']}. Benign changes blocked: C6 {c6['c6_benign_blocked']} "
+          f"of {c6['benign']}, Kasauti {c6['kasauti_benign_blocked']} of {c6['benign']}; a benign block here comes "
+          "from recorded traffic (a critical decision changed with no permitted change declared), not from generated "
+          "evidence, so it is the same in both arms."]
+    return L
 
 
 if __name__ == "__main__":
