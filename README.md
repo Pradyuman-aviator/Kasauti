@@ -94,6 +94,7 @@ The stress suites found 13 engine and 30 gate failure paths (crashes, wrong allo
 | Real-incident reproductions I01-I18 ([docs/incidents.md](docs/incidents.md)) | 15 caught (2 partly), 3 documented misses |
 | Stress suites: 1,000 generated, 90 hand-written, 106 gate attacks | See "Stress tested" above |
 | Evidence dashboard | Static dashboard over real local runs |
+| Plain-English verdict summary (Claude on Amazon Bedrock), advisory only | Implemented; runs in the AWS Step Functions path after Verify. It reads only the record, rejects any summary with a number not in the record, and fails soft. It is not used for the verdict, repair or signing. Model access is not yet enabled on the team account, so the step currently returns `unavailable` and the verdict is unchanged |
 | AWS Config rules, Lambda code signing, break-glass flow, policy compiler conflict checks | Designed, not implemented |
 | Everything else in the design doc | Designed, not implemented |
 

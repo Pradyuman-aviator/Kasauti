@@ -18,7 +18,7 @@ dev = [
     # CPython 3.10.0 mishandles slotted dataclass defaults, which newer Hypothesis releases rely on
     "hypothesis>=6.100,<6.141; python_full_version < '3.10.1'",
 ]
-aws = ["boto3>=1.35"]
+aws = ["boto3>=1.35", "anthropic[bedrock]>=2.20"]
 
 [project.scripts]
 kasauti = "kasauti.cli:main"

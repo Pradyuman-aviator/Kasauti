@@ -38,7 +38,7 @@ def main() -> None:
     subprocess.check_call([
         sys.executable, "-m", "pip", "install", "--quiet", "--target", str(layer),
         "--platform", "manylinux2014_x86_64", "--implementation", "cp", "--python-version", "3.12",
-        "--only-binary=:all:", "pyyaml>=6", "cryptography>=42",
+        "--only-binary=:all:", "pyyaml>=6", "cryptography>=42", "anthropic[bedrock]>=2.20",
     ])
     print(f"built {code} and {layer}")
 

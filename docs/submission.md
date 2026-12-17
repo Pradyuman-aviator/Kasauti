@@ -79,7 +79,7 @@ Held-out results, written after the rules freeze by people who did not write the
 
 ## AWS services used
 
-AppConfig (environments, profiles, deployment strategies, `PRE_START_DEPLOYMENT` extension), Step Functions, Lambda (including Function URLs for the broker and the public site), KMS (asymmetric signing), DynamoDB (locks, intents, action states), S3 (evidence), EventBridge Scheduler (reconciler), IAM (broker-only deploy policy), CloudFormation.
+AppConfig (environments, profiles, deployment strategies, `PRE_START_DEPLOYMENT` extension), Step Functions, Lambda (including Function URLs for the broker and the public site), KMS (asymmetric signing), DynamoDB (locks, intents, action states), S3 (evidence), EventBridge Scheduler (reconciler), IAM (broker-only deploy policy), CloudFormation, Amazon Bedrock (Claude, advisory verdict summaries only).
 
 ## AI tools used
 
@@ -89,3 +89,5 @@ AppConfig (environments, profiles, deployment strategies, `PRE_START_DEPLOYMENT`
 - TODO: add or remove tools so the list matches what the team actually used.
 
 The verdicts are deterministic: no language model makes or influences a block/pass decision.
+
+Inside the product, Claude on Amazon Bedrock writes an optional plain-English summary of a verdict for reviewers. It is labelled "AI summary, not evidence". It sees only the evidence record. Any summary that contains a number not in the record is discarded. A failure leaves the verdict untouched.

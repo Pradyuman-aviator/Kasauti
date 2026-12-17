@@ -28,6 +28,16 @@ Parameters:
     AllowedPattern: "^([1-9][0-9]*)?$"
     Description: Previously published scoring Lambda version to receive half of live alias traffic
 
+  ExplainModel:
+    Type: String
+    Default: anthropic.claude-opus-5-5
+    Description: Claude model for advisory verdict summaries (empty disables them). Needs Bedrock model access.
+  ExplainEndpoint:
+    Type: String
+    AllowedValues: [mantle, runtime]
+    Default: mantle
+    Description: bedrock-mantle (Messages API) or bedrock-runtime; use a global.anthropic.* model ID with runtime
+
   PlaygroundSecret:
     Type: String
     NoEcho: true
@@ -334,6 +344,18 @@ Resources:
       Handler: kasauti.aws.handlers.verify_handler
       Role: !GetAtt VerifyRole.Arn
 
+  ExplainFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../build/lambda
+      Handler: kasauti.explain.llm.explain_handler
+      Timeout: 60
+      Role: !GetAtt ExplainRole.Arn
+      Environment:
+        Variables:
+          KASAUTI_EXPLAIN_MODEL: !Ref ExplainModel
+          KASAUTI_EXPLAIN_ENDPOINT: !Ref ExplainEndpoint
+
   RepairFunction:
     Type: AWS::Serverless::Function
     Properties:
@@ -384,6 +406,7 @@ Resources:
         - LambdaInvokePolicy: {FunctionName: !Ref VerifyFunction}
         - LambdaInvokePolicy: {FunctionName: !Ref RepairFunction}
         - LambdaInvokePolicy: {FunctionName: !Ref AttestFunction}
+        - LambdaInvokePolicy: {FunctionName: !Ref ExplainFunction}
       Definition:
         Comment: Kasauti Stage 1 - verify, then repair or attest
         StartAt: Verify
@@ -393,6 +416,18 @@ Resources:
             Resource: arn:aws:states:::lambda:invoke
             Parameters: {FunctionName: !GetAtt VerifyFunction.Arn, Payload.$: "$"}
             OutputPath: $.Payload
+            Next: Explain
+          # Advisory only: a plain-English summary for the reviewer. It never changes the verdict,
+          # and any failure (no model access, timeout, refusal) continues straight to Decide.
+          Explain:
+            Type: Task
+            Resource: arn:aws:states:::lambda:invoke
+            Parameters: {FunctionName: !GetAtt ExplainFunction.Arn, Payload.$: "$"}
+            ResultSelector: {"result.$": "$.Payload"}
+            ResultPath: $.explanation
+            TimeoutSeconds: 60
+            Catch:
+              - {ErrorEquals: ["States.ALL"], ResultPath: $.explain_error, Next: Decide}
             Next: Decide
           Decide:
             Type: Choice
@@ -443,6 +478,37 @@ Resources:
                 Resource: !GetAtt SignerKey.Arn
               - Effect: Deny
                 Action: [appconfig:StartDeployment, appconfig:StopDeployment, kms:Sign]
+                Resource: "*"
+
+  ExplainRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument: *lambdaTrust
+      ManagedPolicyArns: [arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole]
+      Policies:
+        - PolicyName: explain
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: ReadAndAnnotateRunRecordsOnly
+                Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:UpdateItem]
+                Resource: !GetAtt Table.Arn
+                Condition:
+                  ForAllValues:StringLike: {dynamodb:LeadingKeys: ["RUN#*"]}
+              - Sid: ClaudeOnBedrockMantle
+                Effect: Allow
+                Action: bedrock-mantle:CreateInference
+                Resource: "*"
+              - Sid: ClaudeOnBedrockRuntime
+                Effect: Allow
+                Action: bedrock:InvokeModel
+                Resource:
+                  - arn:aws:bedrock:*::foundation-model/anthropic.*
+                  - !Sub "arn:aws:bedrock:*:${AWS::AccountId}:inference-profile/*anthropic*"
+              - Sid: NoDeployNoSign
+                Effect: Deny
+                Action: [appconfig:StartDeployment, kms:Sign]
                 Resource: "*"
 
   SignerRole:
