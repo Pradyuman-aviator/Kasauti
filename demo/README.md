@@ -29,3 +29,11 @@ For issue #4 routing acceptance, add `--verify-routing` and choose a request
 count appropriate for the alias weights. The command reads the alias with
 `lambda:GetAlias` before sending traffic and exits unsuccessfully if the
 observed versions do not match its configured versions.
+
+The optional scoring Lambda reads only the staging `risk-features` profile.
+To create it, supply `ScoringAgentLayerArn` for the deployment region and a
+`ScoringRevision`. Once staging serves the baseline config, record the
+`ScoringPublishedVersion` stack output. For the second deployment, change
+`ScoringRevision` and pass the recorded version as `PreviousScoringVersion`.
+The stack keeps the previous version and splits `live` traffic evenly between
+the two. Use `ScoringFunctionName` as the CLI `--function` value.
