@@ -1,0 +1,10 @@
+# S3 contract for the quota-policy profile, read by every live build of quota_service. SIMULATED.
+# Source incident report: Google Cloud, 12 Jun 2025 (Service Control, null quota policy fields).
+profile: quota-policy
+consumer: quota_service
+critical: true
+
+fields:
+  "$.allowed": {comparator: exact, critical: true}
+
+permitted_changes: []

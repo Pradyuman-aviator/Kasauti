@@ -1,0 +1,18 @@
+# S7 contract for the dns-plan profile, read by endpoint_resolver. SIMULATED.
+# Source postmortem: AWS, 19-20 Oct 2025 (empty DynamoDB regional endpoint record).
+profile: dns-plan
+consumer: endpoint_resolver
+critical: true
+
+fields:
+  "$.ok":           {comparator: exact, critical: true}
+  "$.address":      {comparator: ignore}    # load-balanced across the record set
+  "$.record_count": {comparator: ignore}
+
+invariants:
+  - id: dns-record-set-never-empty
+    rule: "record_count >= 1"
+    category: availability
+    overridable: false
+
+permitted_changes: []

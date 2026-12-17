@@ -1,0 +1,20 @@
+# S1 contract for the bot-features profile, read by bot_score (design doc §10.4). SIMULATED.
+# Source postmortem: Cloudflare, 18 Nov 2025 (feature file doubled past the 200 limit).
+profile: bot-features
+consumer: bot_score
+critical: true
+
+fields:
+  "$.bot_score": {comparator: numeric, abs_tol: 0, critical: true}
+  "$.action":    {comparator: exact, critical: true}
+
+derived:
+  max_features: "200"
+
+invariants:
+  - id: feature-count-within-limit
+    rule: "len(config.features) <= max_features"
+    category: availability
+    overridable: false
+
+permitted_changes: []
