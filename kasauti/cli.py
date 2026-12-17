@@ -3,6 +3,7 @@
 Local (no AWS):  kasauti demo N1|N2|N6|N7|N9|N13|N17|N18|N19|N22|S6|S10|GATE|S1|S2|S3|S7|S8|N3|N4|N5|N10|N11 [--json]
 AWS (#17):       kasauti verify --env prod --profile risk-features --version 2 [--strategy ID]
                  kasauti deploy --env prod --profile risk-features --version 2 [--strategy ID]
+Bedrock:         kasauti draft-rules N1 [--blind] [--notes TEXT] [--model ID] [--json]
 """
 
 from __future__ import annotations
@@ -10,6 +11,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from typing import Any
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -26,7 +28,26 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("--version", type=int, required=True)
         p.add_argument("--strategy")
         p.add_argument("--stack", default="kasauti")
+    r = sub.add_parser("draft-rules", help="draft contract invariants with Claude on Bedrock, checked by replay")
+    r.add_argument("scenario", nargs="?", default="N1", help="its baseline is known-good, its candidate known-bad")
+    r.add_argument("--model", help="Bedrock model id (default: $KASAUTI_EXPLAIN_MODEL)")
+    r.add_argument("--notes", help="what the reviewer wants rules about")
+    r.add_argument("--blind", action="store_true", help="hide the contract's own invariants from the model")
+    r.add_argument("--requests", type=int, default=600)
+    r.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
+
+    if args.cmd == "draft-rules":
+        from demo.scenarios_local import VERIFY_SCENARIOS
+        from kasauti.rules.drafter import bench_from_input, draft, render
+
+        if args.scenario not in VERIFY_SCENARIOS:
+            ap.error(f"draft-rules scenarios: {', '.join(VERIFY_SCENARIOS)}")
+        factory: Any = VERIFY_SCENARIOS[args.scenario][1]   # each takes n (request count)
+        inp = factory(n=args.requests)
+        out = draft(bench_from_input(inp, blind=args.blind), model=args.model, notes=args.notes)
+        print(json.dumps(out, indent=2, default=str) if args.json else render(out))
+        return 0 if out["status"] in ("ok", "disabled") else 2
 
     if args.cmd == "demo":
         import contextlib

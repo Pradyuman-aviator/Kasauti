@@ -98,3 +98,24 @@ def test_api_error_is_unavailable(bench):
     err = anthropic.APIConnectionError(request=SimpleNamespace(method="POST", url="https://x"))
     out = draft(bench, client=FakeClient(raises=err), model="m")
     assert out["status"] == "unavailable" and "APIConnectionError" in out["reason"]
+
+
+def test_blind_bench_hides_invariants_and_counts_rediscovery_as_new():
+    from kasauti.rules.drafter import bench_from_input
+    blind = bench_from_input(n1_input(n=300), blind=True)
+    assert blind.contract.invariants == [] and json.loads(prompt(blind))["existing_invariants"] == []
+    out = draft(blind, client=FakeClient([_r("approve-needs-kyc-and-velocity", REAL)]), model="m")
+    caught = out["drafts"][0]["bad"][0]
+    assert caught["new_catches"] == caught["catches"] > 0
+
+
+def test_render_and_cli_without_a_model(bench, capsys, monkeypatch):
+    from kasauti.cli import main
+    from kasauti.rules.drafter import render
+    text = render(draft(bench, client=FakeClient([_r("approve-needs-kyc-and-velocity", REAL),
+                                                  _r("never", "decision != APPROVE")]), model="m"))
+    assert "[CANDIDATE] approve-needs-kyc-and-velocity" in text and "[REJECTED] never" in text
+    assert "Contract snippet for review (not applied)" in text
+    monkeypatch.delenv("KASAUTI_EXPLAIN_MODEL", raising=False)
+    assert main(["draft-rules", "N1", "--requests", "50"]) == 0
+    assert "disabled" in capsys.readouterr().out

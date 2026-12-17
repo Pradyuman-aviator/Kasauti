@@ -68,6 +68,35 @@ SCHEMA = {
 }
 
 
+def bench_from_input(inp: Any, *, blind: bool = False) -> DraftBench:
+    """A bench from a VerifyInput: its baseline is the known-good version, its candidate the known-bad one.
+
+    blind=True drops the contract's own invariants, from the prompt and from the
+    'new catches' count, to ask whether the model could have written them itself.
+    """
+    contract = inp.contract
+    if blind:
+        from kasauti.compare.contract import Contract
+        raw = {**(contract.raw if isinstance(contract.raw, dict) else {}), "invariants": []}
+        contract = Contract.from_dict(raw)
+    return DraftBench(handler=inp.handler, profile=inp.profile, contract=contract, corpus=inp.corpus,
+                      good={inp.baseline_version: inp.baseline}, bad={inp.candidate_version: inp.candidate})
+
+
+def render(out: dict[str, Any]) -> str:
+    """Plain-text report of a draft run."""
+    lines = [f"rule drafts by {out.get('model')}: {out['status']}" + (f" ({out['reason']})" if out.get("reason") else ""),
+             out["label"]]
+    for d in out.get("drafts", []):
+        bad = d.get("bad") or []
+        catches = ", ".join(f"v{b['version']}: {b['catches']} caught, {b['new_catches']} new" for b in bad)
+        lines.append(f"  [{d['status']}] {d['id']}: {d['rule']}")
+        lines.append(f"      {'; '.join(d['why']) or catches}")
+    if out.get("patch"):
+        lines += ["", "Contract snippet for review (not applied):", out["patch"]]
+    return "\n".join(lines)
+
+
 def _sample(contexts: list[dict[str, Any] | None], k: int) -> list[dict[str, Any]]:
     live = [c for c in contexts if c is not None]
     step = max(1, len(live) // k)
