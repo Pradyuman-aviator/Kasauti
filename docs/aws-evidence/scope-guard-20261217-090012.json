@@ -1,0 +1,131 @@
+{
+  "label": "MEASURED in AWS on a SIMULATED inventory",
+  "region": "ap-south-1",
+  "authorization": {
+    "authz_id": "AZ-1797497993",
+    "max_targets_abs": 12,
+    "authorized_by": "role/ops-lead"
+  },
+  "plan_a": [
+    "md00003",
+    "md00010",
+    "md00017",
+    "md00024",
+    "md00042",
+    "md00055",
+    "md00061",
+    "md00077",
+    "md00088",
+    "md00100"
+  ],
+  "plan_d": [
+    "md00110",
+    "md00111",
+    "md00112",
+    "md00113",
+    "md00114"
+  ],
+  "steps": [
+    {
+      "step": "0. Seeded SIMULATED inventory",
+      "mandates": {
+        "ACTIVE": 280,
+        "SELECTED": 120
+      },
+      "merchants": 40
+    },
+    {
+      "step": "1. Scope verify the buggy plan (empty pending_delete = every SELECTED mandate)",
+      "verdict": "BLOCKED",
+      "message": "Authorized <= 12. Effect 120 of 440. BLOCKED.",
+      "grant_signed": false,
+      "ms": 1503
+    },
+    {
+      "step": "2. Scope verify plan A (10 listed mandates)",
+      "verdict": "PASS",
+      "message": "Authorized <= 12. Effect 10 of 440. PASS.",
+      "run_id": "scope_659891993f78",
+      "plan_version": "f91f566adae3",
+      "ms": 178
+    },
+    {
+      "step": "3. Drift after verification",
+      "reactivated": "md00042",
+      "newly_selected": 30,
+      "mandates": {
+        "ACTIVE": 251,
+        "SELECTED": 149
+      }
+    },
+    {
+      "step": "4. The buggy plan reaches the job anyway (holding plan A's grant)",
+      "attempted": 149,
+      "executed": 0,
+      "guard": {
+        "config version is not the attested one": 149
+      },
+      "job_role_direct_write": "AccessDeniedException",
+      "mandates": {
+        "ACTIVE": 251,
+        "SELECTED": 149
+      },
+      "ms": 11178
+    },
+    {
+      "step": "5. Guard asked to cancel the re-enabled target",
+      "allowed": false,
+      "reason": "target changed since verification (condition failed); skipped",
+      "ms": 144
+    },
+    {
+      "step": "6. Plan A runs as verified",
+      "attempted": 9,
+      "executed": 9,
+      "guard": {
+        "ok": 9
+      },
+      "mandates": {
+        "ACTIVE": 251,
+        "CANCELLED": 9,
+        "SELECTED": 140
+      },
+      "ms": 968
+    },
+    {
+      "step": "7. Rogue call: a newly selected mandate, with plan A's grant and version",
+      "allowed": false,
+      "reason": "target not in the attested target set",
+      "ms": 129
+    },
+    {
+      "step": "8. Plan D (5 more mandates) under the same authorization (12 targets in all)",
+      "verify": "Authorized <= 12. Effect 5 of 440. PASS.",
+      "executed": 2,
+      "guard": {
+        "ok": 2,
+        "authorization budget exhausted": 3
+      },
+      "mandates": {
+        "ACTIVE": 251,
+        "CANCELLED": 11,
+        "SELECTED": 138
+      },
+      "ms": 577
+    },
+    {
+      "step": "9. Plan D's grant revoked, then its last target retried",
+      "allowed": false,
+      "reason": "Kasauti: scope grant revoked",
+      "ms": 110
+    },
+    {
+      "step": "10. Final inventory",
+      "mandates": {
+        "ACTIVE": 251,
+        "CANCELLED": 11,
+        "SELECTED": 138
+      }
+    }
+  ]
+}

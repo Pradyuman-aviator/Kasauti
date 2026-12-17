@@ -182,7 +182,7 @@ Resources:
             Resource: "*"
           - Sid: PublicKeyForVerifiers
             Effect: Allow
-            Principal: {AWS: [!GetAtt EnforceRole.Arn, !GetAtt BrokerRole.Arn]}
+            Principal: {AWS: [!GetAtt EnforceRole.Arn, !GetAtt BrokerRole.Arn, !GetAtt ScopeGuardRole.Arn]}
             Action: ["kms:GetPublicKey"]
             Resource: "*"
 
@@ -461,6 +461,10 @@ Resources:
               - Effect: Allow
                 Action: [dynamodb:PutItem, dynamodb:GetItem]
                 Resource: !GetAtt Table.Arn
+              - Sid: ReadInventoryForScope
+                Effect: Allow
+                Action: dynamodb:Scan
+                Resource: !GetAtt MandatesTable.Arn
               - Effect: Deny
                 Action: [appconfig:StartDeployment, appconfig:StopDeployment]
                 Resource: "*"
@@ -584,6 +588,96 @@ Resources:
             Version: "2012-10-17"
             Statement: [{Effect: Allow, Action: "appconfig:*", Resource: "*"}]
 
+  # ------------------------------------------------------------------ runtime scope guard (§7.8, #23)
+  # nightly_cleanup reads the inventory and cannot change it; only the guard can, one checked call at a time.
+  MandatesTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{AttributeName: id, AttributeType: S}]
+      KeySchema: [{AttributeName: id, KeyType: HASH}]
+
+  ScopeAttestFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../build/lambda
+      Handler: kasauti.scopeguard.aws.scope_attest_handler
+      Timeout: 60
+      Role: !GetAtt SignerRole.Arn
+      Environment:
+        Variables:
+          KASAUTI_MANDATES_TABLE: !Ref MandatesTable
+
+  ScopeGuardFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../build/lambda
+      Handler: kasauti.scopeguard.aws.guard_handler
+      Timeout: 10
+      Role: !GetAtt ScopeGuardRole.Arn
+      Environment:
+        Variables:
+          KASAUTI_MANDATES_TABLE: !Ref MandatesTable
+
+  CleanupFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../build/lambda
+      Handler: kasauti.scopeguard.aws.cleanup_handler
+      Timeout: 300
+      Role: !GetAtt CleanupRole.Arn
+      Environment:
+        Variables:
+          KASAUTI_MANDATES_TABLE: !Ref MandatesTable
+          KASAUTI_SCOPE_GUARD_FUNCTION: !Ref ScopeGuardFunction
+
+  ScopeGuardRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument: *lambdaTrust
+      ManagedPolicyArns: [arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole]
+      Policies:
+        - PolicyName: scope-guard
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: TheOnlyWriterOfTheInventory
+                Effect: Allow
+                Action: [dynamodb:UpdateItem, dynamodb:DeleteItem]
+                Resource: !GetAtt MandatesTable.Arn
+              - Sid: ReadGrantsAndRevocations
+                Effect: Allow
+                Action: dynamodb:GetItem
+                Resource: !GetAtt Table.Arn
+              - Sid: BudgetItemsOnly
+                Effect: Allow
+                Action: [dynamodb:PutItem, dynamodb:UpdateItem]
+                Resource: !GetAtt Table.Arn
+                Condition:
+                  ForAllValues:StringLike: {dynamodb:LeadingKeys: ["SCOPEBUDGET#*"]}
+
+  CleanupRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument: *lambdaTrust
+      ManagedPolicyArns: [arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole]
+      Policies:
+        - PolicyName: cleanup-job
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: [dynamodb:Scan, dynamodb:GetItem, dynamodb:Query]
+                Resource: !GetAtt MandatesTable.Arn
+              - Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource: !GetAtt ScopeGuardFunction.Arn
+              - Sid: NeverWritesTheInventoryItself
+                Effect: Deny
+                Action: [dynamodb:PutItem, dynamodb:UpdateItem, dynamodb:DeleteItem, dynamodb:BatchWriteItem,
+                         dynamodb:PartiQLUpdate, dynamodb:PartiQLDelete, dynamodb:PartiQLInsert]
+                Resource: !GetAtt MandatesTable.Arn
+
   AlertTopic:
     Type: AWS::SNS::Topic
     Properties:
@@ -705,6 +799,10 @@ Outputs:
   DenyDirectDeployPolicyArn: {Value: !Ref DenyDirectDeployPolicy}
   DeveloperRoleArn: {Value: !GetAtt DeveloperRole.Arn}
   AlertTopicArn: {Value: !Ref AlertTopic}
+  MandatesTableName: {Value: !Ref MandatesTable}
+  ScopeAttestFunctionName: {Value: !Ref ScopeAttestFunction}
+  ScopeGuardFunctionName: {Value: !Ref ScopeGuardFunction}
+  CleanupFunctionName: {Value: !Ref CleanupFunction}
   SiteUrl:
     Condition: HasPlayground
     Value: !GetAtt PlaygroundFunctionUrl.FunctionUrl

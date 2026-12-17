@@ -38,6 +38,7 @@ The same story, end to end, against real AppConfig, Step Functions, KMS and Lamb
 5. The attested version with `AllAtOnce`: **refused** by the broker.
 6. A developer role trying the same direct deploy: **AccessDenied** by IAM before AppConfig is even reached.
 7. The reconciler checks every 5 minutes that the gate is still attached (`GATE_PRESENT`) and alerts if it is removed.
+8. Runtime scope guard: the cleanup job can't write the inventory (`AccessDenied`). When the Cloudflare-shaped empty plan reaches it anyway, **0 of 149** cancellations go through. The verified plan cancels exactly its 9 remaining targets; a re-enabled target is skipped, a new match is refused, a second run stops at the shared budget, and a revoked grant is refused ([evidence](docs/aws-evidence/scope-guard-20261217.md)).
 
 Details: [docs/aws-evidence/iam-gate-and-stage2-20261217.md](docs/aws-evidence/iam-gate-and-stage2-20261217.md).
 
@@ -78,7 +79,7 @@ The stress suites found 13 engine and 30 gate failure paths (crashes, wrong allo
 | Stage 1 Verify as a Step Functions workflow | Implemented; runs in AWS (ap-south-1) |
 | Stage 2 AppConfig extension | Implemented; refuses unverified deployments in AWS, fails closed |
 | Deployment broker (strategy binding, intents, lock, reconciliation) | Implemented; refuses `AllAtOnce` in AWS; reconciliation tested locally |
-| Scope analysis (dedupe, bulk, wildcard/selector, cascades) and runtime scope guard (S6, N9, N16) | Implemented, tested locally; the scope guard is not deployed in AWS |
+| Scope analysis (dedupe, bulk, wildcard/selector, cascades) and runtime scope guard (S6, N9, N16) | Implemented; the scope guard runs in AWS with KMS-signed scope grants, a transactional budget and conditional writes ([evidence](docs/aws-evidence/scope-guard-20261217.md)). The independent-approver flow for scope is local only |
 | Cross-config contracts, incompatibility facts, change-set planner (N6, N7) | Implemented, tested locally |
 | Weighted blast radius (N17) | Implemented, tested locally |
 | Sequences (N18), fault plans (N19), mixed versions (N20), decay (N21), references (N23) | Implemented, tested locally |

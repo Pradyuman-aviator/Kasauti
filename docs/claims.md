@@ -38,6 +38,7 @@ Labels: **MEASURED** (our own runs) · **ESTIMATED** (extrapolated, assumptions 
 | In real AWS: baseline v13 verified in Step Functions, KMS-signed, deployed through the broker and accepted by Stage 2 (deployment 1 COMPLETE) | MEASURED in AWS (ap-south-1) | `docs/aws-evidence/run-20261217-124159.json` |
 | In real AWS: the generator's 154-edit v43 is BLOCKED against the live baseline, with the 153-of-154 repair | MEASURED in AWS on SIMULATED traffic | `docs/aws-evidence/run-20261217-125626.json` |
 | In real AWS: the repaired version passes, is signed, deployed through the broker, accepted by Stage 2 (deployment 2 COMPLETE) | MEASURED in AWS | same |
+| In real AWS, the runtime scope guard is the only role that can change the inventory: the job role's direct write gets `AccessDeniedException`; with the empty (all-SELECTED) plan, 0 of 149 cancellations execute; the verified plan executes its 9 remaining targets; a re-enabled target is skipped, a new match refused, a second run stops at the shared 12-target budget (2 of 5), a revoked grant refused | MEASURED in AWS on a SIMULATED inventory | `docs/aws-evidence/scope-guard-20261217.md`; `tests/unit/test_scope_guard_aws.py` |
 
 ## Benchmark (development set)
 
