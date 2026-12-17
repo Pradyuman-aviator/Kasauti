@@ -9,6 +9,7 @@ The same logic runs inside the Step Functions Compare and Decide states (#11).
 from __future__ import annotations
 
 import json
+import math
 import uuid
 from collections import Counter, defaultdict
 from collections.abc import Callable, Sequence
@@ -64,9 +65,17 @@ def verify(inp: VerifyInput, *, baseline_replays: Sequence[Behaviour] | None = N
     base_snap = snapshot(inp.profile, inp.baseline, inp.baseline_version)
     cand_snap = snapshot(inp.profile, inp.candidate, inp.candidate_version)
 
-    class_size: Counter[str] = Counter(inp.request_class(r) for r in inp.corpus)
+    def klass(r: dict[str, Any]) -> str:
+        try:
+            return str(inp.request_class(r))
+        except Exception:  # a malformed request still counts, in its own class
+            return "unclassified"
+
+    class_size: Counter[str] = Counter(klass(r) for r in inp.corpus)
     transitions: dict[tuple[str, str, str, str], list[str]] = defaultdict(list)
     stricter: dict[tuple[str, Any, Any], int] = Counter()
+    stricter_by_cls: dict[tuple[str, str], set[str]] = defaultdict(set)
+    unhealthy_base = 0
     reasons: list[dict[str, Any]] = []
     notes: list[dict[str, Any]] = []
     uncertainty: list[dict[str, Any]] = []
@@ -77,11 +86,20 @@ def verify(inp: VerifyInput, *, baseline_replays: Sequence[Behaviour] | None = N
     failing: set[str] = set()
 
     for i, req in enumerate(inp.corpus):
-        rid, cls = request_id(req, i), inp.request_class(req)
+        rid, cls = request_id(req, i), klass(req)
         b1 = run_one(inp.handler, req, base_snap) if baseline_replays is None else baseline_replays[i]
         b2 = run_one(inp.handler, req, base_snap) if inp.noise_runs else b1
         c = run_one(inp.handler, req, cand_snap)
+        b1, b2, c = _as_failure(b1), _as_failure(b2), _as_failure(c)
 
+        if b1.exception and c.exception:
+            # Both configs fail on this request: nothing to compare, and nothing verified.
+            unhealthy_base += 1
+            uncertainty.append({"kind": "baseline_unhealthy", "request": rid, "critical": True})
+            continue
+        if b1.exception and not c.exception:
+            notes.append({"kind": "fixed_failure", "request": rid, "baseline": b1.exception})
+            continue
         if c.exception and not b1.exception:
             confirmed = not b2.exception
             if inp.noise_runs:
@@ -100,7 +118,16 @@ def verify(inp: VerifyInput, *, baseline_replays: Sequence[Behaviour] | None = N
         cfg_b, cfg_c = inp.baseline, inp.candidate
         ctx_b = contract.context(req, b1.body, cfg_b)
         ctx_c = contract.context(req, c.body, cfg_c)
-        violations = [inv for inv in contract.invariants if not inv.holds(ctx_c) and inv.holds(ctx_b)]
+        violations = []
+        for inv in contract.invariants:
+            hb, hc = inv.check(ctx_b), inv.check(ctx_c)
+            if hb is None:
+                if hc is not True:
+                    uncertainty.append({"kind": "invariant_unevaluable", "invariant": inv.id, "request": rid,
+                                        "critical": True})
+                continue
+            if hb and hc is not True:  # an unevaluable candidate fails closed
+                violations.append(inv)
         confirmations = []
         if inp.noise_runs and (violations or any(change != "same" for change in changes.values())):
             confirmations = [run_one(inp.handler, req, cand_snap) for _ in range(2)]
@@ -119,6 +146,7 @@ def verify(inp: VerifyInput, *, baseline_replays: Sequence[Behaviour] | None = N
             changed_ids.add(rid)
             if res == "stricter":
                 stricter[(f.path, old, new)] += 1
+                stricter_by_cls[(f.path, cls)].add(rid)
             elif f.critical and f.comparator in ("monotonic", "exact"):
                 transitions[(f.path, _transition_key(old), _transition_key(new), cls)].append(rid)
             elif f.critical:  # numeric, set, pattern...: group by field, not by value
@@ -127,14 +155,32 @@ def verify(inp: VerifyInput, *, baseline_replays: Sequence[Behaviour] | None = N
                 noncritical[f.path].append(rid)
 
         for inv in violations:
-            if (not inv.holds(contract.context(req, b2.body, cfg_b))
-                or any(run.exception or inv.holds(contract.context(req, run.body, cfg_c)) for run in confirmations)):
+            if (inv.check(contract.context(req, b2.body, cfg_b)) is not True
+                or any(run.exception or inv.check(contract.context(req, run.body, cfg_c)) is True
+                       for run in confirmations)):
                 uncertainty.append({"kind": "unstable_candidate", "invariant": inv.id, "request": rid, "critical": True})
                 continue
             inv_viol[inv.id].append(rid)
             failing.add(rid)
 
     n = len(inp.corpus)
+    if n == 0:
+        reasons.append({"kind": "coverage", "id": "no-recorded-requests", "effect": "INCONCLUSIVE",
+                        "why": "no recorded requests to replay: nothing was verified"})
+    for path in _non_finite(inp.candidate):
+        reasons.append({"kind": "static", "id": "non-finite-number", "path": path, "effect": "BLOCKED",
+                        "why": f"{path} is NaN or infinite; JSON cannot carry it and comparisons with it are always false"})
+    budget = float((contract.raw or {}).get("stricter_max_share", 0.05)) if isinstance(contract.raw, dict) else 0.05
+    for (fld, cls), ids in sorted(stricter_by_cls.items()):
+        share = len(ids) / max(class_size[cls], 1)
+        covered = any(p.field == fld and p.authorized and any(t[0] != t[1] for t in p.transitions)
+                      and p.max_share >= share for p in contract.permissions)
+        if share > budget and not covered:
+            reasons.append({"kind": "availability", "field": fld, "class": cls, "count": len(ids), "of": class_size[cls],
+                            "effect": "BLOCKED", "examples": sorted(ids)[:5],
+                            "why": f"stricter on {share:.1%} of {cls}, above the {budget:.0%} availability budget; "
+                                   "declare and authorize the tightening as an intended change"})
+            failing.update(ids)
     if inp.change_request and inp.change_request.get("force_review"):
         reasons.append({
             "kind": "policy",
@@ -183,6 +229,27 @@ def verify(inp: VerifyInput, *, baseline_replays: Sequence[Behaviour] | None = N
     res = Result(verdict, reasons, notes, uncertainty, sorted(failing), sorted(changed_ids), n)
     res.record = _record(inp, res, class_size)
     return res
+
+
+def _as_failure(b: Behaviour) -> Behaviour:
+    """An explicit non-2xx status or a body that is not an object is a failure, like an exception."""
+    if b.exception:
+        return b
+    if isinstance(b.status, int) and not 200 <= b.status < 300:
+        return Behaviour(b.status, {}, f"HTTP {b.status}", b.config_reads)
+    if not isinstance(b.body, dict):
+        return Behaviour(b.status, {}, f"body is {type(b.body).__name__}", b.config_reads)
+    return b
+
+
+def _non_finite(cfg: Any, path: str = "") -> list[str]:
+    if isinstance(cfg, float) and not math.isfinite(cfg):
+        return [path or "$"]
+    if isinstance(cfg, dict):
+        return [p for k, v in cfg.items() for p in _non_finite(v, f"{path}.{k}" if path else str(k))]
+    if isinstance(cfg, list):
+        return [p for i, v in enumerate(cfg) for p in _non_finite(v, f"{path}.{i}")]
+    return []
 
 
 def _j(v: Any) -> Any:

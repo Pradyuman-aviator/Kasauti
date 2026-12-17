@@ -96,6 +96,13 @@ class Invariant:
     def holds(self, ctx: dict[str, Any]) -> bool:
         return bool(evaluate(self._compiled, ctx))
 
+    def check(self, ctx: dict[str, Any]) -> bool | None:
+        """True / False, or None when the rule cannot be evaluated (missing names, bad types)."""
+        try:
+            return self.holds(ctx)
+        except Exception:
+            return None
+
 
 @dataclass
 class Permission:
@@ -146,7 +153,10 @@ class Contract:
     def context(self, request: dict[str, Any], body: dict[str, Any], config: dict[str, Any]) -> dict[str, Any]:
         ctx: dict[str, Any] = {**request, **(body or {}), "request": request, "response": body, "config": config}
         for name, expr in self.derived.items():
-            ctx[name] = evaluate(expr, ctx)
+            try:
+                ctx[name] = evaluate(expr, ctx)
+            except Exception:  # a missing path makes the derived value unknown, never a crash
+                ctx[name] = None
         return ctx
 
 
