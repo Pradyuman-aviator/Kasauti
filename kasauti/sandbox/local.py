@@ -16,7 +16,7 @@ from typing import Any, NoReturn
 
 from kasauti.capture.runtime import runtime_tape
 from kasauti.capture.tape import TapeEntry, TapeMiss, TapeReplay
-from kasauti.sandbox.iam import AWS_CREDENTIAL_ENV
+from kasauti.sandbox.iam import AWS_CREDENTIAL_ENV, AWS_CREDENTIAL_FILES
 from kasauti.verify.local_replay import Behaviour, Handler, run_one
 
 
@@ -44,6 +44,8 @@ def _child_result(replay: Callable[[], Behaviour], memory_bytes: int, output_byt
     resource.setrlimit(resource.RLIMIT_AS, (limit, limit))
     for name in AWS_CREDENTIAL_ENV:
         os.environ.pop(name, None)
+    for name in AWS_CREDENTIAL_FILES:
+        os.environ[name] = os.devnull
     os.environ["AWS_EC2_METADATA_DISABLED"] = "true"
     socket.socket.__init__ = _deny_network
     for name in ("getaddrinfo", "getnameinfo", "gethostbyname", "gethostbyname_ex", "gethostbyaddr"):

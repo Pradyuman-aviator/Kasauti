@@ -56,6 +56,11 @@ class Broker:
 
     # ---- locking -------------------------------------------------------------
     def _lock(self, app: str, env: str) -> int:
+        if hasattr(self.deps, "acquire_lock"):
+            token = self.deps.acquire_lock(app, env)
+            if token is None:
+                raise BrokerRefusal(f"Kasauti: environment {env} is locked by another action")
+            return token
         if (app, env) in self.locks:
             raise BrokerRefusal(f"Kasauti: environment {env} is locked by another action")
         self.fencing += 1
@@ -63,6 +68,9 @@ class Broker:
         return self.fencing
 
     def _unlock(self, app: str, env: str) -> None:
+        if hasattr(self.deps, "release_lock"):
+            self.deps.release_lock(app, env)
+            return
         self.locks.pop((app, env), None)
 
     # ---- the deploy path -----------------------------------------------------
@@ -106,10 +114,13 @@ class Broker:
         for s in ("LOCKED", "RECHECKED", "ATTESTED"):
             a.move(s)
         intent_id = f"int_{uuid.uuid4().hex[:10]}"
-        self.deps.intents[intent_id] = {"intent_id": intent_id, "app": app, "env": env, "profile": profile,
-                                        "version": version, "sha256": sha, "strategy_id": strategy_id,
-                                        "attestation": att_id, "deployer": deployer,
-                                        "action_token": a.action_token, "consumed": False}
+        intent = {"intent_id": intent_id, "app": app, "env": env, "profile": profile,
+                  "version": version, "sha256": sha, "strategy_id": strategy_id,
+                  "attestation": att_id, "deployer": deployer, "action_token": a.action_token, "consumed": False}
+        if hasattr(self.deps, "put_intent"):
+            self.deps.put_intent(intent)
+        else:
+            self.deps.intents[intent_id] = intent
         for attempt in range(2):                          # at most one retry, only from NOT_SUBMITTED
             latest = self.appconfig.latest_deployment_number(app, env)
             a.move("SUBMITTING", f"latest seen {latest}, fence {fence}")

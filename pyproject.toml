@@ -18,7 +18,7 @@ aws = ["boto3>=1.35"]
 kasauti = "kasauti.cli:main"
 
 [tool.setuptools.packages.find]
-include = ["kasauti*", "demo*"]
+include = ["kasauti*", "demo*", "bench*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
