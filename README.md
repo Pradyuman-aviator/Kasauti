@@ -10,11 +10,11 @@ Every component is labelled honestly. Nothing is **Implemented** without a test 
 
 | Component | Status |
 |---|---|
-| Demo service: Chillar Pay `score_payment` (SIMULATED) | In progress |
-| Diff into change units | In progress |
-| Behaviour comparison, contracts, invariants | In progress |
-| Local replay and verdicts | In progress |
-| Corrective repair | In progress |
+| Demo service: Chillar Pay `score_payment` (SIMULATED) | Implemented (local; tests) |
+| Diff into change units | Implemented (tests) |
+| Behaviour comparison, contracts, invariants | Implemented, local engine (tests) |
+| Local replay and verdicts | Implemented, in-process replay; AWS sandbox not yet (tests) |
+| Corrective repair (ddmin conflicts + minimum-weight hitting set + full re-verify) | Implemented, local (tests): N1 keeps 153 of 154 |
 | Capture layer, replay sandbox | Designed, not implemented |
 | Stage 1 Verify (Step Functions) | Designed, not implemented |
 | Attestations (KMS, in-toto/DSSE) | Designed, not implemented |
