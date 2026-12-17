@@ -1,6 +1,6 @@
 """Local dev server for the judge playground: `python -m kasauti.playground.dev [--port 8787]`.
 
-Binds to 127.0.0.1 only. Serves the static dashboard from `web/` at `/` and the
+Binds to 127.0.0.1 only. Serves the static dashboard from `web/dist/` at `/` and the
 playground API at `/api/playground/{presets,verify,deploy,scope}` through the
 same `lambda_handler` the Function URL uses, so the browser talks to one
 origin and no CORS setup is needed. A random session secret is generated per
@@ -14,13 +14,13 @@ import mimetypes
 import os
 import secrets
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
 from typing import Any
 
 from kasauti.playground import service
 from kasauti.playground.handler import lambda_handler
+from kasauti.playground.site import STATIC_ROOT, WEB
 
-WEB = Path(__file__).resolve().parents[2] / "web"
+STATIC = STATIC_ROOT if (STATIC_ROOT / "index.html").is_file() else WEB / "public"
 API = "/api/playground"
 
 
@@ -49,15 +49,15 @@ class Handler(BaseHTTPRequestHandler):
     def _static(self) -> None:
         path = self.path.split("?", 1)[0]
         rel = path.lstrip("/") or "index.html"
-        target = (WEB / rel).resolve()
-        if target.is_dir() and WEB.resolve() in [target, *target.parents]:
+        target = (STATIC / rel).resolve()
+        if target.is_dir() and STATIC.resolve() in [target, *target.parents]:
             if not path.endswith("/"):          # /playground -> /playground/ so relative assets resolve
-                location = "/" + target.relative_to(WEB.resolve()).as_posix() + "/"   # never "//host"
+                location = "/" + target.relative_to(STATIC.resolve()).as_posix() + "/"   # never "//host"
                 self._send(301, {"Location": location.replace("//", "/") + self.path[len(path):],
                                  "Content-Type": "text/plain"}, b"")
                 return
             target = target / "index.html"
-        if WEB.resolve() not in target.parents or not target.is_file():
+        if STATIC.resolve() not in target.parents or not target.is_file():
             self._send(404, {"Content-Type": "text/plain"}, b"not found")
             return
         ctype = mimetypes.guess_type(target.name)[0] or "application/octet-stream"

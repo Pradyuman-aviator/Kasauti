@@ -1,4 +1,4 @@
-"""Judge playground web page (web/playground): static files are safe and the dev server serves them."""
+"""Judge playground web page (web/public/playground): static files are safe and the dev server serves them."""
 
 from __future__ import annotations
 
@@ -16,8 +16,8 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
-PAGE = ROOT / "web" / "playground"
-FILES = ("index.html", "playground.js", "playground.css", "config.js", "README.md")
+PAGE = ROOT / "web" / "public" / "playground"
+FILES = ("index.html", "playground.js", "playground.css", "config.js")
 
 
 def test_static_files_exist():

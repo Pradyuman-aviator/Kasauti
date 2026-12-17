@@ -14,4 +14,10 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install -e ".[dev]"
       - run: python -m ruff check kasauti demo tests bench
+      - uses: oven-sh/setup-bun@v2
+      - working-directory: web
+        run: |
+          bun install --frozen-lockfile
+          bun run test
+          bun run build
       - run: python -m pytest

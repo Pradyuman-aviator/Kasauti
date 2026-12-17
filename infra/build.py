@@ -2,7 +2,7 @@
 
     python infra/build.py
 
-Creates build/lambda (kasauti + demo packages and contracts) and
+Creates build/lambda (kasauti + demo packages, contracts and the built web app) and
 build/layer/python (pyyaml, cryptography) using manylinux wheels for the
 python3.12 x86_64 Lambda runtime. Then deploy with:
 
@@ -24,6 +24,9 @@ BUILD = ROOT / "build"
 
 
 def main() -> None:
+    web = ROOT / "web"
+    subprocess.check_call(["bun", "install", "--frozen-lockfile"], cwd=web)
+    subprocess.check_call(["bun", "run", "build"], cwd=web)
     code, layer = BUILD / "lambda", BUILD / "layer" / "python"
     shutil.rmtree(BUILD, ignore_errors=True)
     code.mkdir(parents=True)
@@ -31,10 +34,7 @@ def main() -> None:
     ignore = shutil.ignore_patterns("__pycache__", "*.pyc", "tests")
     for pkg in ("kasauti", "demo"):
         shutil.copytree(ROOT / pkg, code / pkg, ignore=ignore)
-    # the public site Lambda serves web/ (static files only, no node tooling)
-    shutil.copytree(ROOT / "web", code / "web",
-                    ignore=shutil.ignore_patterns("node_modules", "dist", ".vite", "src", "*.ts", "*.tsx",
-                                                  "package*.json", "bun.lock", "tsconfig*.json"))
+    shutil.copytree(web / "dist", code / "web")
     subprocess.check_call([
         sys.executable, "-m", "pip", "install", "--quiet", "--target", str(layer),
         "--platform", "manylinux2014_x86_64", "--implementation", "cp", "--python-version", "3.12",

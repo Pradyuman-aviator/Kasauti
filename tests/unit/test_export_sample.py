@@ -28,7 +28,7 @@ from tools.export_sample_attestation import (
 )
 from web.verify.extract_openssl import extract_for_openssl
 
-SAMPLE_DIR = Path(__file__).resolve().parents[2] / "web" / "verify" / "sample"
+SAMPLE_DIR = Path(__file__).resolve().parents[2] / "web" / "public" / "verify" / "sample"
 
 
 def _assert_sample_pair_valid_and_tampered(sample_dir: Path) -> None:
