@@ -1,4 +1,4 @@
-# infra/
+# packages/infra
 
 The optional replay Lambda pair is enabled with `EnableReplaySandbox=true`.
 The `ReplayRunnerName` stack output identifies the runner. Invoke it with a JSON
@@ -8,7 +8,7 @@ configuration `snapshot`, and optionally its `tape` entries. The response keeps
 input order and reports a status per job.
 
 After enabling the replay stack, collect the four isolation checks with
-`python -m kasauti.aws.sandbox_evidence --runner RUNNER_NAME --sandbox STACK-replay-sandbox`.
+(from `packages/engine`) `python -m kasauti.aws.sandbox_evidence --runner RUNNER_NAME --sandbox STACK-replay-sandbox`.
 Use an AWS profile authorized to invoke the runner, describe its VPC and Lambda
 configuration, and simulate the sandbox role. The command reports network,
 credential handling, process state, and dependency replay separately. IAM policy
@@ -38,15 +38,21 @@ SAM template for the AWS side of Kasauti (design doc §6). Owner: Pradyuman.
 
 ## Build and deploy (no SAM CLI or Docker needed)
 
+From the repository root, after `bun install` and `bun run setup`:
+
 ```bash
-python infra/build.py
-aws cloudformation package --template-file infra/template.yaml \
-    --s3-bucket kasauti-artifacts-<your-suffix> --output-template-file build/packaged.yaml
-aws cloudformation deploy --template-file build/packaged.yaml --stack-name kasauti \
-    --capabilities CAPABILITY_IAM CAPABILITY_AUTO_EXPAND --region ap-south-1 \
-    --parameter-overrides BudgetEmail=<you@example.com>
+KASAUTI_ARTIFACTS_BUCKET=kasauti-artifacts-<your-suffix> \
+KASAUTI_PARAMS="BudgetEmail=<you@example.com>" \
+bun run deploy
 aws cloudformation describe-stacks --stack-name kasauti --query "Stacks[0].Outputs"
 ```
+
+`bun run deploy` lints the template, builds the dashboard and the Lambda bundle
+(`build.py` copies the engine and `apps/web/dist` into `build/`), then runs
+`aws cloudformation package` and `deploy`. Optional variables: `AWS_REGION`
+(default `ap-south-1`), `KASAUTI_STACK` (default `kasauti`), `KASAUTI_PARAMS`
+(space-separated `Key=Value` overrides) and `AWS_CLI` (path to the AWS CLI).
+`bun run build` alone produces the bundle without deploying.
 
 ## Known deviations from the design doc (stated honestly)
 
@@ -57,12 +63,11 @@ aws cloudformation describe-stacks --stack-name kasauti --query "Stacks[0].Outpu
 
 ## Public site and judge playground
 
-Deploy with a random session secret to enable the public site: one Lambda Function URL serves `web/` and the playground API at `/api/playground/*` on a single HTTPS origin. (CloudFront isn't used because new AWS accounts must be verified by AWS Support before they can create distributions.)
+Deploy with a random session secret to enable the public site: one Lambda Function URL serves the built dashboard (`apps/web/dist`) and the playground API at `/api/playground/*` on a single HTTPS origin. (CloudFront isn't used because new AWS accounts must be verified by AWS Support before they can create distributions.)
 
 ```bash
 SECRET=$(python -c "import secrets;print(secrets.token_urlsafe(40))")
-aws cloudformation deploy --template-file build/packaged.yaml --stack-name kasauti \
-    --capabilities CAPABILITY_IAM CAPABILITY_AUTO_EXPAND --parameter-overrides PlaygroundSecret=$SECRET
+KASAUTI_ARTIFACTS_BUCKET=kasauti-artifacts-<your-suffix> KASAUTI_PARAMS="PlaygroundSecret=$SECRET" bun run deploy
 ```
 
 The playground signs with its own KMS key, which the real Stage 2 never trusts. It has per-session rate limits, a daily cap and a kill switch (`KASAUTI_PLAYGROUND_DISABLED=1`).

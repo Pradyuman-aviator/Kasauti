@@ -14,7 +14,7 @@ A generator (standing in for an AI agent) pushes Chillar Pay's daily `risk-featu
 Two of the edits interact: `velocity_limit_per_hour: 6 → 0` (the code reads 0 as "no limit") and `fallback: step_up → inherit` (the merchant default is APPROVE). Together they **approve risky payments from brand-new devices**. Each edit alone is harmless or already authorized.
 
 ```
-$ python -m kasauti.cli demo N1
+$ bun run kasauti demo N1
 == N1 silent approval: risk-features v42 -> v43 (SIMULATED traffic): BLOCKED
   [BLOCKED] contract no-new-risky-approvals violated on 37 of 2000 recorded requests
   [BLOCKED] $.decision DECLINE -> APPROVE: 37 of 2000 replayed. critical-field change that is not permitted
@@ -123,24 +123,34 @@ All 8 "harmless" changes Kasauti blocked are mutations we built as harmful that 
 
 ## Try it
 
+Needs [bun](https://bun.sh) 1.4+ and Python 3.10+. From a fresh clone:
+
 ```bash
-python -m venv .venv && .venv\Scripts\activate      # or: source .venv/bin/activate
-pip install -e ".[dev]"
-pytest
-python -m kasauti.cli demo N1      # the flagship: block + corrective repair
-python -m kasauti.cli demo GATE    # attestation, broker and Stage 2 refusals
-python -m kasauti.cli demo S6      # "Authorized <= 5. Effect 1,100 of 4,306. BLOCKED."
-python -m kasauti.cli demo N14     # a generated counterexample blocks a new admin role
-python -m kasauti.cli demo N18     # a duplicate payment only a sequence can see
-python -m kasauti.cli demo N19     # retry amplification under a fault plan
-python -m kasauti.cli demo N17     # biased sampling vs weighted estimate
-python -m kasauti.cli demo INCIDENT  # investigation, replay-proven rollback, second push blocked
-python -m kasauti.cli draft-rules N1 --blind --model <bedrock-model-id>  # needs AWS credentials and Bedrock model access
+bun install           # JS deps for every workspace
+bun run setup         # Python venv in packages/engine/.venv + engine install (once)
+bun run check         # ruff, pytest, tsc, vitest, cfn-lint (Turborepo, cached)
+bun run dev           # dashboard at http://localhost:5173
+bun run build         # dashboard build + Lambda bundle
+bun run data          # regenerate the dashboard's N1/N2/S6 records from real engine runs
 ```
 
-Other scenarios: `N2 N6 N7 N9 N13 N20 N21 N23 N25 S4 S5 S9 S10 S11` (`S10` is the 400-mutation gate fuzz, about 80 s). Real outage mechanisms at toy scale (SIMULATED, source postmortem named in each module under `demo/chillar_pay/outages/`): `S1 S2 S3 S7 S8 N3 N4 N5 N10 N11`. Incident catalogue (SIMULATED, 18 public config-change postmortems, including 3 documented misses): `I01`-`I18`, table in [`docs/incidents.md`](docs/incidents.md).
+Run the engine demos with `bun run kasauti <args>`:
 
-**On AWS:** `infra/README.md` deploys the stack (AppConfig, Step Functions, KMS, the broker and the Stage 2 extension) with `python infra/build.py` plus two `aws cloudformation` commands. `AWS_PROFILE=<profile> python -m demo.aws_flow` runs the flagship against real AWS and writes evidence to `docs/aws-evidence/`.
+```bash
+bun run kasauti demo N1       # the flagship: block + corrective repair
+bun run kasauti demo GATE     # attestation, broker and Stage 2 refusals
+bun run kasauti demo S6       # "Authorized <= 5. Effect 1,100 of 4,306. BLOCKED."
+bun run kasauti demo N14      # a generated counterexample blocks a new admin role
+bun run kasauti demo N18      # a duplicate payment only a sequence can see
+bun run kasauti demo N19      # retry amplification under a fault plan
+bun run kasauti demo N17      # biased sampling vs weighted estimate
+bun run kasauti demo INCIDENT # investigation, replay-proven rollback, second push blocked
+bun run kasauti draft-rules N1 --blind --model <bedrock-model-id>  # needs AWS credentials and Bedrock model access
+```
+
+Other scenarios: `N2 N6 N7 N9 N13 N20 N21 N23 N25 S4 S5 S9 S10 S11` (`S10` is the 400-mutation gate fuzz, about 80 s). Real outage mechanisms at toy scale (SIMULATED, source postmortem named in each module under `packages/engine/demo/chillar_pay/outages/`): `S1 S2 S3 S7 S8 N3 N4 N5 N10 N11`. Incident catalogue (SIMULATED, 18 public config-change postmortems, including 3 documented misses): `I01`-`I18`, table in [`docs/incidents.md`](docs/incidents.md).
+
+**On AWS:** [`packages/infra/README.md`](packages/infra/README.md) deploys the stack (AppConfig, Step Functions, KMS, the broker and the Stage 2 extension) with `KASAUTI_ARTIFACTS_BUCKET=<bucket> bun run deploy`. From `packages/engine`, `AWS_PROFILE=<profile> .venv/Scripts/python -m demo.aws_flow` (`.venv/bin/python` on macOS/Linux) runs the flagship against real AWS and writes evidence to `docs/aws-evidence/`.
 
 ## AWS services, by job
 
@@ -163,13 +173,12 @@ Not an AI on-call agent, and no LLM makes a decision. Claude on Bedrock is used 
 See [CONTRIBUTING.md](CONTRIBUTING.md). The full design is in the design doc (v0.4).
 
 ```
-kasauti/   engine: compare, diff, repair, verify, attest, enforce, broker, scope, blast, sequences, faults, ...
-demo/      Chillar Pay demo service, contracts, scenarios, AWS flow
-bench/     benchmark harness and baselines
-web/       evidence dashboard
-infra/     SAM template and build script
-docs/      claims, benchmark, AWS evidence
-tests/     unit and integration tests
+apps/web/              evidence dashboard (Vite + React); public/ holds the playground, verifier and data
+packages/engine/       Python engine: kasauti/ (compare, diff, repair, verify, attest, enforce, broker, ...),
+                       demo/ (Chillar Pay, scenarios, AWS flow), bench/, tests/, tools/
+packages/infra/        CloudFormation template, Lambda bundle build, deploy script
+docs/                  claims, benchmark, AWS evidence
+turbo.json             task graph: setup, dev, data, lint, test, build, deploy
 ```
 
 ## AI tools used

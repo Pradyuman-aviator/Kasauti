@@ -1,6 +1,6 @@
 # Monorepo plan: one command to set up, run, test and deploy
 
-Status: PLAN, nothing moved yet. Written 17 Dec 2026.
+Status: DONE 17 Dec 2026. One change from the plan: `bun run dev` does not regenerate data (run IDs change every run, so the committed records would churn); `bun run data` does that on purpose.
 
 ## Goal
 
