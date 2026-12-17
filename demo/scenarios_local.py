@@ -68,6 +68,9 @@ def run_scenario(name: str) -> dict[str, Any]:
     if name in ("N14", "N18", "N19"):
         from demo import state_scenarios
         return getattr(state_scenarios, f"run_{name.lower()}")()
+    if name == "N22":
+        from demo.policy_scenarios import run_n22
+        return run_n22()
     if name == "N24":
         from demo.states_scenarios import run_n24
         return run_n24()
@@ -85,7 +88,7 @@ def run_scenario(name: str) -> dict[str, Any]:
         return OUTAGES[name]()
     if name not in VERIFY_SCENARIOS:
         raise SystemExit(f"scenario {name} is not implemented locally yet; "
-                         f"have: {', '.join([*VERIFY_SCENARIOS, 'S6', *OUTAGES])}")
+                         f"have: {', '.join([*VERIFY_SCENARIOS, 'S6', 'N22', *OUTAGES])}")
     title, make = VERIFY_SCENARIOS[name]
     inp = make()
     res = verify(inp)
