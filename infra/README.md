@@ -47,3 +47,16 @@ aws cloudformation describe-stacks --stack-name kasauti --query "Stacks[0].Outpu
 - Evidence bucket uses SSE-S3, not SSE-KMS, to keep KMS costs down.
 - The conflicting-update guard (`LatestDeploymentNumber`) is not passed yet; the broker's environment lock plus reconciliation by action token prevents duplicate deployments. Confirm the parameter in the #1 sandbox tests.
 - The corpus replayed in AWS is SIMULATED demo traffic until the capture layer (#5) is deployed.
+
+## Public site and judge playground
+
+Deploy with a random session secret to enable the public site (CloudFront + private S3 bucket with OAC) and the playground Lambda behind the same domain (`/api/playground/*`):
+
+```bash
+SECRET=$(python -c "import secrets;print(secrets.token_urlsafe(40))")
+aws cloudformation deploy --template-file build/packaged.yaml --stack-name kasauti \
+    --capabilities CAPABILITY_IAM CAPABILITY_AUTO_EXPAND --parameter-overrides PlaygroundSecret=$SECRET
+python infra/publish_site.py          # uploads web/ and invalidates the CloudFront cache
+```
+
+The playground signs with its own KMS key, which the real Stage 2 never trusts. It has per-session rate limits, a daily cap and a kill switch (`KASAUTI_PLAYGROUND_DISABLED=1`).

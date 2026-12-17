@@ -28,7 +28,14 @@ Parameters:
     AllowedPattern: "^([1-9][0-9]*)?$"
     Description: Previously published scoring Lambda version to receive half of live alias traffic
 
+  PlaygroundSecret:
+    Type: String
+    NoEcho: true
+    Default: ""
+    Description: HMAC secret (>= 32 random chars) for playground session cookies. Empty disables the public site.
+
 Conditions:
+  HasPlayground: !Not [!Equals [!Ref PlaygroundSecret, ""]]
   HasBudgetEmail: !Not [!Equals [!Ref BudgetEmail, ""]]
   HasScoringAgent: !Not [!Equals [!Ref ScoringAgentLayerArn, ""]]
   HasPreviousScoringVersion: !Not [!Equals [!Ref PreviousScoringVersion, ""]]
@@ -573,6 +580,149 @@ Resources:
       ContentUri: ../build/layer
       CompatibleRuntimes: [python3.12]
 
+  # ------------------------------------------------------------------ judge playground + public site (§13)
+  PlaygroundKey:
+    Type: AWS::KMS::Key
+    Condition: HasPlayground
+    Properties:
+      Description: Kasauti playground signer - never trusted by the real Stage 2
+      KeySpec: ECC_NIST_P256
+      KeyUsage: SIGN_VERIFY
+      KeyPolicy:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AccountAdmin
+            Effect: Allow
+            Principal: {AWS: !Sub "arn:aws:iam::${AWS::AccountId}:root"}
+            Action: ["kms:Describe*", "kms:Get*", "kms:List*", "kms:Create*", "kms:Put*", "kms:Update*",
+                     "kms:Enable*", "kms:Revoke*", "kms:TagResource", "kms:UntagResource", "kms:ScheduleKeyDeletion",
+                     "kms:CancelKeyDeletion", "kms:Disable*"]
+            Resource: "*"
+          - Sid: PlaygroundSigns
+            Effect: Allow
+            Principal: {AWS: !GetAtt PlaygroundRole.Arn}
+            Action: ["kms:Sign", "kms:GetPublicKey"]
+            Resource: "*"
+
+  PlaygroundRole:
+    Type: AWS::IAM::Role
+    Condition: HasPlayground
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement: [{Effect: Allow, Principal: {Service: lambda.amazonaws.com}, Action: sts:AssumeRole}]
+      ManagedPolicyArns: [arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole]
+      Policies:
+        - PolicyName: playground
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: RateLimitItemsOnly
+                Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:UpdateItem, dynamodb:PutItem]
+                Resource: !GetAtt Table.Arn
+                Condition:
+                  ForAllValues:StringLike: {dynamodb:LeadingKeys: ["PLAY#*"]}
+              - Effect: Deny
+                Action: ["appconfig:*", "lambda:InvokeFunction"]
+                Resource: "*"
+
+  PlaygroundFunction:
+    Type: AWS::Serverless::Function
+    Condition: HasPlayground
+    Properties:
+      CodeUri: ../build/lambda
+      Handler: kasauti.playground.handler.lambda_handler
+      Timeout: 30
+      Role: !GetAtt PlaygroundRole.Arn
+      Environment:
+        Variables:
+          KASAUTI_PLAYGROUND_SECRET: !Ref PlaygroundSecret
+          KASAUTI_PLAYGROUND_KMS_KEY_ID: !Ref PlaygroundKey
+          KASAUTI_PLAYGROUND_DAILY_CAP: "500"
+          KASAUTI_PLAYGROUND_DISABLED: "0"
+          KASAUTI_PLAYGROUND_ORIGIN: ""
+      FunctionUrlConfig: {AuthType: NONE}
+
+  PlaygroundUrlInvokePermission:
+    Type: AWS::Lambda::Permission
+    Condition: HasPlayground
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref PlaygroundFunction
+      Principal: "*"
+      InvokedViaFunctionUrl: true
+
+  SiteBucket:
+    Type: AWS::S3::Bucket
+    Condition: HasPlayground
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+  SiteOriginAccessControl:
+    Type: AWS::CloudFront::OriginAccessControl
+    Condition: HasPlayground
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub "${AWS::StackName}-site-oac"
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  SiteDistribution:
+    Type: AWS::CloudFront::Distribution
+    Condition: HasPlayground
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        Comment: Kasauti evidence dashboard and judge playground
+        DefaultRootObject: index.html
+        PriceClass: PriceClass_200
+        HttpVersion: http2
+        Origins:
+          - Id: site
+            DomainName: !GetAtt SiteBucket.RegionalDomainName
+            OriginAccessControlId: !GetAtt SiteOriginAccessControl.Id
+            S3OriginConfig: {OriginAccessIdentity: ""}
+          - Id: playground-api
+            DomainName: !Select [2, !Split ["/", !GetAtt PlaygroundFunctionUrl.FunctionUrl]]
+            CustomOriginConfig: {OriginProtocolPolicy: https-only, OriginSSLProtocols: [TLSv1.2]}
+        DefaultCacheBehavior:
+          TargetOriginId: site
+          ViewerProtocolPolicy: redirect-to-https
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6          # Managed-CachingOptimized
+          Compress: true
+        CacheBehaviors:
+          - PathPattern: /api/playground/*
+            TargetOriginId: playground-api
+            ViewerProtocolPolicy: redirect-to-https
+            AllowedMethods: [GET, HEAD, OPTIONS, PUT, POST, PATCH, DELETE]
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad        # Managed-CachingDisabled
+            OriginRequestPolicyId: b689b0a8-53d0-40ab-baf2-68738e2966ac # Managed-AllViewerExceptHostHeader
+
+  SiteBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Condition: HasPlayground
+    Properties:
+      Bucket: !Ref SiteBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: CloudFrontReadOnly
+            Effect: Allow
+            Principal: {Service: cloudfront.amazonaws.com}
+            Action: s3:GetObject
+            Resource: !Sub "${SiteBucket.Arn}/*"
+            Condition:
+              StringEquals: {AWS:SourceArn: !Sub "arn:aws:cloudfront::${AWS::AccountId}:distribution/${SiteDistribution}"}
+
 Outputs:
   ScoringFunctionName:
     Condition: HasScoringAgent
@@ -593,3 +743,12 @@ Outputs:
   SignerKeyId: {Value: !Ref SignerKey}
   TableName: {Value: !Ref Table}
   DenyDirectDeployPolicyArn: {Value: !Ref DenyDirectDeployPolicy}
+  SiteUrl:
+    Condition: HasPlayground
+    Value: !Sub "https://${SiteDistribution.DomainName}"
+  SiteBucketName:
+    Condition: HasPlayground
+    Value: !Ref SiteBucket
+  SiteDistributionId:
+    Condition: HasPlayground
+    Value: !Ref SiteDistribution
