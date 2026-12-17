@@ -72,7 +72,7 @@ class World:
 
 def build_world() -> World:
     signer = LocalSigner()
-    deps = MemoryDeps(public_key=load_public_key(signer.public_key_der()))
+    deps = MemoryDeps(public_key=load_public_key(signer.public_key_der()), strategies=STRATEGIES)
     for env in ("prod", "staging"):
         deps.state[(APP, env, PROFILE)] = {"env_name": env, "policy_digest": "pd1", "baseline_version": 42}
     v43 = as_bytes(repaired_v43())

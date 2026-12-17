@@ -16,6 +16,7 @@ class MemoryDeps:
         "prod": {"strategies": ["lin20-5m"], "rollback_only": ["AllAtOnce"]},
         "staging": {"strategies": ["lin20-5m", "AllAtOnce"], "rollback_only": []},
     })
+    strategies: dict[str, dict[str, Any]] = field(default_factory=dict)
 
     def find_attestation(self, app, env, profile, sha256):
         return self.attestations.get((app, env, profile, sha256))
@@ -32,6 +33,9 @@ class MemoryDeps:
                 it["consumed"] = True
                 return it
         return None
+
+    def strategy_params(self, strategy_id):
+        return self.strategies.get(strategy_id)
 
     def strategy_allowed(self, env_name, strategy_id, purpose):
         pol = self.env_policy.get(env_name, {"strategies": [], "rollback_only": []})

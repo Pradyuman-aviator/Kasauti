@@ -34,6 +34,7 @@ class EnforceDeps(Protocol):
     def consume_intent(self, app: str, env: str, profile: str, version: Any, sha256: str,
                        action_token: str | None = None) -> dict[str, Any] | None: ...
     def strategy_allowed(self, env_name: str, strategy_id: str, purpose: str) -> bool: ...
+    def strategy_params(self, strategy_id: str) -> dict[str, Any] | None: ...
 
 
 class KasautiRefusal(Exception):
@@ -100,6 +101,13 @@ def _enforce(event: dict[str, Any], deps: EnforceDeps) -> Allowed:
     if intent.get("strategy_id") != attested:
         raise KasautiRefusal(f"Kasauti: strategy {intent.get('strategy_id')} not attested for "
                              f"{state.get('env_name', e['env'])} (attested: {attested})")
+    # Re-check the strategy definition here too: the broker does, but Stage 2 must not trust the intent for it.
+    from kasauti.broker.broker import strategy_digest
+
+    params = deps.strategy_params(attested)
+    if params is None or strategy_digest(params) != (p.get("deployment") or {}).get("strategyDigest"):
+        raise KasautiRefusal(f"Kasauti: strategy {attested} differs from the one verified (edited after "
+                             "verification, or its definition is unavailable)")
     if not deps.strategy_allowed(state.get("env_name", e["env"]), attested, p.get("purpose", "deploy")):
         raise KasautiRefusal(f"Kasauti: strategy {attested} not allowed in {state.get('env_name', e['env'])}")
     # Bind the intent to this very deployment: the broker puts its action token in Description, so a

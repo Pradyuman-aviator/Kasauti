@@ -79,6 +79,14 @@ class AwsEnforceDeps:
                     raise
         return None
 
+    def strategy_params(self, strategy_id):
+        try:
+            s = self.appconfig.get_deployment_strategy(DeploymentStrategyId=strategy_id)
+        except Exception:  # unknown strategy or AWS error: the caller refuses
+            return None
+        return {k: s.get(k) for k in ("GrowthType", "GrowthFactor", "DeploymentDurationInMinutes",
+                                       "FinalBakeTimeInMinutes")}
+
     def strategy_allowed(self, env_name, strategy_id, purpose):
         """Policy lists strategies by name or ID; AppConfig passes IDs, so resolve the name too."""
         pol = self.env_policy.get(env_name, {"strategies": [], "rollback_only": []})

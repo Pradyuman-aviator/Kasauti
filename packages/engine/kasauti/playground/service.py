@@ -355,7 +355,7 @@ def action_deploy(payload: dict[str, Any], session: str, limits: Limits) -> dict
         return result
 
     signer = playground_signer()
-    deps = MemoryDeps(public_key=load_public_key(signer.public_key_der()))
+    deps = MemoryDeps(public_key=load_public_key(signer.public_key_der()), strategies=STRATEGIES)
     deps.state[(APP, ENV, prof.name)] = {"env_name": ENV, "policy_digest": policy_digest(prof.name),
                                          "baseline_version": prof.baseline_version}
     version = prof.baseline_version + 1
