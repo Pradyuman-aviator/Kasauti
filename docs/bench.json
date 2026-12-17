@@ -306,7 +306,7 @@
       "harmless": 98
     }
   },
-  "seconds": 27.8,
+  "seconds": 65.3,
   "per_seed": [
     {
       "seed": 0,
@@ -1220,5 +1220,5 @@
     }
   },
   "quick": false,
-  "suite_seconds": 151.4
+  "suite_seconds": 238.3
 }

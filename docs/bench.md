@@ -2,7 +2,7 @@
 
 Main seed 0: 70 mutations built as harmful + 70 built as benign. Gates see a 200-request corpus; ground truth replays a different 3000-request set. Harmful changes (by ground truth): 42. Harmless: 98.
 
-Reproduce: `python -m bench.harness` (full suite, writes this file and `docs/bench.json`). Total wall time 151.4 s (MEASURED).
+Reproduce: `python -m bench.harness` (full suite, writes this file and `docs/bench.json`). Total wall time 238.3 s (MEASURED).
 
 ## Main table (seed 0)
 

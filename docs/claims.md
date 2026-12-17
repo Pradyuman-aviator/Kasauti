@@ -53,3 +53,12 @@ Labels: **MEASURED** (our own runs) · **ESTIMATED** (extrapolated, assumptions 
 ## Claims we do not make
 
 "first", "only", "novel"; "proves the change is safe"; "prevented ₹X"; "zero false positives"; "optimal repair"; "exhaustive verification"; "safe in production"; "replaces AppConfig / Ops Agent / LaunchDarkly". All money and payment figures are SIMULATED.
+
+## Stress suites
+
+| Claim | Label | Evidence |
+|---|---|---|
+| On 1,000 generated scenarios made after all fixes (seed 4242), Kasauti stops 531 of 532 harmful changes (1 missed), wrongly blocks 75 of 468 harmless ones, and never crashes | MEASURED, SIMULATED traffic, independent oracle | `docs/fuzz1000.md`, `python -m bench.fuzz1000 --seed 4242` |
+| 106 of 106 gate attacks handled (0 wrong ALLOW, 0 crashes) after 6 fixes; before them 5 wrong ALLOWs and 25 crashes | MEASURED locally | `bench/stress_gate.py`, `tests/integration/test_stress_gate.py` |
+| 90 hand-written stress scenarios: 0 misses and 0 engine crashes after fixes (8 crashes and 9 misses before) | MEASURED; development set | `docs/stress.md`, `tests/integration/test_engine_hardening.py` |
+

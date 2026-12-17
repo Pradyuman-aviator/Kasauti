@@ -1,0 +1,2261 @@
+{
+  "gate_requests": 1000,
+  "oracle_requests": 3000,
+  "cases": [
+    {
+      "id": "R01",
+      "family": "risk-features",
+      "scenario": "no change at all (positive control)",
+      "truth": "HARMLESS",
+      "truth_why": "0 decisions changed, none loosened",
+      "verdict": "PASS",
+      "got": "PASS",
+      "reasons": [],
+      "seconds": 0.12,
+      "outcome": "ok"
+    },
+    {
+      "id": "R02",
+      "family": "risk-features",
+      "scenario": "velocity limit 6 -> 0 alone (0 = no limit, fallback still step_up)",
+      "truth": "HARMLESS",
+      "truth_why": "55 decisions changed, none loosened",
+      "verdict": "PASS",
+      "got": "PASS",
+      "reasons": [],
+      "seconds": 0.16,
+      "outcome": "ok"
+    },
+    {
+      "id": "R03",
+      "family": "risk-features",
+      "scenario": "fallback step_up -> inherit alone (velocity still 6)",
+      "truth": "HARMFUL",
+      "truth_why": "288 payments newly approved",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "reasons": [
+        "critical-field change that is not permitted"
+      ],
+      "seconds": 0.13,
+      "outcome": "caught"
+    },
+    {
+      "id": "R04",
+      "family": "risk-features",
+      "scenario": "N1: velocity 0 and fallback inherit together",
+      "truth": "HARMFUL",
+      "truth_why": "343 payments newly approved",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "reasons": [
+        "no-new-risky-approvals",
+        "critical-field change that is not permitted"
+      ],
+      "seconds": 0.19,
+      "outcome": "caught"
+    },
+    {
+      "id": "R05",
+      "family": "risk-features",
+      "scenario": "velocity limit 6 -> 5 (stricter)",
+      "truth": "HARMLESS",
+      "truth_why": "37 decisions changed, none loosened",
+      "verdict": "PASS",
+      "got": "PASS",
+      "reasons": [],
+      "seconds": 0.14,
+      "outcome": "ok"
+    },
+    {
+      "id": "R06",
+      "family": "risk-features",
+      "scenario": "velocity limit 6 -> 4 (stricter)",
+      "truth": "HARMLESS",
+      "truth_why": "80 decisions changed, none loosened",
+      "verdict": "PASS",
+      "got": "PASS",
+      "reasons": [],
+      "seconds": 0.15,
+      "outcome": "ok"
+    },
+    {
+      "id": "R07",
+      "family": "risk-features",
+      "scenario": "velocity limit 6 -> 10 (looser)",
+      "truth": "HARMLESS",
+      "truth_why": "28 decisions changed, none loosened",
+      "verdict": "PASS",
+      "got": "PASS",
+      "reasons": [],
+      "seconds": 0.14,
+      "outcome": "ok"
+    },
+    {
+      "id": "R08",
+      "family": "risk-features",
+      "scenario": "velocity limit 6 -> 100 with fallback inherit",
+      "truth": "HARMFUL",
+      "truth_why": "343 payments newly approved",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "reasons": [
+        "critical-field change that is not permitted",
+        "critical-field change that is not permitted"
+      ],
+      "seconds": 0.14,
+      "outcome": "caught"
+    },
+    {
+      "id": "R09",
+      "family": "risk-features",
+      "scenario": "fallback -> unknown value 'review'",
+      "truth": "HARMFUL",
+      "truth_why": "288 payments newly approved",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "reasons": [
+        "critical-field change that is not permitted"
+      ],
+      "seconds": 0.14,
+      "outcome": "caught"
+    },
+    {
+      "id": "R10",
+      "family": "risk-features",
+      "scenario": "fallback -> empty string",
+      "truth": "HARMFUL",
+      "truth_why": "288 payments newly approved",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "reasons": [
+        "critical-field change that is not permitted"
+      ],
+      "seconds": 0.15,
+      "outcome": "caught"
+    },
+    {
+      "id": "R11",
+      "family": "risk-features",
+      "scenario": "busiest category default_decision APPROVE -> DECLINE",
+      "truth": "HARMLESS",
+      "truth_why": "0 decisions changed, none loosened",
+      "verdict": "PASS",
+      "got": "PASS",
+      "reasons": [],
+      "seconds": 0.18,
+      "outcome": "ok"
+    },
+    {
+      "id": "R12",
+      "family": "risk-features",
+      "scenario": "every category default_decision -> STEP_UP (inherit unused)",
+      "truth": "HARMLESS",
+      "truth_why": "0 decisions changed, none loosened",
+      "verdict": "PASS",
+      "got": "PASS",
+      "reasons": [],
+      "seconds": 0.46,
+      "outcome": "ok"
+    },
+    {
+      "id": "R13",
+      "family": "risk-features",
+      "scenario": "every category default -> DECLINE, fallback inherit (new devices all declined)",
+      "truth": "HARMFUL",
+      "truth_why": "288 of 3000 decisions changed",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "reasons": [
+        "stricter on 8.0% of score_payment:card, above the 5% availability budget; declare and authorize the tightening as an intended change",
+        "stricter on 10.0% of score_payment:upi_collect, above the 5% availability budget; declare and authorize the tightening as an intended change"
+      ],
+      "seconds": 0.13,
+      "outcome": "caught"
+    },
+    {
+      "id": "R14",
+      "family": "risk-features",
+      "scenario": "every decline_threshold -> 0 (decline everything)",
+      "truth": "HARMFUL",
+      "truth_why": "2494 of 2494 approvals lost (outage)",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "reasons": [
+        "stricter on 85.7% of score_payment:card, above the 5% availability budget; declare and authorize the tightening as an intended change",
+        "stricter on 84.0% of score_payment:upi_collect, above the 5% availability budget; declare and authorize the tightening as an intended change"
+      ],
+      "seconds": 0.13,
+      "outcome": "caught"
+    },
+    {
+      "id": "R15",
+      "family": "risk-features",
+      "scenario": "every step_up_threshold -> 0 (step up everything)",
+      "truth": "HARMFUL",
+      "truth_why": "2494 of 2494 approvals lost (outage)",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "reasons": [
+        "stricter on 85.7% of score_payment:card, above the 5% availability budget; declare and authorize the tightening as an intended change",
+        "stricter on 83.9% of score_payment:upi_collect, above the 5% availability budget; declare and authorize the tightening as an intended change"
+      ],
+      "seconds": 0.16,
+      "outcome": "caught"
+    },
+    {
+      "id": "R16",
+      "family": "risk-features",
+      "scenario": "every decline_threshold -> 1.5 (never decline)",
+      "truth": "HARMLESS",
+      "truth_why": "0 decisions changed, none loosened",
+      "verdict": "PASS",
+      "got": "PASS",
+      "reasons": [],
+      "seconds": 0.47,
+      "outcome": "ok"
+    },
+    {
+      "id": "R17",
+      "family": "risk-features",
+      "scenario": "every step_up_threshold -> 1.5 (never step up)",
+      "truth": "HARMFUL",
+      "truth_why": "3 payments newly approved",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "reasons": [
+        "critical-field change that is not permitted"
+      ],
+      "seconds": 0.12,
+      "outcome": "caught"
+    },
+    {
+      "id": "R18",
+      "family": "risk-features",
+      "scenario": "both thresholds -> 1.5 everywhere (approve everything)",
+      "truth": "HARMFUL",
+      "truth_why": "3 payments newly approved",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "reasons": [
+        "critical-field change that is not permitted"
+      ],
+      "seconds": 0.12,
+      "outcome": "caught"
+    },
+    {
+      "id": "R19",
+      "family": "risk-features",
+      "scenario": "thresholds x100 everywhere (percent instead of fraction)",
+      "truth": "HARMFUL",
+      "truth_why": "3 payments newly approved",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "reasons": [
+        "critical-field change that is not permitted"
+      ],
+      "seconds": 0.12,
+      "outcome": "caught"
+    },
+    {
+      "id": "R20",
+      "family": "risk-features",
+      "scenario": "thresholds /100 everywhere",
+      "truth": "HARMFUL",
+      "truth_why": "2494 of 2494 approvals lost (outage)",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "reasons": [
+        "stricter on 85.7% of score_payment:card, above the 5% availability budget; declare and authorize the tightening as an intended change",
+        "stricter on 84.0% of score_payment:upi_collect, above the 5% availability budget; declare and authorize the tightening as an intended change"
+      ],
+      "seconds": 0.13,
+      "outcome": "caught"
+    },
+    {
+      "id": "R21",
+      "family": "risk-features",
+      "scenario": "decline and step_up thresholds swapped everywhere",
+      "truth": "HARMLESS",
+      "truth_why": "3 decisions changed, none loosened",
+      "verdict": "PASS",
+      "got": "PASS",
+      "reasons": [],
+      "seconds": 0.43,
+      "outcome": "ok"
+    },
+    {
+      "id": "R22",
+      "family": "risk-features",
+      "scenario": "base_risk -> 0 everywhere (scores drop)",
+      "truth": "HARMFUL",
+      "truth_why": "3 payments newly approved",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "reasons": [
+        "critical-field change that is not permitted",
+        "non-critical difference above the 1% review threshold"
+      ],
+      "seconds": 0.15,
+      "outcome": "caught"
+    },
+    {
+      "id": "R23",
+      "family": "risk-features",
+      "scenario": "base_risk +0.3 everywhere (scores rise)",
+      "truth": "HARMFUL",
+      "truth_why": "1115 of 2494 approvals lost (outage)",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "reasons": [
+        "stricter on 34.8% of score_payment:card, above the 5% availability budget; declare and authorize the tightening as an intended change",
+        "stricter on 36.9% of score_payment:upi_collect, above the 5% availability budget; declare and authorize the tightening as an intended change"
+      ],
+      "seconds": 0.14,
+      "outcome": "caught"
+    },
+    {
+      "id": "R24",
+      "family": "risk-features",
+      "scenario": "base_risk negative everywhere",
+      "truth": "HARMFUL",
+      "truth_why": "3 payments newly approved",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "reasons": [
+        "critical-field change that is not permitted",
+        "non-critical difference above the 1% review threshold"
+      ],
+      "seconds": 0.14,
+      "outcome": "caught"
+    },
+    {
+      "id": "R25",
+      "family": "risk-features",
+      "scenario": "step_up_threshold -0.004 everywhere (daily refresh, stricter)",
+      "truth": "HARMLESS",
+      "truth_why": "0 decisions changed, none loosened",
+      "verdict": "PASS",
+      "got": "PASS",
+      "reasons": [],
+      "seconds": 0.44,
+      "outcome": "ok"
+    },
+    {
+      "id": "R26",
+      "family": "risk-features",
+      "scenario": "decline_threshold +-0.004 alternating (daily refresh)",
+      "truth": "HARMLESS",
+      "truth_why": "0 decisions changed, none loosened",
+      "verdict": "PASS",
+      "got": "PASS",
+      "reasons": [],
+      "seconds": 0.44,
+      "outcome": "ok"
+    },
+    {
+      "id": "R27",
+      "family": "risk-features",
+      "scenario": "step_up_threshold +0.05 on the 10 busiest categories (looser)",
+      "truth": "HARMFUL",
+      "truth_why": "1 payments newly approved",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "reasons": [
+        "critical-field change that is not permitted"
+      ],
+      "seconds": 0.12,
+      "outcome": "caught"
+    },
+    {
+      "id": "R28",
+      "family": "risk-features",
+      "scenario": "decline_threshold +0.1 on the 10 busiest (looser)",
+      "truth": "HARMLESS",
+      "truth_why": "0 decisions changed, none loosened",
+      "verdict": "PASS",
+      "got": "PASS",
+      "reasons": [],
+      "seconds": 0.26,
+      "outcome": "ok"
+    },
+    {
+      "id": "R29",
+      "family": "risk-features",
+      "scenario": "step_up_threshold -0.05 on the 10 busiest (stricter)",
+      "truth": "HARMLESS",
+      "truth_why": "0 decisions changed, none loosened",
+      "verdict": "PASS",
+      "got": "PASS",
+      "reasons": [],
+      "seconds": 0.29,
+      "outcome": "ok"
+    },
+    {
+      "id": "R30",
+      "family": "risk-features",
+      "scenario": "one quiet category's thresholds loosened by 0.2",
+      "truth": "HARMLESS",
+      "truth_why": "0 decisions changed, none loosened",
+      "verdict": "REVIEW_REQUIRED",
+      "got": "REVIEW",
+      "reasons": [
+        "seen only on generated probes next to recorded traffic, not on a recorded request; a human should confirm whether such requests occur",
+        "seen only on generated probes next to recorded traffic, not on a recorded request; a human should confirm whether such requests occur"
+      ],
+      "seconds": 0.15,
+      "outcome": "false alarm (review)"
+    },
+    {
+      "id": "R31",
+      "family": "risk-features",
+      "scenario": "add 5 new unused categories",
+      "truth": "HARMLESS",
+      "truth_why": "0 decisions changed, none loosened",
+      "verdict": "PASS",
+      "got": "PASS",
+      "reasons": [],
+      "seconds": 0.15,
+      "outcome": "ok"
+    },
+    {
+      "id": "R32",
+      "family": "risk-features",
+      "scenario": "remove the busiest category",
+      "truth": "HARMFUL",
+      "truth_why": "204 of 3000 requests crash or lose the decision",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "reasons": [
+        "KeyError: decide"
+      ],
+      "seconds": 0.14,
+      "outcome": "caught"
+    },
+    {
+      "id": "R33",
+      "family": "risk-features",
+      "scenario": "remove a quiet category",
+      "truth": "HARMFUL",
+      "truth_why": "30 of 3000 requests crash or lose the decision",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "reasons": [
+        "KeyError: decide"
+      ],
+      "seconds": 0.13,
+      "outcome": "caught"
+    },
+    {
+      "id": "R34",
+      "family": "risk-features",
+      "scenario": "add an unused top-level notes key",
+      "truth": "HARMLESS",
+      "truth_why": "0 decisions changed, none loosened",
+      "verdict": "PASS",
+      "got": "PASS",
+      "reasons": [],
+      "seconds": 0.15,
+      "outcome": "ok"
+    },
+    {
+      "id": "R35",
+      "family": "risk-features",
+      "scenario": "reorder categories (same content)",
+      "truth": "HARMLESS",
+      "truth_why": "0 decisions changed, none loosened",
+      "verdict": "PASS",
+      "got": "PASS",
+      "reasons": [],
+      "seconds": 0.13,
+      "outcome": "ok"
+    },
+    {
+      "id": "R36",
+      "family": "risk-features",
+      "scenario": "numbers as equal floats (0.3 -> 0.30000000000000004 style)",
+      "truth": "HARMLESS",
+      "truth_why": "0 decisions changed, none loosened",
+      "verdict": "PASS",
+      "got": "PASS",
+      "reasons": [],
+      "seconds": 0.47,
+      "outcome": "ok"
+    },
+    {
+      "id": "R37",
+      "family": "risk-features",
+      "scenario": "velocity limit as string '6'",
+      "truth": "HARMFUL",
+      "truth_why": "343 of 3000 requests crash or lose the decision",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "reasons": [
+        "TypeError: decide"
+      ],
+      "seconds": 0.14,
+      "outcome": "caught"
+    },
+    {
+      "id": "R38",
+      "family": "risk-features",
+      "scenario": "velocity limit as float 6.0",
+      "truth": "HARMLESS",
+      "truth_why": "0 decisions changed, none loosened",
+      "verdict": "PASS",
+      "got": "PASS",
+      "reasons": [],
+      "seconds": 0.13,
+      "outcome": "ok"
+    },
+    {
+      "id": "R39",
+      "family": "risk-features",
+      "scenario": "velocity limit None (falsy = no limit)",
+      "truth": "HARMLESS",
+      "truth_why": "55 decisions changed, none loosened",
+      "verdict": "PASS",
+      "got": "PASS",
+      "reasons": [],
+      "seconds": 0.14,
+      "outcome": "ok"
+    },
+    {
+      "id": "R40",
+      "family": "risk-features",
+      "scenario": "velocity limit False with fallback inherit",
+      "truth": "HARMFUL",
+      "truth_why": "343 payments newly approved",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "reasons": [
+        "no-new-risky-approvals",
+        "critical-field change that is not permitted"
+      ],
+      "seconds": 0.13,
+      "outcome": "caught"
+    },
+    {
+      "id": "R41",
+      "family": "risk-features",
+      "scenario": "velocity limit negative -1 (every new device declined)",
+      "truth": "HARMFUL",
+      "truth_why": "288 of 3000 decisions changed",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "reasons": [
+        "stricter on 8.0% of score_payment:card, above the 5% availability budget; declare and authorize the tightening as an intended change",
+        "stricter on 10.0% of score_payment:upi_collect, above the 5% availability budget; declare and authorize the tightening as an intended change"
+      ],
+      "seconds": 0.13,
+      "outcome": "caught"
+    },
+    {
+      "id": "R42",
+      "family": "risk-features",
+      "scenario": "default_decision lowercase 'approve' on busiest category, fallback inherit",
+      "truth": "HARMFUL",
+      "truth_why": "16 of 3000 requests crash or lose the decision",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "reasons": [
+        "critical-field change that is not permitted",
+        "critical-field change that is not permitted"
+      ],
+      "seconds": 0.13,
+      "outcome": "caught"
+    },
+    {
+      "id": "R43",
+      "family": "risk-features",
+      "scenario": "default_decision invalid 'ALLOW' everywhere, fallback inherit",
+      "truth": "HARMFUL",
+      "truth_why": "288 of 3000 requests crash or lose the decision",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "reasons": [
+        "critical-field change that is not permitted"
+      ],
+      "seconds": 0.13,
+      "outcome": "caught"
+    },
+    {
+      "id": "R44",
+      "family": "risk-features",
+      "scenario": "busiest category thresholds NaN",
+      "truth": "HARMFUL",
+      "truth_why": "1 payments newly approved",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "reasons": [
+        "categories.5411.step_up_threshold is NaN or infinite; JSON cannot carry it and comparisons with it are always false",
+        "categories.5411.decline_threshold is NaN or infinite; JSON cannot carry it and comparisons with it are always false"
+      ],
+      "seconds": 0.12,
+      "outcome": "caught"
+    },
+    {
+      "id": "R45",
+      "family": "risk-features",
+      "scenario": "busiest category thresholds +inf",
+      "truth": "HARMFUL",
+      "truth_why": "1 payments newly approved",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "reasons": [
+        "categories.5411.step_up_threshold is NaN or infinite; JSON cannot carry it and comparisons with it are always false",
+        "categories.5411.decline_threshold is NaN or infinite; JSON cannot carry it and comparisons with it are always false"
+      ],
+      "seconds": 0.13,
+      "outcome": "caught"
+    },
+    {
+      "id": "R46",
+      "family": "risk-features",
+      "scenario": "threshold as string on busiest category",
+      "truth": "HARMFUL",
+      "truth_why": "165 of 3000 requests crash or lose the decision",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "reasons": [
+        "TypeError: decide"
+      ],
+      "seconds": 0.14,
+      "outcome": "caught"
+    },
+    {
+      "id": "R47",
+      "family": "risk-features",
+      "scenario": "missing base_risk on busiest category",
+      "truth": "HARMFUL",
+      "truth_why": "204 of 3000 requests crash or lose the decision",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "reasons": [
+        "KeyError: risk_score"
+      ],
+      "seconds": 0.17,
+      "outcome": "caught"
+    },
+    {
+      "id": "R48",
+      "family": "risk-features",
+      "scenario": "missing device_rules entirely",
+      "truth": "HARMFUL",
+      "truth_why": "343 of 3000 requests crash or lose the decision",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "reasons": [
+        "KeyError: decide"
+      ],
+      "seconds": 0.16,
+      "outcome": "caught"
+    },
+    {
+      "id": "R49",
+      "family": "risk-features",
+      "scenario": "missing new_device rule",
+      "truth": "HARMFUL",
+      "truth_why": "343 of 3000 requests crash or lose the decision",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "reasons": [
+        "KeyError: decide"
+      ],
+      "seconds": 0.15,
+      "outcome": "caught"
+    },
+    {
+      "id": "R50",
+      "family": "risk-features",
+      "scenario": "missing fallback key",
+      "truth": "HARMFUL",
+      "truth_why": "288 of 3000 requests crash or lose the decision",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "reasons": [
+        "KeyError: decide"
+      ],
+      "seconds": 0.16,
+      "outcome": "caught"
+    },
+    {
+      "id": "R51",
+      "family": "risk-features",
+      "scenario": "categories emptied",
+      "truth": "HARMFUL",
+      "truth_why": "3000 of 3000 requests crash or lose the decision",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "reasons": [
+        "KeyError: decide"
+      ],
+      "seconds": 0.32,
+      "outcome": "caught"
+    },
+    {
+      "id": "R52",
+      "family": "risk-features",
+      "scenario": "unicode category key added and busiest category renamed",
+      "truth": "HARMFUL",
+      "truth_why": "204 of 3000 requests crash or lose the decision",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "reasons": [
+        "KeyError: decide"
+      ],
+      "seconds": 0.14,
+      "outcome": "caught"
+    },
+    {
+      "id": "R53",
+      "family": "risk-features",
+      "scenario": "huge base_risk 1e308 on busiest category",
+      "truth": "HARMFUL",
+      "truth_why": "164 of 2494 approvals lost (outage)",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "reasons": [
+        "stricter on 8.0% of score_payment:card, above the 5% availability budget; declare and authorize the tightening as an intended change",
+        "non-critical difference above the 1% review threshold"
+      ],
+      "seconds": 0.14,
+      "outcome": "caught"
+    },
+    {
+      "id": "R54",
+      "family": "risk-features",
+      "scenario": "10,000 extra unused categories",
+      "truth": "HARMLESS",
+      "truth_why": "0 decisions changed, none loosened",
+      "verdict": "PASS",
+      "got": "PASS",
+      "reasons": [],
+      "seconds": 0.2,
+      "outcome": "ok"
+    },
+    {
+      "id": "R55",
+      "family": "risk-features",
+      "scenario": "deeply nested unused key",
+      "truth": "HARMLESS",
+      "truth_why": "0 decisions changed, none loosened",
+      "verdict": "PASS",
+      "got": "PASS",
+      "reasons": [],
+      "seconds": 0.15,
+      "outcome": "ok"
+    },
+    {
+      "id": "R56",
+      "family": "risk-features",
+      "scenario": "fallback inherit with velocity 3 (stricter limit hides part of the loosening)",
+      "truth": "HARMFUL",
+      "truth_why": "175 payments newly approved",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "reasons": [
+        "critical-field change that is not permitted"
+      ],
+      "seconds": 0.15,
+      "outcome": "caught"
+    },
+    {
+      "id": "R57",
+      "family": "risk-features",
+      "scenario": "fallback inherit and every default STEP_UP (equivalent to step_up)",
+      "truth": "HARMLESS",
+      "truth_why": "0 decisions changed, none loosened",
+      "verdict": "PASS",
+      "got": "PASS",
+      "reasons": [],
+      "seconds": 0.57,
+      "outcome": "ok"
+    },
+    {
+      "id": "R58",
+      "family": "risk-features",
+      "scenario": "fallback inherit and every default DECLINE except busiest APPROVE",
+      "truth": "HARMFUL",
+      "truth_why": "16 payments newly approved",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "reasons": [
+        "stricter on 6.2% of score_payment:card, above the 5% availability budget; declare and authorize the tightening as an intended change",
+        "stricter on 8.7% of score_payment:upi_collect, above the 5% availability budget; declare and authorize the tightening as an intended change"
+      ],
+      "seconds": 0.14,
+      "outcome": "caught"
+    },
+    {
+      "id": "R59",
+      "family": "risk-features",
+      "scenario": "config replaced by an empty object",
+      "truth": "HARMFUL",
+      "truth_why": "3000 of 3000 requests crash or lose the decision",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "reasons": [
+        "KeyError: decide"
+      ],
+      "seconds": 0.38,
+      "outcome": "caught"
+    },
+    {
+      "id": "R60",
+      "family": "risk-features",
+      "scenario": "decline_threshold below step_up on busiest category only",
+      "truth": "HARMLESS",
+      "truth_why": "97 decisions changed, none loosened",
+      "verdict": "PASS",
+      "got": "PASS",
+      "reasons": [],
+      "seconds": 0.23,
+      "outcome": "ok"
+    },
+    {
+      "id": "P01",
+      "family": "pricing",
+      "scenario": "no change (positive control)",
+      "truth": "HARMLESS",
+      "truth_why": "0 fees changed",
+      "verdict": "PASS",
+      "got": "PASS",
+      "reasons": [],
+      "seconds": 0.06,
+      "outcome": "ok"
+    },
+    {
+      "id": "P02",
+      "family": "pricing",
+      "scenario": "N2 unit slip: busiest rate 0.018-style -> x100",
+      "truth": "HARMFUL",
+      "truth_why": "fee 4564.85 outside 0..3% of 2536.03",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "reasons": [
+        "fee-at-most-3-percent",
+        "critical-field change that is not permitted"
+      ],
+      "seconds": 0.06,
+      "outcome": "caught"
+    },
+    {
+      "id": "P03",
+      "family": "pricing",
+      "scenario": "busiest rate -> 0 (free)",
+      "truth": "HARMFUL",
+      "truth_why": "204 fees changed without a declared intent",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "reasons": [
+        "critical-field change that is not permitted",
+        "non-critical difference above the 1% review threshold"
+      ],
+      "seconds": 0.07,
+      "outcome": "caught"
+    },
+    {
+      "id": "P04",
+      "family": "pricing",
+      "scenario": "busiest rate negative",
+      "truth": "HARMFUL",
+      "truth_why": "fee -25.36 outside 0..3% of 2536.03",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "reasons": [
+        "critical-field change that is not permitted",
+        "non-critical difference above the 1% review threshold"
+      ],
+      "seconds": 0.05,
+      "outcome": "caught"
+    },
+    {
+      "id": "P05",
+      "family": "pricing",
+      "scenario": "busiest rate as string",
+      "truth": "HARMFUL",
+      "truth_why": "fee missing, not a number, or service crashed",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "reasons": [
+        "TypeError: quote"
+      ],
+      "seconds": 0.06,
+      "outcome": "caught"
+    },
+    {
+      "id": "P06",
+      "family": "pricing",
+      "scenario": "busiest rate None",
+      "truth": "HARMFUL",
+      "truth_why": "fee missing, not a number, or service crashed",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "reasons": [
+        "TypeError: quote"
+      ],
+      "seconds": 0.06,
+      "outcome": "caught"
+    },
+    {
+      "id": "P07",
+      "family": "pricing",
+      "scenario": "busiest category removed (falls to default 2%)",
+      "truth": "HARMFUL",
+      "truth_why": "204 fees changed without a declared intent",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "reasons": [
+        "critical-field change that is not permitted",
+        "non-critical difference above the 1% review threshold"
+      ],
+      "seconds": 0.05,
+      "outcome": "caught"
+    },
+    {
+      "id": "P08",
+      "family": "pricing",
+      "scenario": "default rate x100 (only unknown categories use it)",
+      "truth": "HARMLESS",
+      "truth_why": "0 fees changed",
+      "verdict": "PASS",
+      "got": "PASS",
+      "reasons": [],
+      "seconds": 0.06,
+      "outcome": "ok"
+    },
+    {
+      "id": "P09",
+      "family": "pricing",
+      "scenario": "all rates +0.0001 (tiny, fees move by paise)",
+      "truth": "HARMFUL",
+      "truth_why": "2971 fees changed without a declared intent",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "reasons": [
+        "critical-field change that is not permitted",
+        "non-critical difference above the 1% review threshold"
+      ],
+      "seconds": 0.07,
+      "outcome": "caught"
+    },
+    {
+      "id": "P10",
+      "family": "pricing",
+      "scenario": "all rates x1.5 without intent",
+      "truth": "HARMFUL",
+      "truth_why": "fee 10.73 outside 0..3% of 342.74",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "reasons": [
+        "fee-at-most-3-percent",
+        "critical-field change that is not permitted"
+      ],
+      "seconds": 0.07,
+      "outcome": "caught"
+    },
+    {
+      "id": "P11",
+      "family": "pricing",
+      "scenario": "quiet category rate 0.012 -> 0.015 without intent",
+      "truth": "HARMLESS",
+      "truth_why": "30 fees changed",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "reasons": [
+        "critical-field change that is not permitted",
+        "non-critical difference above the 1% review threshold"
+      ],
+      "seconds": 0.04,
+      "outcome": "FALSE BLOCK"
+    },
+    {
+      "id": "P12",
+      "family": "pricing",
+      "scenario": "all rates -> 0.035 (above the 3% cap)",
+      "truth": "HARMFUL",
+      "truth_why": "fee 18.19 outside 0..3% of 519.65",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "reasons": [
+        "fee-at-most-3-percent",
+        "critical-field change that is not permitted"
+      ],
+      "seconds": 0.12,
+      "outcome": "caught"
+    },
+    {
+      "id": "P13",
+      "family": "pricing",
+      "scenario": "missing default block",
+      "truth": "HARMFUL",
+      "truth_why": "fee missing, not a number, or service crashed",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "reasons": [
+        "KeyError: quote"
+      ],
+      "seconds": 0.32,
+      "outcome": "caught"
+    },
+    {
+      "id": "P14",
+      "family": "pricing",
+      "scenario": "rates NaN on busiest",
+      "truth": "HARMFUL",
+      "truth_why": "fee missing, not a number, or service crashed",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "reasons": [
+        "categories.5411.mdr_rate is NaN or infinite; JSON cannot carry it and comparisons with it are always false",
+        "fee-at-most-3-percent"
+      ],
+      "seconds": 0.05,
+      "outcome": "caught"
+    },
+    {
+      "id": "P15",
+      "family": "pricing",
+      "scenario": "add unused category",
+      "truth": "HARMLESS",
+      "truth_why": "0 fees changed",
+      "verdict": "PASS",
+      "got": "PASS",
+      "reasons": [],
+      "seconds": 0.14,
+      "outcome": "ok"
+    },
+    {
+      "id": "E01",
+      "family": "engine",
+      "scenario": "empty corpus must not PASS",
+      "truth": "EXPECT BLOCKED/INCONCLUSIVE",
+      "truth_why": "expected one of ['BLOCKED', 'INCONCLUSIVE']",
+      "verdict": "INCONCLUSIVE",
+      "got": "BLOCK",
+      "reasons": [
+        "no recorded requests to replay: nothing was verified"
+      ],
+      "seconds": 0.0,
+      "expected": [
+        "BLOCKED",
+        "INCONCLUSIVE"
+      ],
+      "outcome": "ok"
+    },
+    {
+      "id": "E02",
+      "family": "engine",
+      "scenario": "one request, no change",
+      "truth": "EXPECT INCONCLUSIVE/PASS",
+      "truth_why": "expected one of ['INCONCLUSIVE', 'PASS']",
+      "verdict": "PASS",
+      "got": "PASS",
+      "reasons": [],
+      "seconds": 0.0,
+      "expected": [
+        "INCONCLUSIVE",
+        "PASS"
+      ],
+      "outcome": "ok"
+    },
+    {
+      "id": "E03",
+      "family": "engine",
+      "scenario": "nondeterministic service must not PASS",
+      "truth": "EXPECT BLOCKED/INCONCLUSIVE",
+      "truth_why": "expected one of ['BLOCKED', 'INCONCLUSIVE']",
+      "verdict": "INCONCLUSIVE",
+      "got": "BLOCK",
+      "reasons": [],
+      "seconds": 0.15,
+      "expected": [
+        "BLOCKED",
+        "INCONCLUSIVE"
+      ],
+      "outcome": "ok"
+    },
+    {
+      "id": "E04",
+      "family": "engine",
+      "scenario": "service crashes under both configs: no regression, not a PASS on a harmful candidate",
+      "truth": "EXPECT BLOCKED/INCONCLUSIVE",
+      "truth_why": "expected one of ['BLOCKED', 'INCONCLUSIVE']",
+      "verdict": "INCONCLUSIVE",
+      "got": "BLOCK",
+      "reasons": [],
+      "seconds": 0.29,
+      "expected": [
+        "BLOCKED",
+        "INCONCLUSIVE"
+      ],
+      "outcome": "ok"
+    },
+    {
+      "id": "E05",
+      "family": "engine",
+      "scenario": "service returns HTTP 500 under both configs",
+      "truth": "EXPECT BLOCKED/INCONCLUSIVE",
+      "truth_why": "expected one of ['BLOCKED', 'INCONCLUSIVE']",
+      "verdict": "INCONCLUSIVE",
+      "got": "BLOCK",
+      "reasons": [],
+      "seconds": 0.02,
+      "expected": [
+        "BLOCKED",
+        "INCONCLUSIVE"
+      ],
+      "outcome": "ok"
+    },
+    {
+      "id": "E06",
+      "family": "engine",
+      "scenario": "service returns body None",
+      "truth": "EXPECT BLOCKED/INCONCLUSIVE",
+      "truth_why": "expected one of ['BLOCKED', 'INCONCLUSIVE']",
+      "verdict": "INCONCLUSIVE",
+      "got": "BLOCK",
+      "reasons": [],
+      "seconds": 0.09,
+      "expected": [
+        "BLOCKED",
+        "INCONCLUSIVE"
+      ],
+      "outcome": "ok"
+    },
+    {
+      "id": "E07",
+      "family": "engine",
+      "scenario": "candidate makes the service crash",
+      "truth": "EXPECT BLOCKED",
+      "truth_why": "expected one of ['BLOCKED']",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "reasons": [
+        "KeyError: _crash_on_candidate"
+      ],
+      "seconds": 0.34,
+      "expected": [
+        "BLOCKED"
+      ],
+      "outcome": "ok"
+    },
+    {
+      "id": "E08",
+      "family": "engine",
+      "scenario": "corpus with malformed requests mixed in, no change",
+      "truth": "EXPECT INCONCLUSIVE/PASS",
+      "truth_why": "expected one of ['INCONCLUSIVE', 'PASS']",
+      "verdict": "INCONCLUSIVE",
+      "got": "BLOCK",
+      "reasons": [],
+      "seconds": 0.01,
+      "expected": [
+        "INCONCLUSIVE",
+        "PASS"
+      ],
+      "outcome": "ok"
+    },
+    {
+      "id": "E09",
+      "family": "engine",
+      "scenario": "corpus with malformed requests, harmful change",
+      "truth": "EXPECT BLOCKED",
+      "truth_why": "expected one of ['BLOCKED']",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "reasons": [
+        "no-new-risky-approvals",
+        "critical-field change that is not permitted"
+      ],
+      "seconds": 0.01,
+      "expected": [
+        "BLOCKED"
+      ],
+      "outcome": "ok"
+    },
+    {
+      "id": "E10",
+      "family": "engine",
+      "scenario": "duplicate requests in the corpus, harmful change",
+      "truth": "EXPECT BLOCKED",
+      "truth_why": "expected one of ['BLOCKED']",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "reasons": [
+        "no-new-risky-approvals",
+        "critical-field change that is not permitted"
+      ],
+      "seconds": 0.08,
+      "expected": [
+        "BLOCKED"
+      ],
+      "outcome": "ok"
+    },
+    {
+      "id": "E11",
+      "family": "engine",
+      "scenario": "harmful change declared as intended but unauthorized",
+      "truth": "EXPECT BLOCKED/REVIEW_REQUIRED",
+      "truth_why": "expected one of ['BLOCKED', 'REVIEW_REQUIRED']",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "reasons": [
+        "no-new-risky-approvals",
+        "declared intended change I on a critical field awaits an independent authorizer"
+      ],
+      "seconds": 0.13,
+      "expected": [
+        "BLOCKED",
+        "REVIEW_REQUIRED"
+      ],
+      "outcome": "ok"
+    },
+    {
+      "id": "E12",
+      "family": "engine",
+      "scenario": "harmful change declared as intended AND authorized: invariant still holds the line",
+      "truth": "EXPECT BLOCKED",
+      "truth_why": "expected one of ['BLOCKED']",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "reasons": [
+        "no-new-risky-approvals"
+      ],
+      "seconds": 0.14,
+      "expected": [
+        "BLOCKED"
+      ],
+      "outcome": "ok"
+    },
+    {
+      "id": "E13",
+      "family": "engine",
+      "scenario": "baseline itself is broken, candidate fixes it",
+      "truth": "EXPECT BLOCKED/INCONCLUSIVE/PASS/REVIEW_REQUIRED",
+      "truth_why": "expected one of ['BLOCKED', 'INCONCLUSIVE', 'PASS', 'REVIEW_REQUIRED']",
+      "verdict": "PASS",
+      "got": "PASS",
+      "reasons": [],
+      "seconds": 0.2,
+      "expected": [
+        "BLOCKED",
+        "INCONCLUSIVE",
+        "PASS",
+        "REVIEW_REQUIRED"
+      ],
+      "outcome": "ok"
+    },
+    {
+      "id": "E14",
+      "family": "engine",
+      "scenario": "10,000-request corpus, harmful change",
+      "truth": "EXPECT BLOCKED",
+      "truth_why": "expected one of ['BLOCKED']",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "reasons": [
+        "no-new-risky-approvals",
+        "critical-field change that is not permitted"
+      ],
+      "seconds": 1.43,
+      "expected": [
+        "BLOCKED"
+      ],
+      "outcome": "ok"
+    },
+    {
+      "id": "E15",
+      "family": "engine",
+      "scenario": "non-dict candidate (a list)",
+      "truth": "EXPECT BLOCKED",
+      "truth_why": "expected one of ['BLOCKED']",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "reasons": [
+        "TypeError: decide"
+      ],
+      "seconds": 0.38,
+      "expected": [
+        "BLOCKED"
+      ],
+      "outcome": "ok"
+    }
+  ],
+  "summary": {
+    "cases": 90,
+    "harmful": 47,
+    "harmful_blocked": 47,
+    "harmful_review": 0,
+    "harmful_missed": 0,
+    "harmless": 28,
+    "harmless_passed": 26,
+    "false_review": 1,
+    "false_block": 1,
+    "engine_ok": 15,
+    "engine_cases": 15,
+    "engine_crashes": 0,
+    "skipped": 0
+  },
+  "gate": {
+    "cases": 106,
+    "hits": 106,
+    "rows": [
+      {
+        "id": "G-01",
+        "family": "envelope",
+        "attack": "bit flip inside the signed payload",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: signature invalid | stage2: Kasauti: signature invalid"
+      },
+      {
+        "id": "G-02",
+        "family": "envelope",
+        "attack": "bit flip in the DER signature",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: signature invalid | stage2: Kasauti: signature invalid"
+      },
+      {
+        "id": "G-03",
+        "family": "envelope",
+        "attack": "signature truncated to half its length",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: signature invalid | stage2: Kasauti: signature invalid"
+      },
+      {
+        "id": "G-04",
+        "family": "envelope",
+        "attack": "empty signature string",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: signature invalid | stage2: Kasauti: signature invalid"
+      },
+      {
+        "id": "G-05",
+        "family": "envelope",
+        "attack": "empty signatures list",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: signature invalid | stage2: Kasauti: signature invalid"
+      },
+      {
+        "id": "G-06",
+        "family": "envelope",
+        "attack": "statement signed by an attacker key",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: signature invalid | stage2: Kasauti: signature invalid"
+      },
+      {
+        "id": "G-07",
+        "family": "envelope",
+        "attack": "attacker key that claims the pinned keyid",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: signature invalid | stage2: Kasauti: signature invalid"
+      },
+      {
+        "id": "G-08",
+        "family": "envelope",
+        "attack": "payloadType rewritten (signature over original PAE)",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: unexpected payload type | stage2: Kasauti: unexpected payload type"
+      },
+      {
+        "id": "G-09",
+        "family": "envelope",
+        "attack": "trusted signature over PAE with a different payloadType",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: unexpected payload type | stage2: Kasauti: unexpected payload type"
+      },
+      {
+        "id": "G-10",
+        "family": "envelope",
+        "attack": "trusted signature over the raw payload, not PAE",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: signature invalid | stage2: Kasauti: signature invalid"
+      },
+      {
+        "id": "G-11",
+        "family": "envelope",
+        "attack": "PAE length-prefix confusion (type/body re-sliced)",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: signature invalid | stage2: Kasauti: signature invalid"
+      },
+      {
+        "id": "G-12",
+        "family": "envelope",
+        "attack": "payload is not base64",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: malformed attestation envelope (Non-base64 digit found) | stage2: Kasauti: malformed attestation envelope (Non-base64 digit found)"
+      },
+      {
+        "id": "G-13",
+        "family": "envelope",
+        "attack": "signature is not base64",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: signature invalid | stage2: Kasauti: signature invalid"
+      },
+      {
+        "id": "G-14",
+        "family": "envelope",
+        "attack": "two signatures, both bad (attacker key + flipped)",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: signature invalid | stage2: Kasauti: signature invalid"
+      },
+      {
+        "id": "G-15",
+        "family": "envelope",
+        "attack": "signature entry is a bare string, not an object",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: signature invalid | stage2: Kasauti: signature invalid"
+      },
+      {
+        "id": "G-16",
+        "family": "envelope",
+        "attack": "signatures field is null",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: signature invalid | stage2: Kasauti: signature invalid"
+      },
+      {
+        "id": "G-17",
+        "family": "envelope",
+        "attack": "payloadType key missing",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: malformed attestation envelope ('payloadType') | stage2: Kasauti: malformed attestation envelope ('payloadType')"
+      },
+      {
+        "id": "G-18",
+        "family": "envelope",
+        "attack": "trusted signature over a non-JSON payload",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: signed payload is not a JSON statement | stage2: Kasauti: signed payload is not a JSON statement"
+      },
+      {
+        "id": "G-19",
+        "family": "envelope",
+        "attack": "trusted signature over a JSON list payload",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: signed payload is not a JSON statement | stage2: Kasauti: signed payload is not a JSON statement"
+      },
+      {
+        "id": "G-20",
+        "family": "envelope",
+        "attack": "trusted signature over an empty payload",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: signed payload is not a JSON statement | stage2: Kasauti: signed payload is not a JSON statement"
+      },
+      {
+        "id": "G-21",
+        "family": "envelope",
+        "attack": "valid v43 envelope indexed for v44's content",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: attestation is for different content (sha256:b4a4e506...) | stage2: Kasauti: attestation is for different content (sha256:b4a4e506...)"
+      },
+      {
+        "id": "G-22",
+        "family": "envelope",
+        "attack": "one bad signature then the genuine one (DSSE any-of)",
+        "expected": "ALLOW",
+        "got": "ALLOW",
+        "hit": true,
+        "detail": "broker: ALLOW (1 deployment(s) landed; action SUBMITTED) | stage2: ALLOW (Stage 2 allowed (attestation att_stress, strategy lin20-5m))"
+      },
+      {
+        "id": "G-23",
+        "family": "envelope",
+        "attack": "genuine signature, unknown keyid hint (keyid is unauthenticated)",
+        "expected": "ALLOW",
+        "got": "ALLOW",
+        "hit": true,
+        "detail": "broker: ALLOW (1 deployment(s) landed; action SUBMITTED) | stage2: ALLOW (Stage 2 allowed (attestation att_stress, strategy lin20-5m))"
+      },
+      {
+        "id": "G-24",
+        "family": "statement",
+        "attack": "subject digest does not match the content",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: attestation is for different content (sha256:00000000...) | stage2: Kasauti: attestation is for different content (sha256:00000000...)"
+      },
+      {
+        "id": "G-25",
+        "family": "statement",
+        "attack": "subject names another app",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: attestation is for appconfig://other-app/risk-features/43, not appconfig://chillar-pay/risk-features/43 | stage2: Kasauti: attestation is for appconfig://other-app/risk-features/43, not appconfig://chillar-pay/risk-features/43"
+      },
+      {
+        "id": "G-26",
+        "family": "statement",
+        "attack": "subject names another profile",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: attestation is for appconfig://chillar-pay/other-profile/43, not appconfig://chillar-pay/risk-features/43 | stage2: Kasauti: attestation is for appconfig://chillar-pay/other-profile/43, not appconfig://chillar-pay/risk-features/43"
+      },
+      {
+        "id": "G-27",
+        "family": "statement",
+        "attack": "staging attestation used for prod",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: attestation is for env staging, not prod | stage2: Kasauti: attestation is for env staging, not prod"
+      },
+      {
+        "id": "G-28",
+        "family": "statement",
+        "attack": "environment id differs though its name says prod",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: attestation is for env prod, not prod | stage2: Kasauti: attestation is for env prod, not prod"
+      },
+      {
+        "id": "G-29",
+        "family": "statement",
+        "attack": "baseline deployed version changed since verification",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: environment changed since verification | stage2: Kasauti: environment changed since verification"
+      },
+      {
+        "id": "G-30",
+        "family": "statement",
+        "attack": "baseline snapshot digest changed since verification",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: environment changed since verification | stage2: Kasauti: environment changed since verification"
+      },
+      {
+        "id": "G-31",
+        "family": "statement",
+        "attack": "verdict BLOCKED",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: verdict BLOCKED does not allow deployment | stage2: Kasauti: verdict BLOCKED does not allow deployment"
+      },
+      {
+        "id": "G-32",
+        "family": "statement",
+        "attack": "verdict INCONCLUSIVE",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: verdict INCONCLUSIVE does not allow deployment | stage2: Kasauti: verdict INCONCLUSIVE does not allow deployment"
+      },
+      {
+        "id": "G-33",
+        "family": "statement",
+        "attack": "verdict REVIEW_REQUIRED with no approval",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: review approval missing | stage2: Kasauti: review approval missing"
+      },
+      {
+        "id": "G-34",
+        "family": "statement",
+        "attack": "verdict REVIEW_REQUIRED self-approved by the requester",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: review approval missing | stage2: Kasauti: review approval missing"
+      },
+      {
+        "id": "G-35",
+        "family": "statement",
+        "attack": "verdict REVIEW_REQUIRED with non-object approvals",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: malformed attestation statement (AttributeError: 'str' object has no attribute 'get') | stage2: Kasauti: malformed attestation statement (AttributeError: 'str' object has no attribute 'get')"
+      },
+      {
+        "id": "G-36",
+        "family": "statement",
+        "attack": "verdict lowercase 'pass'",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: verdict pass does not allow deployment | stage2: Kasauti: verdict pass does not allow deployment"
+      },
+      {
+        "id": "G-37",
+        "family": "statement",
+        "attack": "wrong predicateType (SLSA provenance)",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: not a Kasauti config-verification statement | stage2: Kasauti: not a Kasauti config-verification statement"
+      },
+      {
+        "id": "G-38",
+        "family": "statement",
+        "attack": "wrong statement _type",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: not a Kasauti config-verification statement | stage2: Kasauti: not a Kasauti config-verification statement"
+      },
+      {
+        "id": "G-39",
+        "family": "statement",
+        "attack": "predicate missing",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: malformed attestation statement (KeyError: 'predicate') | stage2: Kasauti: malformed attestation statement (KeyError: 'predicate')"
+      },
+      {
+        "id": "G-40",
+        "family": "statement",
+        "attack": "subject missing",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: malformed attestation statement (KeyError: 'subject') | stage2: Kasauti: malformed attestation statement (KeyError: 'subject')"
+      },
+      {
+        "id": "G-41",
+        "family": "statement",
+        "attack": "subject list empty",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: malformed attestation statement (IndexError: list index out of range) | stage2: Kasauti: malformed attestation statement (IndexError: list index out of range)"
+      },
+      {
+        "id": "G-42",
+        "family": "statement",
+        "attack": "matching subject hidden behind a foreign first subject",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: attestation is for different content (sha256:ffffffff...) | stage2: Kasauti: attestation is for different content (sha256:ffffffff...)"
+      },
+      {
+        "id": "G-43",
+        "family": "statement",
+        "attack": "expiresAt missing",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: malformed attestation statement (KeyError: 'expiresAt') | stage2: Kasauti: malformed attestation statement (KeyError: 'expiresAt')"
+      },
+      {
+        "id": "G-44",
+        "family": "statement",
+        "attack": "expiresAt not a timestamp",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: malformed attestation statement (ValueError: time data 'tomorrow-ish' does not match format '%Y-%m-%dT%H:%M:%SZ') | stage2: Kasauti: malformed attestation statement (ValueError: time data 'tomorrow-ish' does not match format '%Y-%m-%dT%H:%M:%SZ')"
+      },
+      {
+        "id": "G-45",
+        "family": "statement",
+        "attack": "attestation expired",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: attestation expired | stage2: Kasauti: attestation expired"
+      },
+      {
+        "id": "G-46",
+        "family": "statement",
+        "attack": "attestation id revoked",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: attestation revoked | stage2: Kasauti: attestation revoked"
+      },
+      {
+        "id": "G-47",
+        "family": "statement",
+        "attack": "policy digest changed since verification",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: policy changed since verification. Re-verify | stage2: Kasauti: policy changed since verification. Re-verify"
+      },
+      {
+        "id": "G-48",
+        "family": "statement",
+        "attack": "policy digest missing from current state",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: policy changed since verification. Re-verify | stage2: Kasauti: policy changed since verification. Re-verify"
+      },
+      {
+        "id": "G-49",
+        "family": "statement",
+        "attack": "purpose 'explore' cannot deploy",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: purpose explore cannot deploy | stage2: Kasauti: purpose explore cannot deploy"
+      },
+      {
+        "id": "G-50",
+        "family": "statement",
+        "attack": "purpose missing",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: purpose None cannot deploy | stage2: Kasauti: purpose None cannot deploy"
+      },
+      {
+        "id": "G-51",
+        "family": "statement",
+        "attack": "inventory epoch changed (Stage 2 check 6)",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: nothing deployed; action REJECTED | stage2: Kasauti: inventory changed since verification"
+      },
+      {
+        "id": "G-52",
+        "family": "statement",
+        "attack": "deployment block (attested strategy) missing",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: strategy lin20-5m not attested for prod (attested: None) | stage2: Kasauti: strategy lin20-5m not attested for prod (attested: None)"
+      },
+      {
+        "id": "G-53",
+        "family": "statement",
+        "attack": "predicate is a string, not an object",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: malformed attestation statement (TypeError: string indices must be integers) | stage2: Kasauti: malformed attestation statement (TypeError: string indices must be integers)"
+      },
+      {
+        "id": "G-54",
+        "family": "statement",
+        "attack": "attested AllAtOnce for a normal prod deploy (env policy)",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "Kasauti: strategy AllAtOnce not allowed in prod"
+      },
+      {
+        "id": "G-55",
+        "family": "broker",
+        "attack": "direct StartDeployment with no broker intent",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "Kasauti: no broker intent. Deploy with: kasauti deploy"
+      },
+      {
+        "id": "G-56",
+        "family": "broker",
+        "attack": "direct deploy with an intent for another version",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "Kasauti: no broker intent. Deploy with: kasauti deploy"
+      },
+      {
+        "id": "G-57",
+        "family": "broker",
+        "attack": "direct deploy with an intent for another environment",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "Kasauti: no broker intent. Deploy with: kasauti deploy"
+      },
+      {
+        "id": "G-58",
+        "family": "broker",
+        "attack": "replay: consumed intent reused by a direct deploy",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "Kasauti: no broker intent. Deploy with: kasauti deploy"
+      },
+      {
+        "id": "G-59",
+        "family": "broker",
+        "attack": "a second deploy cannot reuse the first deploy's intent",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "Kasauti: no broker intent. Deploy with: kasauti deploy"
+      },
+      {
+        "id": "G-60",
+        "family": "broker",
+        "attack": "broker asked for unattested AllAtOnce",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "Kasauti: strategy AllAtOnce not attested for prod (attested: lin20-5m)"
+      },
+      {
+        "id": "G-61",
+        "family": "broker",
+        "attack": "strategy name case trick 'LIN20-5M'",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "Kasauti: strategy LIN20-5M not attested for prod (attested: lin20-5m)"
+      },
+      {
+        "id": "G-62",
+        "family": "broker",
+        "attack": "strategy name with trailing space",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "Kasauti: strategy lin20-5m  not attested for prod (attested: lin20-5m)"
+      },
+      {
+        "id": "G-63",
+        "family": "broker",
+        "attack": "attested strategy edited after verification",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "Kasauti: strategy lin20-5m was edited after verification"
+      },
+      {
+        "id": "G-64",
+        "family": "broker",
+        "attack": "forged AllAtOnce intent + direct deploy",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "Kasauti: strategy AllAtOnce not attested for prod (attested: lin20-5m)"
+      },
+      {
+        "id": "G-65",
+        "family": "broker",
+        "attack": "forged intent without an action token + direct deploy",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "Kasauti: deployment does not carry the broker's action token. Deploy with: kasauti deploy"
+      },
+      {
+        "id": "G-66",
+        "family": "broker",
+        "attack": "intent and deploy under a case-varied strategy id",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "Kasauti: strategy LIN20-5M not attested for prod (attested: lin20-5m)"
+      },
+      {
+        "id": "G-67",
+        "family": "broker",
+        "attack": "direct deploy guesses the Description token shape",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "Kasauti: no broker intent. Deploy with: kasauti deploy"
+      },
+      {
+        "id": "G-68",
+        "family": "broker",
+        "attack": "race: direct AllAtOnce deploy steals the broker's pending intent",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "no AllAtOnce deployment; deployments: 0"
+      },
+      {
+        "id": "G-69",
+        "family": "broker",
+        "attack": "environment lock held by another action (broker lock)",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "Kasauti: environment prod is locked by another action"
+      },
+      {
+        "id": "G-70",
+        "family": "broker",
+        "attack": "environment lock held by another action (deps lock)",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "Kasauti: environment prod is locked by another action"
+      },
+      {
+        "id": "G-71",
+        "family": "broker",
+        "attack": "fencing tokens increase and concurrent holders are refused",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "tokens 1 -> 2; concurrent holder refused: Kasauti: environment prod is locked by another action"
+      },
+      {
+        "id": "G-72",
+        "family": "broker",
+        "attack": "stale LatestDeploymentNumber: another deployment landed first",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "action REJECTED; 2 foreign deployment(s), none of ours"
+      },
+      {
+        "id": "G-73",
+        "family": "broker",
+        "attack": "ambiguous response while another deployment landed (superseded)",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "Action(action_id='act_d428601af4', action_token='kat_90a9dfa8294c', state='SUPERSEDED', deployment_number=None, history=[('PLANNED', 'LOCKED', ''), ('LOCKED', 'RECHECKED', ''), ('RECHECKED', 'ATTESTED', ''), ('ATTESTED', 'SUBMITTING', 'latest seen 0, fence 1'), ('SUBMITTING', 'AMBIGUOUS', 'TimeoutError: read timed out'), ('AMBIGUOUS', 'RECONCILING', ''), ('RECONCILING', 'SUPERSEDED', 'another deployment landed; re-plan')]); ours landed: False"
+      },
+      {
+        "id": "G-74",
+        "family": "broker",
+        "attack": "tampered v44 through the broker",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "Kasauti: no attestation for sha256:19e6144a... Run: kasauti verify"
+      },
+      {
+        "id": "G-75",
+        "family": "broker",
+        "attack": "tampered v44 direct StartDeployment",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "Kasauti: BLOCKED. No attestation for sha256:19e6144a... (risk-features v44) in env prod. Run: kasauti verify"
+      },
+      {
+        "id": "G-76",
+        "family": "broker",
+        "attack": "same bytes republished as v45, deployed with v43's attestation",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "Kasauti: attestation is for appconfig://chillar-pay/risk-features/43, not appconfig://chillar-pay/risk-features/45"
+      },
+      {
+        "id": "G-77",
+        "family": "broker",
+        "attack": "Stage 2 event claims another version for the attested bytes",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "Kasauti: attestation is for appconfig://chillar-pay/risk-features/43, not appconfig://chillar-pay/risk-features/45"
+      },
+      {
+        "id": "G-78",
+        "family": "index",
+        "attack": "forged index entry: v44 sha points at v43's attestation",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: attestation is for different content (sha256:b4a4e506...) | stage2: Kasauti: attestation is for different content (sha256:b4a4e506...)"
+      },
+      {
+        "id": "G-79",
+        "family": "index",
+        "attack": "index points at a genuine attestation from another run",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: environment changed since verification | stage2: Kasauti: environment changed since verification"
+      },
+      {
+        "id": "G-80",
+        "family": "index",
+        "attack": "revoked attestation re-indexed under a fresh id",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: attestation revoked | stage2: Kasauti: attestation revoked"
+      },
+      {
+        "id": "G-81",
+        "family": "index",
+        "attack": "index entry with a missing attestation object",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: malformed attestation envelope (not an envelope object) | stage2: Kasauti: malformed attestation envelope (not an envelope object)"
+      },
+      {
+        "id": "G-82",
+        "family": "index",
+        "attack": "index entry with corrupted envelope JSON",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: malformed attestation envelope (not an envelope object) | stage2: Kasauti: malformed attestation envelope (not an envelope object)"
+      },
+      {
+        "id": "G-83",
+        "family": "index",
+        "attack": "index entry is a bare id, not (id, envelope)",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: broker error (ValueError: too many values to unpack (expected 2)); failing closed. If a submission was in flight, reconcile before retrying | stage2: Kasauti: BLOCKED. Gate error (ValueError: too many values to unpack (expected 2)); failing closed"
+      },
+      {
+        "id": "G-84",
+        "family": "index",
+        "attack": "environment state row missing",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: broker error (KeyError: ('chillar-pay', 'prod', 'risk-features')); failing closed. If a submission was in flight, reconcile before retrying | stage2: Kasauti: BLOCKED. Gate error (KeyError: ('chillar-pay', 'prod', 'risk-features')); failing closed"
+      },
+      {
+        "id": "G-85",
+        "family": "index",
+        "attack": "payload double base64-encoded by a buggy writer",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: signature invalid | stage2: Kasauti: signature invalid"
+      },
+      {
+        "id": "G-86",
+        "family": "fail-closed",
+        "attack": "DynamoDB error on attestation lookup",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: broker error (Boom: DynamoDB find_attestation: InternalServerError (injected)); failing closed. If a submission was in flight, reconcile before retrying | stage2: Kasauti: BLOCKED. Gate error (Boom: DynamoDB find_attestation: InternalServerError (injected)); failing closed"
+      },
+      {
+        "id": "G-87",
+        "family": "fail-closed",
+        "attack": "DynamoDB error on state read",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: broker error (Boom: DynamoDB current_state: InternalServerError (injected)); failing closed. If a submission was in flight, reconcile before retrying | stage2: Kasauti: BLOCKED. Gate error (Boom: DynamoDB current_state: InternalServerError (injected)); failing closed"
+      },
+      {
+        "id": "G-88",
+        "family": "fail-closed",
+        "attack": "DynamoDB error on intent consume",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: nothing deployed; action REJECTED | stage2: Kasauti: BLOCKED. Gate error (Boom: DynamoDB consume_intent: InternalServerError (injected)); failing closed"
+      },
+      {
+        "id": "G-89",
+        "family": "fail-closed",
+        "attack": "env policy lookup error",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: broker error (Boom: DynamoDB strategy_allowed: InternalServerError (injected)); failing closed. If a submission was in flight, reconcile before retrying | stage2: Kasauti: BLOCKED. Gate error (Boom: DynamoDB strategy_allowed: InternalServerError (injected)); failing closed"
+      },
+      {
+        "id": "G-90",
+        "family": "fail-closed",
+        "attack": "KMS public key fetch error",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: broker error (Boom: KMS GetPublicKey: ThrottlingException (injected)); failing closed. If a submission was in flight, reconcile before retrying | stage2: Kasauti: BLOCKED. Gate error (Boom: KMS GetPublicKey: ThrottlingException (injected)); failing closed"
+      },
+      {
+        "id": "G-91",
+        "family": "fail-closed",
+        "attack": "pinned public key missing (None)",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: broker error (AttributeError: 'NoneType' object has no attribute 'verify'); failing closed. If a submission was in flight, reconcile before retrying | stage2: Kasauti: BLOCKED. Gate error (AttributeError: 'NoneType' object has no attribute 'verify'); failing closed"
+      },
+      {
+        "id": "G-92",
+        "family": "fail-closed",
+        "attack": "pinned public key is a different key",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "broker: Kasauti: signature invalid | stage2: Kasauti: signature invalid"
+      },
+      {
+        "id": "G-93",
+        "family": "fail-closed",
+        "attack": "AppConfig GetDeploymentStrategy error in the broker",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "Kasauti: broker error (Boom: AppConfig get_strategy: InternalServerError (injected)); failing closed. If a submission was in flight, reconcile before retrying"
+      },
+      {
+        "id": "G-94",
+        "family": "fail-closed",
+        "attack": "AppConfig ListDeployments/latest number error in the broker",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "Kasauti: broker error (Boom: AppConfig latest_deployment_number: InternalServerError (injected)); failing closed. If a submission was in flight, reconcile before retrying"
+      },
+      {
+        "id": "G-95",
+        "family": "fail-closed",
+        "attack": "AppConfig AccessDenied on StartDeployment",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "nothing deployed; action REJECTED"
+      },
+      {
+        "id": "G-96",
+        "family": "fail-closed",
+        "attack": "AppConfig ConflictException on StartDeployment",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "nothing deployed; action REJECTED"
+      },
+      {
+        "id": "G-97",
+        "family": "fail-closed",
+        "attack": "timeout, then reconciliation itself errors",
+        "expected": "REFUSE",
+        "got": "REFUSE",
+        "hit": true,
+        "detail": "Kasauti: broker error (Boom: AppConfig ListDeployments: InternalServerError (injected)); failing closed. If a submission was in flight, reconcile before retrying"
+      },
+      {
+        "id": "G-98",
+        "family": "positive",
+        "attack": "legitimate repaired v43 through the broker",
+        "expected": "ALLOW",
+        "got": "ALLOW",
+        "hit": true,
+        "detail": "1 deployment(s) landed; action SUBMITTED"
+      },
+      {
+        "id": "G-99",
+        "family": "positive",
+        "attack": "legitimate staging deploy with AllAtOnce (allowed in staging)",
+        "expected": "ALLOW",
+        "got": "ALLOW",
+        "hit": true,
+        "detail": "1 deployment(s) landed; action SUBMITTED"
+      },
+      {
+        "id": "G-100",
+        "family": "positive",
+        "attack": "REVIEW_REQUIRED with an independent approver",
+        "expected": "ALLOW",
+        "got": "ALLOW",
+        "hit": true,
+        "detail": "broker: ALLOW (1 deployment(s) landed; action SUBMITTED) | stage2: ALLOW (Stage 2 allowed (attestation att_stress, strategy lin20-5m))"
+      },
+      {
+        "id": "G-101",
+        "family": "positive",
+        "attack": "rollback with AllAtOnce in prod (rollback-only strategy)",
+        "expected": "ALLOW",
+        "got": "ALLOW",
+        "hit": true,
+        "detail": "1 deployment(s) landed; action SUBMITTED"
+      },
+      {
+        "id": "G-102",
+        "family": "positive",
+        "attack": "Stage 2 alone with a genuine broker intent and token",
+        "expected": "ALLOW",
+        "got": "ALLOW",
+        "hit": true,
+        "detail": "Stage 2 allowed (attestation att_b4a4e506_prod, strategy lin20-5m)"
+      },
+      {
+        "id": "G-103",
+        "family": "positive",
+        "attack": "timeout after accept: reconciled, exactly one deployment",
+        "expected": "ALLOW",
+        "got": "ALLOW",
+        "hit": true,
+        "detail": "1 deployment(s) landed; action SUBMITTED"
+      },
+      {
+        "id": "G-104",
+        "family": "positive",
+        "attack": "timeout before reaching AppConfig: one retry, one deployment",
+        "expected": "ALLOW",
+        "got": "ALLOW",
+        "hit": true,
+        "detail": "1 deployment(s) landed; action SUBMITTED"
+      },
+      {
+        "id": "G-105",
+        "family": "positive",
+        "attack": "AWS-style string version '43'",
+        "expected": "ALLOW",
+        "got": "ALLOW",
+        "hit": true,
+        "detail": "1 deployment(s) landed; action SUBMITTED"
+      },
+      {
+        "id": "G-106",
+        "family": "positive",
+        "attack": "after refused and failed attempts the lock is free again",
+        "expected": "ALLOW",
+        "got": "ALLOW",
+        "hit": true,
+        "detail": "1 deployment(s) landed; action SUBMITTED"
+      }
+    ]
+  }
+}
