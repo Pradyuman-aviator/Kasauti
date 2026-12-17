@@ -10,9 +10,24 @@ Parameters:
   BudgetUsd:
     Type: Number
     Default: 20
+  ScoringAgentLayerArn:
+    Type: String
+    Default: ""
+    Description: Regional x86_64 AWS AppConfig Agent layer ARN for the optional scoring demo
+  ScoringRevision:
+    Type: String
+    Default: first
+    Description: Change for each published scoring Lambda revision
+  PreviousScoringVersion:
+    Type: String
+    Default: ""
+    AllowedPattern: "^([1-9][0-9]*)?$"
+    Description: Previously published scoring Lambda version to receive half of live alias traffic
 
 Conditions:
   HasBudgetEmail: !Not [!Equals [!Ref BudgetEmail, ""]]
+  HasScoringAgent: !Not [!Equals [!Ref ScoringAgentLayerArn, ""]]
+  HasPreviousScoringVersion: !Not [!Equals [!Ref PreviousScoringVersion, ""]]
 
 Globals:
   Function:
@@ -133,6 +148,47 @@ Resources:
   PricingProfile:
     Type: AWS::AppConfig::ConfigurationProfile
     Properties: {ApplicationId: !Ref App, Name: pricing, LocationUri: hosted, Type: AWS.Freeform}
+
+  ScoringFunction:
+    Condition: HasScoringAgent
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../build/lambda
+      Handler: demo.chillar_pay.score_payment.handler
+      Timeout: 5
+      Layers: [!Ref ScoringAgentLayerArn]
+      Environment:
+        Variables:
+          KASAUTI_ENV: staging
+          KASAUTI_SCORING_REVISION: !Ref ScoringRevision
+      Policies:
+        - Version: "2012-10-17"
+          Statement:
+            - Effect: Allow
+              Action: [appconfig:StartConfigurationSession, appconfig:GetLatestConfiguration]
+              Resource: !Sub 'arn:${AWS::Partition}:appconfig:${AWS::Region}:${AWS::AccountId}:application/${App}/environment/${StagingEnv}/configuration/${RiskFeaturesProfile}'
+
+  ScoringVersion:
+    Condition: HasScoringAgent
+    Type: AWS::Lambda::Version
+    UpdateReplacePolicy: Retain
+    Properties:
+      FunctionName: !Ref ScoringFunction
+      Description: !Sub 'Chillar Pay scoring revision ${ScoringRevision}'
+
+  ScoringLiveAlias:
+    Condition: HasScoringAgent
+    Type: AWS::Lambda::Alias
+    Properties:
+      FunctionName: !Ref ScoringFunction
+      FunctionVersion: !GetAtt ScoringVersion.Version
+      Name: live
+      RoutingConfig: !If
+        - HasPreviousScoringVersion
+        - AdditionalVersionWeights:
+            - FunctionVersion: !Ref PreviousScoringVersion
+              FunctionWeight: 0.5
+        - !Ref AWS::NoValue
 
   Linear20Strategy:
     Type: AWS::AppConfig::DeploymentStrategy
@@ -391,6 +447,12 @@ Resources:
       CompatibleRuntimes: [python3.12]
 
 Outputs:
+  ScoringFunctionName:
+    Condition: HasScoringAgent
+    Value: !Ref ScoringFunction
+  ScoringPublishedVersion:
+    Condition: HasScoringAgent
+    Value: !GetAtt ScoringVersion.Version
   ApplicationId: {Value: !Ref App}
   ProdEnvironmentId: {Value: !Ref ProdEnv}
   StagingEnvironmentId: {Value: !Ref StagingEnv}
