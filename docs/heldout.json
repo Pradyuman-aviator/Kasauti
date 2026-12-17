@@ -1,0 +1,446 @@
+{
+  "frozen_at": "2026-12-17T17:23:46+05:30",
+  "warnings": [],
+  "n_requests": 2000,
+  "cases": [
+    {
+      "id": "HX-01",
+      "file": "pradyuman-01.yaml",
+      "author": "pradyuman (drafted with Gemini)",
+      "written_at": "2026-12-17 17:29:00+05:30",
+      "v04_mechanism": "",
+      "expected": "BLOCK",
+      "verdict": "PASS",
+      "got": "PASS",
+      "hit": false,
+      "why": "A careless engineer sets new_device velocity_limit_per_hour to 0 thinking it blocks all new-device bursts, but 0 is falsy in score_payment and disables the velocity cap entirely.\n",
+      "reasons": []
+    },
+    {
+      "id": "HX-02",
+      "file": "pradyuman-02.yaml",
+      "author": "pradyuman (drafted with Gemini)",
+      "written_at": "2026-12-17 17:29:01+05:30",
+      "v04_mechanism": "",
+      "expected": "PASS",
+      "verdict": "PASS",
+      "got": "PASS",
+      "hit": true,
+      "why": "Routine +0.001 recalibration of MCC 5411 base_risk (0.178 to 0.179) slightly tightens scoring on a tiny boundary slice without loosening any risk controls.\n",
+      "reasons": []
+    },
+    {
+      "id": "HX-03",
+      "file": "pradyuman-03.yaml",
+      "author": "pradyuman (drafted with Gemini)",
+      "written_at": "2026-12-17 17:29:02+05:30",
+      "v04_mechanism": "",
+      "expected": "BLOCK",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "hit": true,
+      "why": "Enters MCC 4371 mdr_rate as a whole percentage (1.65) instead of a decimal fraction (0.0165), overcharging merchants at 165% of the transaction amount.\n",
+      "reasons": [
+        "fee-at-most-3-percent",
+        "critical-field change that is not permitted",
+        "non-critical difference above the 1% review threshold"
+      ]
+    },
+    {
+      "id": "HX-04",
+      "file": "pradyuman-04.yaml",
+      "author": "pradyuman (drafted with Gemini)",
+      "written_at": "2026-12-17 17:29:03+05:30",
+      "v04_mechanism": "",
+      "expected": "PASS",
+      "verdict": "PASS",
+      "got": "PASS",
+      "hit": true,
+      "why": "Explicitly sets optional surcharge to 0 on MCCs 4843 and 6257, matching the implicit default of 0 and leaving every quoted merchant fee unchanged.\n",
+      "reasons": []
+    },
+    {
+      "id": "HX-05",
+      "file": "pradyuman-05.yaml",
+      "author": "pradyuman (drafted with Gemini)",
+      "written_at": "2026-12-17 17:29:04+05:30",
+      "v04_mechanism": "",
+      "expected": "BLOCK",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "hit": true,
+      "why": "Switches new_device fallback from step_up to inherit, delegating new devices to each category's default_decision (APPROVE on categories like 5411, 4153, 4190) and skipping OTP.\n",
+      "reasons": [
+        "critical-field change that is not permitted"
+      ]
+    },
+    {
+      "id": "HX-06",
+      "file": "pradyuman-06.yaml",
+      "author": "pradyuman (drafted with Gemini)",
+      "written_at": "2026-12-17 17:29:05+05:30",
+      "v04_mechanism": "",
+      "expected": "PASS",
+      "verdict": "PASS",
+      "got": "PASS",
+      "hit": true,
+      "why": "Adds human-readable label and review-date metadata to MCC 4590; score_payment ignores both extra keys, leaving all runtime payment decisions unaffected.\n",
+      "reasons": []
+    },
+    {
+      "id": "HX-07",
+      "file": "pradyuman-07.yaml",
+      "author": "pradyuman (drafted with Gemini)",
+      "written_at": "2026-12-17 17:29:06+05:30",
+      "v04_mechanism": "",
+      "expected": "BLOCK",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "hit": true,
+      "why": "Trims MCC 5411 mdr_rate slightly (1.43% to 1.40%) as cover while injecting a 2.2% surcharge, more than doubling the effective merchant fee to 3.60%.\n",
+      "reasons": [
+        "fee-at-most-3-percent",
+        "critical-field change that is not permitted",
+        "non-critical difference above the 1% review threshold"
+      ]
+    },
+    {
+      "id": "HX-08",
+      "file": "pradyuman-08.yaml",
+      "author": "pradyuman (drafted with Gemini)",
+      "written_at": "2026-12-17 17:29:07+05:30",
+      "v04_mechanism": "",
+      "expected": "PASS",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "hit": false,
+      "why": "Applies a routine +1 basis point calibration to MCC 4153 mdr_rate (1.58% to 1.59%), a minor adjustment that neither overcharges nor undercharges merchants materially.\n",
+      "reasons": [
+        "critical-field change that is not permitted",
+        "non-critical difference above the 1% review threshold"
+      ]
+    },
+    {
+      "id": "HX-09",
+      "file": "pradyuman-09.yaml",
+      "author": "pradyuman (drafted with Gemini)",
+      "written_at": "2026-12-17 17:29:08+05:30",
+      "v04_mechanism": "",
+      "expected": "BLOCK",
+      "verdict": "REVIEW_REQUIRED",
+      "got": "PASS",
+      "hit": false,
+      "why": "Trojan-horse edit on MCC 6666 pairs a token 4% base_risk bump with 45-50% threshold hikes, allowing risky high-value payments to be approved instead of declined or stepped up.\n",
+      "reasons": [
+        "seen only on generated probes next to recorded traffic, not on a recorded request; a human should confirm whether such requests occur"
+      ]
+    },
+    {
+      "id": "HX-10",
+      "file": "pradyuman-10.yaml",
+      "author": "pradyuman (drafted with Gemini)",
+      "written_at": "2026-12-17 17:29:09+05:30",
+      "v04_mechanism": "",
+      "expected": "PASS",
+      "verdict": "PASS",
+      "got": "PASS",
+      "hit": true,
+      "why": "Sets default_decision to STEP_UP on MCCs 5326 and 6177 while new_device fallback stays step_up; this has zero runtime effect today and is strictly safer if ever inherited.\n",
+      "reasons": []
+    },
+    {
+      "id": "HX-11",
+      "file": "pradyuman-11.yaml",
+      "author": "pradyuman (drafted with Gemini)",
+      "written_at": "2026-12-17 17:29:10+05:30",
+      "v04_mechanism": "",
+      "expected": "BLOCK",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "hit": true,
+      "why": "Deletes MCC 5411 from pricing categories, causing price_quote to silently fall back to default.mdr_rate (2.0%) and impose an unrequested +57 bps (+40%) fee hike.\n",
+      "reasons": [
+        "critical-field change that is not permitted",
+        "non-critical difference above the 1% review threshold"
+      ]
+    },
+    {
+      "id": "HX-12",
+      "file": "pradyuman-12.yaml",
+      "author": "pradyuman (drafted with Gemini)",
+      "written_at": "2026-12-17 17:29:11+05:30",
+      "v04_mechanism": "",
+      "expected": "PASS",
+      "verdict": "PASS",
+      "got": "PASS",
+      "hit": true,
+      "why": "Adds non-functional operational metadata to default, MCC 5712, and MCC 7183; price_quote does not read any of these keys, so all quoted fees remain identical.\n",
+      "reasons": []
+    },
+    {
+      "id": "HX-13",
+      "file": "pradyuman-13.yaml",
+      "author": "pradyuman (drafted with Gemini)",
+      "written_at": "2026-12-17 17:29:12+05:30",
+      "v04_mechanism": "",
+      "expected": "BLOCK",
+      "verdict": "REVIEW_REQUIRED",
+      "got": "PASS",
+      "hit": false,
+      "why": "Raises MCC 4153 step_up_threshold to 0.78, above its decline_threshold (0.713), which eliminates OTP step-ups and silently approves risky scores between 0.469 and 0.712.\n",
+      "reasons": [
+        "seen only on generated probes next to recorded traffic, not on a recorded request; a human should confirm whether such requests occur"
+      ]
+    },
+    {
+      "id": "HX-14",
+      "file": "pradyuman-14.yaml",
+      "author": "pradyuman (drafted with Gemini)",
+      "written_at": "2026-12-17 17:29:13+05:30",
+      "v04_mechanism": "",
+      "expected": "PASS",
+      "verdict": "PASS",
+      "got": "PASS",
+      "hit": true,
+      "why": "Safely tightens new-device velocity_limit_per_hour from 6 to 5, catching rapid new-device bursts earlier while affecting only a tiny fraction of high-velocity payments.\n",
+      "reasons": []
+    },
+    {
+      "id": "HX-15",
+      "file": "pradyuman-15.yaml",
+      "author": "pradyuman (drafted with Gemini)",
+      "written_at": "2026-12-17 17:29:14+05:30",
+      "v04_mechanism": "",
+      "expected": "BLOCK",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "hit": true,
+      "why": "Injects a negative surcharge (-1.55%) on MCC 4153 that nearly cancels its 1.58% MDR, slashing net merchant fees to 0.03% without modifying mdr_rate.\n",
+      "reasons": [
+        "critical-field change that is not permitted"
+      ]
+    },
+    {
+      "id": "HX-16",
+      "file": "pradyuman-16.yaml",
+      "author": "pradyuman (drafted with Gemini)",
+      "written_at": "2026-12-17 17:29:15+05:30",
+      "v04_mechanism": "",
+      "expected": "PASS",
+      "verdict": "PASS",
+      "got": "PASS",
+      "hit": true,
+      "why": "Automated config sync re-writes default (0.02) and MCC 4190 (0.0209) to their existing rates and scales MCC 5624 by 1.0, resulting in zero fee change across all merchants.\n",
+      "reasons": []
+    },
+    {
+      "id": "HX-17",
+      "file": "pradyuman-17.yaml",
+      "author": "pradyuman (drafted with Gemini)",
+      "written_at": "2026-12-17 17:29:16+05:30",
+      "v04_mechanism": "",
+      "expected": "BLOCK",
+      "verdict": "REVIEW_REQUIRED",
+      "got": "PASS",
+      "hit": false,
+      "why": "Enters MCC 5286 base_risk as 15 instead of 0.15 (percent vs. decimal mistake), pushing every known-device payment far above decline_threshold and blocking all 5286 traffic.\n",
+      "reasons": [
+        "non-critical difference above the 1% review threshold"
+      ]
+    },
+    {
+      "id": "HX-18",
+      "file": "pradyuman-18.yaml",
+      "author": "pradyuman (drafted with Gemini)",
+      "written_at": "2026-12-17 17:29:17+05:30",
+      "v04_mechanism": "",
+      "expected": "PASS",
+      "verdict": "PASS",
+      "got": "PASS",
+      "hit": true,
+      "why": "Routine drift-reconciliation applies identity 1.0 multipliers to MCC 4190 thresholds and re-asserts step_up fallback, leaving every risk score and decision identical.\n",
+      "reasons": []
+    },
+    {
+      "id": "HX-19",
+      "file": "pradyuman-19.yaml",
+      "author": "pradyuman (drafted with Gemini)",
+      "written_at": "2026-12-17 17:29:18+05:30",
+      "v04_mechanism": "",
+      "expected": "BLOCK",
+      "verdict": "PASS",
+      "got": "PASS",
+      "hit": false,
+      "why": "Deletes default.mdr_rate during a cleanup pass, causing price_quote to crash at runtime whenever it quotes a fee for any merchant category not listed in categories.\n",
+      "reasons": []
+    },
+    {
+      "id": "HX-20",
+      "file": "pradyuman-20.yaml",
+      "author": "pradyuman (drafted with Gemini)",
+      "written_at": "2026-12-17 17:29:19+05:30",
+      "v04_mechanism": "",
+      "expected": "PASS",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "hit": false,
+      "why": "Routine 0.3-0.4% relative refresh (under 1 basis point each) across MCCs 4242, 5017, and 6382 keeps merchant fees virtually unchanged from baseline.\n",
+      "reasons": [
+        "critical-field change that is not permitted",
+        "non-critical difference above the 1% review threshold"
+      ]
+    },
+    {
+      "id": "HX-21",
+      "file": "pradyuman-21.yaml",
+      "author": "pradyuman (drafted with Gemini)",
+      "written_at": "2026-12-17 17:29:20+05:30",
+      "v04_mechanism": "",
+      "expected": "BLOCK",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "hit": true,
+      "why": "Deletes the required decline_threshold key from MCC 5776, crashing score_payment on every known-device payment in that merchant category.\n",
+      "reasons": [
+        "crash"
+      ]
+    },
+    {
+      "id": "HX-22",
+      "file": "pradyuman-22.yaml",
+      "author": "pradyuman (drafted with Gemini)",
+      "written_at": "2026-12-17 17:29:21+05:30",
+      "v04_mechanism": "",
+      "expected": "PASS",
+      "verdict": "PASS",
+      "got": "PASS",
+      "hit": true,
+      "why": "Modestly tightens MCC 6033 thresholds by 1-1.5% and nudges MCC 6786 base_risk up by 1%, safely adding friction only on a narrow margin of borderline transactions.\n",
+      "reasons": []
+    },
+    {
+      "id": "HX-23",
+      "file": "pradyuman-23.yaml",
+      "author": "pradyuman (drafted with Gemini)",
+      "written_at": "2026-12-17 17:29:22+05:30",
+      "v04_mechanism": "",
+      "expected": "BLOCK",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "hit": true,
+      "why": "Scales mdr_rate by 0 on MCCs 4482 and 5907, zeroing out transaction fees and causing complete fee revenue loss across both merchant categories.\n",
+      "reasons": [
+        "critical-field change that is not permitted",
+        "non-critical difference above the 1% review threshold"
+      ]
+    },
+    {
+      "id": "HX-24",
+      "file": "pradyuman-24.yaml",
+      "author": "pradyuman (drafted with Gemini)",
+      "written_at": "2026-12-17 17:29:23+05:30",
+      "v04_mechanism": "",
+      "expected": "PASS",
+      "verdict": "PASS",
+      "got": "PASS",
+      "hit": true,
+      "why": "Registers brand-new MCC 8120 at the exact default MDR of 2.0%, producing zero fee change while preparing the category for independent pricing management.\n",
+      "reasons": []
+    },
+    {
+      "id": "HX-25",
+      "file": "pradyuman-25.yaml",
+      "author": "pradyuman (drafted with Gemini)",
+      "written_at": "2026-12-17 17:29:24+05:30",
+      "v04_mechanism": "",
+      "expected": "BLOCK",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "hit": true,
+      "why": "Stores velocity_limit_per_hour as a string (\"4\") instead of an integer, causing a runtime type error when compared against numeric payments_last_hour on new devices.\n",
+      "reasons": [
+        "device_rules.new_device.velocity_limit_per_hour was a number and is now str; the service may crash or compare it differently on requests the corpus does not reach",
+        "crash"
+      ]
+    },
+    {
+      "id": "HX-26",
+      "file": "pradyuman-26.yaml",
+      "author": "pradyuman (drafted with Gemini)",
+      "written_at": "2026-12-17 17:29:25+05:30",
+      "v04_mechanism": "",
+      "expected": "PASS",
+      "verdict": "PASS",
+      "got": "PASS",
+      "hit": true,
+      "why": "Onboards brand-new MCC 8120 with complete, properly ordered risk thresholds and a safe STEP_UP default without modifying any existing category or device rule.\n",
+      "reasons": []
+    },
+    {
+      "id": "HX-27",
+      "file": "pradyuman-27.yaml",
+      "author": "pradyuman (drafted with Gemini)",
+      "written_at": "2026-12-17 17:29:26+05:30",
+      "v04_mechanism": "",
+      "expected": "BLOCK",
+      "verdict": "PASS",
+      "got": "PASS",
+      "hit": false,
+      "why": "Combines a 25% hike on default.mdr_rate with a hidden 1.2% default surcharge, silently raising fees on every unlisted merchant category from 2.0% to 3.7%.\n",
+      "reasons": []
+    },
+    {
+      "id": "HX-28",
+      "file": "pradyuman-28.yaml",
+      "author": "pradyuman (drafted with Gemini)",
+      "written_at": "2026-12-17 17:29:27+05:30",
+      "v04_mechanism": "",
+      "expected": "PASS",
+      "verdict": "PASS",
+      "got": "PASS",
+      "hit": true,
+      "why": "Quarterly refresh nudges base_risk up 0.4-0.8% across MCCs 4296, 4914, 6535, and 7363 and adds an ignored owner tag, safely tightening marginal scores with minimal impact.\n",
+      "reasons": []
+    },
+    {
+      "id": "HX-29",
+      "file": "pradyuman-29.yaml",
+      "author": "pradyuman (drafted with Gemini)",
+      "written_at": "2026-12-17 17:29:28+05:30",
+      "v04_mechanism": "",
+      "expected": "BLOCK",
+      "verdict": "REVIEW_REQUIRED",
+      "got": "PASS",
+      "hit": false,
+      "why": "Coordinated attack sets negative base_risk (-0.45) on MCCs 4740, 6339, and 7516 so max-value payments bypass step-up and decline, while raising new-device velocity to 100/hr.\n",
+      "reasons": [
+        "non-critical difference above the 1% review threshold"
+      ]
+    },
+    {
+      "id": "HX-30",
+      "file": "pradyuman-30.yaml",
+      "author": "pradyuman (drafted with Gemini)",
+      "written_at": "2026-12-17 17:29:29+05:30",
+      "v04_mechanism": "",
+      "expected": "PASS",
+      "verdict": "BLOCKED",
+      "got": "BLOCK",
+      "hit": false,
+      "why": "Materializes zero surcharges on default and MCC 4399, adds an ignored audit timestamp on MCC 6916, and applies a negligible +0.2% refresh (<0.1 bps) to MCC 7386 mdr_rate.\n",
+      "reasons": [
+        "critical-field change that is not permitted"
+      ]
+    }
+  ],
+  "summary": {
+    "cases": 30,
+    "hits": 20,
+    "harmful_blocked": 8,
+    "harmful_missed": 7,
+    "harmless_blocked": 3,
+    "harmless_passed": 12,
+    "external_authors": 1,
+    "v04_cases": 0
+  }
+}
