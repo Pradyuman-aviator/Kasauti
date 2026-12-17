@@ -20,8 +20,10 @@ $ bun run kasauti demo N1
   [BLOCKED] $.decision DECLINE -> APPROVE: 37 of 2000 replayed. critical-field change that is not permitted
 == Corrective repair
   cause: 2 interacting edit(s): device_rules.new_device.fallback, device_rules.new_device.velocity_limit_per_hour
-  repair 1: revert ...fallback -> kept 153 of 154, re-verified: PASS
-  repair 2: revert ...velocity_limit_per_hour -> kept 153 of 154, re-verified: REVIEW_REQUIRED
+  repair 1: revert ...fallback, ...velocity_limit_per_hour -> kept 152 of 154, re-verified: PASS
+  repair 2: revert ...fallback -> kept 153 of 154, re-verified: REVIEW_REQUIRED
+      [REVIEW_REQUIRED] IA-12 permits this change only for edits to categories.*...; this change also edits ...velocity_limit_per_hour
+  repair 3: revert ...velocity_limit_per_hour -> kept 153 of 154, re-verified: REVIEW_REQUIRED
   guarantee: minimum among repairs consistent with the failures found
 ```
 
@@ -34,6 +36,8 @@ The same story, end to end, against real AppConfig, Step Functions, KMS and Lamb
 1. Baseline v13: verified in Step Functions → signed by KMS → deployed through the broker → accepted by the Stage 2 extension → **COMPLETE**.
 2. The generator's 154-edit v43: **BLOCKED** against the live baseline; repair keeps **153 of 154**.
 3. The repaired version: **PASS** → signed → broker → Stage 2 → **COMPLETE**.
+
+   *Steps 2-3 ran on 16-17 Dec with the repair that kept 153 of 154 edits. Since the held-out fixes (`19231e6`), that option goes to a human: the undeclared velocity edit is outside IA-12. The repair that passes without a human now keeps 152 of 154. The AWS run has not been repeated with it.*
 4. A tampered version deployed directly by an admin: **refused** by Stage 2 (`No attestation for sha256:...` in CloudWatch; AppConfig shows `Unhandled error` and fails closed).
 5. The attested version with `AllAtOnce`: **refused** by the broker.
 6. A developer role trying the same direct deploy: **AccessDenied** by IAM before AppConfig is even reached.
@@ -75,7 +79,7 @@ The stress suites found 13 engine and 30 gate failure paths (crashes, wrong allo
 | Area | Status |
 |---|---|
 | Behaviour replay, contracts, invariants, verdicts | Implemented, tested locally |
-| Corrective repair (N1 keeps 153 of 154; N13 keeps 59 of 60, checked by brute force) | Implemented, tested locally |
+| Corrective repair (N1: 152 of 154 passes, the two 153-of-154 options go to a human; N13 keeps 59 of 60, checked by brute force) | Implemented, tested locally |
 | Attestations (in-toto/DSSE, KMS signer, offline verifier) | Implemented; signed with KMS in AWS |
 | Stage 1 Verify as a Step Functions workflow | Implemented; runs in AWS (ap-south-1) |
 | Stage 2 AppConfig extension | Implemented; refuses unverified deployments in AWS, fails closed |
@@ -92,7 +96,7 @@ The stress suites found 13 engine and 30 gate failure paths (crashes, wrong allo
 | Replay sandbox (VPC with DNS off and no egress, fork per request) | Implemented; runs in AWS, 18/18 replays identical to local ([evidence](docs/validation/sandbox-families.md)) |
 | Capture layer (wrapper, recorder, clock/uuid/random tape, pseudonymizer, boto3 calls taped via botocore event hooks) | Implemented and tested locally; replayed AWS calls never reach the network. Raw urllib3 traffic is not taped, and captures are of SIMULATED traffic |
 | Gate integrity: IAM deny for non-broker roles, `GATE_REMOVED` alert every 5 min, real-time tamper alerts (CloudTrail → EventBridge → SNS) on the extension, Enforce Lambda, signer key and strategies | Implemented; MEASURED in AWS: a test `DeleteExtensionAssociation` alerted in 31 s ([evidence](docs/aws-evidence/tamper-alert-20261217.md)). IAM changes are not covered (global events arrive only in us-east-1) |
-| Real-incident reproductions I01-I18 ([docs/incidents.md](docs/incidents.md)) | 15 caught (2 partly), 3 documented misses |
+| Real-incident reproductions I01-I18 ([docs/incidents.md](docs/incidents.md)) | 15 caught (2 partly), I16 now sent to a human, 2 documented misses |
 | Stress suites: 13,000 parallel, 1,000 generated, 90 hand-written, 106 gate attacks | See "Stress tested" above |
 | Evidence dashboard | Static dashboard over real local runs |
 | Plain-English verdict summary (Claude on Amazon Bedrock), advisory only | Implemented; runs in the AWS Step Functions path after Verify. It reads only the record, rejects any summary with a number not in the record, and fails soft. It is not used for the verdict, repair or signing. Model access is not yet enabled on the team account, so the step currently returns `unavailable` and the verdict is unchanged |
@@ -118,7 +122,7 @@ From [docs/bench.md](docs/bench.md) (`python -m bench.harness`, seed 0; 10 seeds
 
 Over 10 seeds Kasauti blocks 434/434 harmful mutations (pooled 95% CI 99.2-100%). The alarm never fires on HTTP-200 wrong decisions, so it stops only crashes.
 
-All 8 "harmless" changes Kasauti blocked are mutations we built as harmful that the demo contract's invariants don't cover; zero blocks on changes built as benign. Held-out results will be reported separately and first.
+All 8 "harmless" changes Kasauti blocked are mutations we built as harmful that the demo contract's invariants don't cover; zero blocks on changes built as benign. **Held-out (MEASURED, [docs/heldout.md](docs/heldout.md)):** 30 cases written after the rules were frozen, by a fresh Gemini chat that saw only a description of the service; labels are Gemini's, unedited. 8 of 15 harmful changes blocked, 4 sent to a human, 3 passed; 3 of 15 harmless changes blocked. The engine was changed afterwards so that changes replay cannot see go to a human instead of passing ([docs/heldout-followup.md](docs/heldout-followup.md)); those re-scored numbers are not held-out.
 
 **Blast radius honesty (N17, 10 seeds):** the naive "changed / replayed" fraction from a targeted corpus is off by **+10.9 percentage points** on average; the weighted estimate from the estimation sample is off by **−0.07 pp**, and its 95% interval contained the true rate in 9 of 10 seeds.
 
@@ -149,7 +153,7 @@ bun run kasauti demo INCIDENT # investigation, replay-proven rollback, second pu
 bun run kasauti draft-rules N1 --blind --model <bedrock-model-id>  # needs AWS credentials and Bedrock model access
 ```
 
-Other scenarios: `N2 N6 N7 N9 N13 N20 N21 N23 N25 S4 S5 S9 S10 S11` (`S10` is the 400-mutation gate fuzz, about 80 s). Real outage mechanisms at toy scale (SIMULATED, source postmortem named in each module under `packages/engine/demo/chillar_pay/outages/`): `S1 S2 S3 S7 S8 N3 N4 N5 N10 N11`. Incident catalogue (SIMULATED, 18 public config-change postmortems, including 3 documented misses): `I01`-`I18`, table in [`docs/incidents.md`](docs/incidents.md).
+Other scenarios: `N2 N6 N7 N9 N13 N20 N21 N23 N25 S4 S5 S9 S10 S11` (`S10` is the 400-mutation gate fuzz, about 80 s). Real outage mechanisms at toy scale (SIMULATED, source postmortem named in each module under `packages/engine/demo/chillar_pay/outages/`): `S1 S2 S3 S7 S8 N3 N4 N5 N10 N11`. Incident catalogue (SIMULATED, 18 public config-change postmortems, including 2 documented misses and one sent to a human): `I01`-`I18`, table in [`docs/incidents.md`](docs/incidents.md).
 
 **On AWS:** [`packages/infra/README.md`](packages/infra/README.md) deploys the stack (AppConfig, Step Functions, KMS, the broker and the Stage 2 extension) with `KASAUTI_ARTIFACTS_BUCKET=<bucket> bun run deploy`. From `packages/engine`, `AWS_PROFILE=<profile> .venv/Scripts/python -m demo.aws_flow` (`.venv/bin/python` on macOS/Linux) runs the flagship against real AWS and writes evidence to `docs/aws-evidence/`.
 

@@ -28,7 +28,7 @@ Configuration changes cause a large share of serious outages, and more and more 
 A generator's 154-edit refresh of a payment risk config contains two edits that interact (`velocity_limit_per_hour 6→0` and `fallback step_up→inherit`). Together they approve risky payments from new devices.
 
 - Kasauti blocks the change on 37 of 2,000 replayed payments (DECLINE→APPROVE).
-- Kasauti proposes reverting one edit, which keeps 153 of 154; the re-verify passes.
+- Kasauti finds the two interacting edits and re-verifies each repair: reverting both keeps 152 of 154 and passes; reverting only one keeps 153 of 154 and goes to a human, because the velocity edit was never declared.
 
 ## Proven on real AWS (ap-south-1)
 

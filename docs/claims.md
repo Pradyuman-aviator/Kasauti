@@ -10,8 +10,8 @@ Labels: **MEASURED** (our own runs) · **ESTIMATED** (extrapolated, assumptions 
 |---|---|---|
 | The v43 refresh (154 edits) is BLOCKED: `no-new-risky-approvals` broken on 37 of 2,000 replayed payments, DECLINE -> APPROVE | MEASURED on SIMULATED traffic | `python -m kasauti.cli demo N1`; `tests/integration/test_n1_flagship.py` |
 | JSON Schema passes the same v43; every response is HTTP 200 | MEASURED | `bench/harness.py` B1 baseline; N1 replay records |
-| Cause found: 2 interacting edits of 154; reverting either clears it | MEASURED | `demo N1` repair output; `tests/integration/test_n1_flagship.py::test_repair_offers_two_153_of_154_options` |
-| Corrective repair keeps 153 of 154 edits; option 1 re-verifies PASS, option 2 REVIEW_REQUIRED | MEASURED | same |
+| Cause found: 2 interacting edits of 154; reverting either clears it | MEASURED | `demo N1` repair output; `tests/integration/test_n1_flagship.py::test_repair_offers_152_pass_then_two_153_for_review` |
+| Corrective repair: reverting both interacting edits keeps 152 of 154 and re-verifies PASS; reverting either one keeps 153 of 154 and goes to a human (REVIEW_REQUIRED) | MEASURED | same |
 | Repair guarantee is "minimum among repairs consistent with the failures found", not "optimal" | Design statement | `kasauti/repair/search.py` docstring |
 | Pricing unit slip (0.018 -> 1.8) BLOCKED by `fee <= 3% of amount` | MEASURED on SIMULATED traffic | `demo N2` |
 | Empty cleanup selector: "Authorized <= 5. Effect 1,100 of 4,306. BLOCKED." | MEASURED on SIMULATED inventory | `demo S6`; `tests/integration/test_scope_and_pricing.py` |
@@ -22,7 +22,7 @@ Labels: **MEASURED** (our own runs) · **ESTIMATED** (extrapolated, assumptions 
 | Mixed old/new versions during rollout break `fee charged == fee quoted`; each version alone is consistent | MEASURED | `demo N20` |
 | A kill switch that works on code v17 is BROKEN on v18; activating it is BLOCKED | MEASURED | `demo N21` |
 | An expiring certificate and an unsupported API version are BLOCKED; a throttled lookup is INCONCLUSIVE | MEASURED with fixtures | `demo N23` |
-| Toy reproductions of 18 public config-change incidents: 15 BLOCKED as expected (2 of them partial catches), 3 documented misses (I16-I18) that PASS | MEASURED on SIMULATED services and traffic; incident facts RESEARCH-BACKED (postmortem links) | `demo I01`..`demo I18`; `docs/incidents.md`; `tests/integration/test_incident_catalogue.py` |
+| Toy reproductions of 18 public config-change incidents: 15 BLOCKED as expected (2 of them partial catches), I16 sent to a human (REVIEW_REQUIRED), 2 documented misses (I17, I18) that PASS | MEASURED on SIMULATED services and traffic; incident facts RESEARCH-BACKED (postmortem links) | `demo I01`..`demo I18`; `docs/incidents.md`; `tests/integration/test_incident_catalogue.py` |
 
 ## Enforcement
 
@@ -52,7 +52,7 @@ Labels: **MEASURED** (our own runs) · **ESTIMATED** (extrapolated, assumptions 
 | Zero blocks on mutations built as benign; 8 blocks on mutations built as harmful that the demo contract's invariants don't cover | MEASURED | `docs/bench.md` "Harmless changes that each gate blocked" |
 | Spec-only unit tests block 20/42, mined historical invariants 42/42 with 28/98 false blocks, alarm-based rollback 10/42 (crashes only); 1312 SIMULATED wrong decisions served with no gate vs 0 with Kasauti | MEASURED (rollout SIMULATED), seed 0 | `docs/bench.md` main table and B5 section |
 | Over 10 seeds Kasauti blocks 434/434 harmful mutations (pooled CI 99.2-100%), 66/966 false blocks (seed 0: all 8 on mutations built as harmful that the contract does not cover) | MEASURED, SIMULATED traffic | `docs/bench.md` "Seeds" |
-| Corrective repair keeps 153 of 154 edits vs 152 when removing the whole failure-inducing set (C1); single-request replay misses N18 and N19 (C3) | MEASURED | `docs/bench.md` "Component baselines" |
+| Corrective repair keeps 153 of 154 edits vs 152 when removing the whole failure-inducing set (C1, measured before `19231e6`; since then the 153 options go to a human and 152 is the option that passes); single-request replay misses N18 and N19 (C3) | MEASURED | `docs/bench.md` "Component baselines" |
 | Blind retry on timeout (C4) makes 1 duplicate deployment across 4 injected faults, broker reconciliation 0; "metric at baseline for 10 min" (C5) marks 4/80 unrecovered cases VERIFIED, Kasauti 0/80 (verifies 20/40 recovered ones); never blocking on generated evidence (C6) passes 2/3 harmful access-policy changes, Kasauti 0/3, same benign blocks (1/5) | MEASURED on SIMULATED inputs | `docs/bench.md` "Component baselines" |
 | Held-out results | Not yet produced | `bench/heldout/` after the Sat 12:00 rules freeze |
 
