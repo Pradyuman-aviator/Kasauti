@@ -145,7 +145,11 @@ def test_i14_caught_only_through_the_cost_field():
     raw = dict(inp.contract.raw)
     raw["fields"] = {k: v for k, v in raw["fields"].items() if k != "$.cost.db_queries"}
     without_cost = Contract.from_dict(raw)
-    assert verify(dataclasses.replace(inp, contract=without_cost)).verdict == "PASS"
+    res = verify(dataclasses.replace(inp, contract=without_cost))
+    # replay alone no longer sees it; the static type check (int -> str) still blocks it
+    assert _fields(res) == set()
+    assert [(r["id"], r["path"]) for r in res.reasons] == [("type-changed", "feed_cache_ttl_s")]
+    assert res.verdict == "BLOCKED"
 
 
 def test_i15_invariant_does_the_work():

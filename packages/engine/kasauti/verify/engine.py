@@ -20,6 +20,7 @@ from kasauti.compare.contract import MISSING, Contract, get_path
 from kasauti.verify.local_replay import Behaviour, Handler, run_one, snapshot
 
 ORDER = {"PASS": 0, "REVIEW_REQUIRED": 1, "INCONCLUSIVE": 2, "BLOCKED": 3}
+MAX_CONFIG_DEPTH = 64  # deeper than any real config; deeper input is refused before anything recurses
 
 
 @dataclass
@@ -62,6 +63,13 @@ def verify(inp: VerifyInput, *, baseline_replays: Sequence[Behaviour] | None = N
     """Verify a candidate, optionally reusing a single-pass benchmark baseline."""
     if baseline_replays is not None and (inp.noise_runs or len(baseline_replays) != len(inp.corpus)):
         raise ValueError("Cached baseline requires one observation per request with noise runs disabled")
+    depth = _depth(inp.candidate)
+    if depth > MAX_CONFIG_DEPTH:
+        reason = {"kind": "static", "id": "config-too-deep", "depth": depth, "effect": "BLOCKED",
+                  "why": f"candidate config nests deeper than {MAX_CONFIG_DEPTH} levels; refused before replay"}
+        res = Result("BLOCKED", [reason], [], [], [], [], len(inp.corpus))
+        res.record = {"verdict": "BLOCKED", "reasons": [reason], "candidate_version": str(inp.candidate_version)}
+        return res
     contract = inp.contract.with_intents(inp.change_request)
     base_snap = snapshot(inp.profile, inp.baseline, inp.baseline_version)
     cand_snap = snapshot(inp.profile, inp.candidate, inp.candidate_version)
@@ -171,6 +179,11 @@ def verify(inp: VerifyInput, *, baseline_replays: Sequence[Behaviour] | None = N
     for path in _non_finite(inp.candidate):
         reasons.append({"kind": "static", "id": "non-finite-number", "path": path, "effect": "BLOCKED",
                         "why": f"{path} is NaN or infinite; JSON cannot carry it and comparisons with it are always false"})
+    for path, old, new in _type_changes(inp.baseline, inp.candidate):
+        reasons.append({"kind": "static", "id": "type-changed", "path": path, "from": type(old).__name__,
+                        "to": type(new).__name__, "effect": "BLOCKED",
+                        "why": f"{path} was a number and is now {type(new).__name__}; the service may crash or "
+                               "compare it differently on requests the corpus does not reach"})
     budget = float((contract.raw or {}).get("stricter_max_share", 0.05)) if isinstance(contract.raw, dict) else 0.05
     for (fld, cls), ids in sorted(stricter_by_cls.items()):
         share = len(ids) / max(class_size[cls], 1)
@@ -252,14 +265,65 @@ def _as_failure(b: Behaviour) -> Behaviour:
     return b
 
 
-def _non_finite(cfg: Any, path: str = "") -> list[str]:
-    if isinstance(cfg, float) and not math.isfinite(cfg):
-        return [path or "$"]
-    if isinstance(cfg, dict):
-        return [p for k, v in cfg.items() for p in _non_finite(v, f"{path}.{k}" if path else str(k))]
-    if isinstance(cfg, list):
-        return [p for i, v in enumerate(cfg) for p in _non_finite(v, f"{path}.{i}")]
-    return []
+def _leaves(cfg: Any) -> list[tuple[str, Any]]:
+    """Every (path, leaf) of a JSON-like value, without recursion."""
+    out: list[tuple[str, Any]] = []
+    stack: list[tuple[str, Any]] = [("", cfg)]
+    while stack:
+        path, v = stack.pop()
+        if isinstance(v, dict):
+            stack.extend((f"{path}.{k}" if path else str(k), x) for k, x in v.items())
+        elif isinstance(v, list):
+            stack.extend((f"{path}.{i}", x) for i, x in enumerate(v))
+        else:
+            out.append((path or "$", v))
+    return out
+
+
+def _depth(cfg: Any) -> int:
+    best, stack = 0, [(cfg, 0)]
+    while stack:
+        v, d = stack.pop()
+        best = max(best, d)
+        if best > MAX_CONFIG_DEPTH:
+            return best
+        if isinstance(v, dict):
+            stack.extend((x, d + 1) for x in v.values())
+        elif isinstance(v, list):
+            stack.extend((x, d + 1) for x in v)
+    return best
+
+
+def _non_finite(cfg: Any) -> list[str]:
+    return sorted(p for p, v in _leaves(cfg) if isinstance(v, float) and not math.isfinite(v))
+
+
+def _is_number(v: Any) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
+def _type_changes(base: Any, cand: Any) -> list[tuple[str, Any, Any]]:
+    """Paths that hold a number in the baseline and a string, bool, list or object in the candidate.
+
+    null is left to replay: it usually means "unset", and code that never reads the field is unaffected."""
+    if not isinstance(cand, (dict, list)):
+        return []
+    out = []
+    for path, old in _leaves(base):
+        if not _is_number(old):
+            continue
+        node: Any = cand
+        for k in path.split("."):
+            if isinstance(node, dict) and k in node:
+                node = node[k]
+            elif isinstance(node, list) and k.isdigit() and int(k) < len(node):
+                node = node[int(k)]
+            else:
+                node = MISSING
+                break
+        if node is not MISSING and node is not None and not _is_number(node):
+            out.append((path, old, node))
+    return sorted(out, key=lambda x: x[0])
 
 
 def _j(v: Any) -> Any:
