@@ -24,7 +24,6 @@ import math
 import random
 import time
 from collections.abc import Callable
-from collections.abc import Callable
 from typing import Any
 
 from demo.chillar_pay import data
