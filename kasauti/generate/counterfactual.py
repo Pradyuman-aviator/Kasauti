@@ -18,6 +18,10 @@ from __future__ import annotations
 
 import dataclasses
 import itertools
+import math
+import random
+from collections.abc import Callable, Iterable
+from copy import deepcopy
 from typing import Any
 
 from kasauti.compare.expr import evaluate
@@ -28,8 +32,10 @@ HARD = {"security", "financial", "correctness"}
 
 
 def generate(domain: dict[str, list[Any]], candidate_values: dict[str, list[Any]] | None = None,
-             limit: int = 500) -> list[dict[str, Any]]:
-    """Full product of the (small) request domain plus candidate-only values."""
+             limit: int = 500, *, seed: int | None = None) -> list[dict[str, Any]]:
+    """Enumerate a bounded product, or sample it without replacement for property tests."""
+    if limit < 0:
+        raise ValueError("Generation limit must be nonnegative")
     dims = {k: list(v) for k, v in domain.items()}
     for k, vals in (candidate_values or {}).items():
         combined = []
@@ -38,12 +44,42 @@ def generate(domain: dict[str, list[Any]], candidate_values: dict[str, list[Any]
                 combined.append(value)
         dims[k] = combined
     keys = sorted(dims)
-    out = []
-    for i, combo in enumerate(itertools.product(*(dims[k] for k in keys))):
-        if i >= limit:
-            break
-        out.append({"id": f"gen_{i:04d}", **dict(zip(keys, combo, strict=True))})
-    return out
+    choices = [dims[key] for key in keys]
+    if seed is None:
+        combos = itertools.islice(itertools.product(*choices), limit)
+        return [{"id": f"gen_{i:04d}", **dict(zip(keys, values, strict=True))} for i, values in enumerate(combos)]
+
+    size = math.prod(map(len, choices))
+    rng = random.Random(seed)
+    chosen: dict[int, None] = {}
+    for upper in range(max(0, size - limit), size):
+        index = rng.randrange(upper + 1)
+        chosen[upper if index in chosen else index] = None
+    requests = []
+    for index in chosen:
+        offset = index
+        request = {}
+        for key in reversed(keys):
+            offset, position = divmod(offset, len(dims[key]))
+            request[key] = deepcopy(dims[key][position])
+        requests.append({**request, "id": f"property_{index}"})
+    return requests
+
+
+def metamorphic_cases(
+    seeds: Iterable[dict[str, Any]],
+    transforms: Iterable[Callable[[dict[str, Any]], dict[str, Any]]],
+    *,
+    limit: int = 500,
+) -> list[dict[str, Any]]:
+    """Transform seed requests independently for checking contract invariants."""
+    if limit < 0:
+        raise ValueError("Generation limit must be nonnegative")
+    variants = tuple(transforms)
+    if not variants:
+        return []
+    changes = (transform(deepcopy(seed)) for seed in seeds for transform in variants)
+    return [{**case, "id": f"metamorphic_{i}"} for i, case in enumerate(itertools.islice(changes, limit))]
 
 
 def preconditions_hold(req: dict[str, Any], preconditions: list[str], domain: dict[str, Any]) -> bool:
