@@ -96,8 +96,24 @@ Resources:
     Type: AWS::AppConfig::Environment
     Properties: {ApplicationId: !Ref App, Name: staging}
 
+  RiskFeaturesValidator:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../build/lambda
+      Handler: kasauti.rules.risk_features.appconfig_validator
+      Timeout: 5
+
+  RiskFeaturesValidatorPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !GetAtt RiskFeaturesValidator.Arn
+      Principal: appconfig.amazonaws.com
+      SourceAccount: !Ref AWS::AccountId
+
   RiskFeaturesProfile:
     Type: AWS::AppConfig::ConfigurationProfile
+    DependsOn: RiskFeaturesValidatorPermission
     Properties:
       ApplicationId: !Ref App
       Name: risk-features
@@ -105,7 +121,14 @@ Resources:
       Type: AWS.Freeform
       Validators:
         - Type: JSON_SCHEMA
-          Content: '{"type": "object", "required": ["device_rules", "categories"], "properties": {"device_rules": {"type": "object"}, "categories": {"type": "object"}}}'
+          Content: >-
+            {"type":"object","required":["device_rules","categories"],"properties":{
+            "device_rules":{"type":"object","required":["new_device"],"properties":{
+            "new_device":{"type":"object","required":["velocity_limit_per_hour","fallback"],"properties":{
+            "velocity_limit_per_hour":{"type":"integer","minimum":0},"fallback":{"enum":["step_up","inherit"]}}}}},
+            "categories":{"type":"object","minProperties":1}}}
+        - Type: LAMBDA
+          Content: !GetAtt RiskFeaturesValidator.Arn
 
   PricingProfile:
     Type: AWS::AppConfig::ConfigurationProfile
@@ -213,6 +236,7 @@ Resources:
             Type: Choice
             Choices:
               - {Variable: $.verdict, StringEquals: PASS, Next: Attest}
+              - {Variable: $.static_blocked, BooleanEquals: true, Next: Blocked}
               - {Variable: $.verdict, StringEquals: BLOCKED, Next: Repair}
               - {Variable: $.verdict, StringEquals: REVIEW_REQUIRED, Next: NeedsReview}
             Default: Inconclusive

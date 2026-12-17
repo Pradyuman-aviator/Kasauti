@@ -8,7 +8,7 @@ and check the resilience contract (attempts, time to outcome, fail-safe).
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -18,6 +18,18 @@ from kasauti.faults.plan import FaultPlan
 from kasauti.sequences.store import Store, Table, Unsupported
 
 Handler = Callable[[dict[str, Any], Any], dict[str, Any]]
+Step = tuple[str, dict[str, Any]]
+
+
+def reconstruct_sequences(events: Iterable[Step], correlation_key: str) -> list[list[Step]]:
+    """Group chronological events by their explicit correlation key."""
+    by_key: dict[str, list[Step]] = {}
+    for service, request in events:
+        key = request.get(correlation_key)
+        if not isinstance(key, str) or not key:
+            raise Unsupported(f"missing or invalid sequence correlation key: {correlation_key}")
+        by_key.setdefault(key, []).append((service, request))
+    return list(by_key.values())
 
 
 @dataclass
@@ -75,20 +87,21 @@ def verify_sequences(sequences: list[list[tuple[str, dict[str, Any]]]], handlers
         if [r["body"] for r in single_b.responses] != [r["body"] for r in single_c.responses]:
             single_diff += 1
         for inv in invariants:
-            if inv.violations(c.store) and not inv.violations(b.store):
+            if set(inv.violations(c.store)) - set(inv.violations(b.store)):
                 viol[inv.id] = viol.get(inv.id, 0) + 1
     for iid, n in viol.items():
         reasons.append({"kind": "state_invariant", "id": iid, "sequences": n, "of": len(sequences), "effect": "BLOCKED"})
-    verdict = "BLOCKED" if reasons else ("INCONCLUSIVE" if unsupported == len(sequences) else "PASS")
+    verdict = "BLOCKED" if reasons else ("INCONCLUSIVE" if unsupported or not sequences else "PASS")
     return {"verdict": verdict, "reasons": reasons, "unsupported": unsupported,
             "single_request_differences": single_diff, "sequences": len(sequences)}
 
 
 def run_with_faults(handler: Handler, req: dict[str, Any], snapshot: dict[str, Any], plan: FaultPlan) -> dict[str, Any]:
-    ctx = io.IOContext(Store(), faults=plan)
+    ctx = io.IOContext(Store(), faults=plan, request_id=str(req.get("payment_id", req.get("id", ""))))
     with config_override(snapshot), io.io_context(ctx):
         resp = handler(req, None)
-    return {"body": resp["body"], "attempts": dict(ctx.attempts), "time_ms": ctx.clock_ms}
+    return {"body": resp["body"], "attempts": dict(ctx.attempts), "time_ms": ctx.clock_ms,
+            "failed_dependencies": sorted(ctx.failed_dependencies)}
 
 
 def verify_faults(handler: Handler, requests: list[dict[str, Any]], baseline: dict[str, Any],
@@ -100,16 +113,21 @@ def verify_faults(handler: Handler, requests: list[dict[str, Any]], baseline: di
         for req in requests:
             b = run_with_faults(handler, req, baseline, plan)
             c = run_with_faults(handler, req, candidate, plan)
-            att_c, att_b = max(c["attempts"].values() or [0]), max(b["attempts"].values() or [0])
-            worst[plan.id] = {"baseline_attempts": att_b, "candidate_attempts": att_c,
-                              "baseline_time_ms": b["time_ms"], "candidate_time_ms": c["time_ms"]}
+            att_c, att_b = sum(c["attempts"].values()), sum(b["attempts"].values())
+            metrics = {"baseline_attempts": att_b, "candidate_attempts": att_c,
+                       "baseline_time_ms": b["time_ms"], "candidate_time_ms": c["time_ms"]}
+            maxima = worst.setdefault(plan.id, {})
+            for metric, value in metrics.items():
+                maxima[metric] = max(value, maxima.get(metric, 0))
+            allowed_on_failure = resilience["on_dependency_failure"]["decision_in"]
+            unsafe_candidate = plan.dependency in c["failed_dependencies"] and c["body"].get("decision") not in allowed_on_failure
+            unsafe_baseline = plan.dependency in b["failed_dependencies"] and b["body"].get("decision") not in allowed_on_failure
             checks = {
                 "attempts_per_request_max": att_c > resilience["attempts_per_request_max"]
                 and att_b <= resilience["attempts_per_request_max"],
                 "time_to_outcome_ms_max": c["time_ms"] > resilience["time_to_outcome_ms_max"]
                 and b["time_ms"] <= resilience["time_to_outcome_ms_max"],
-                "fail_safe": c["body"].get("decision") not in resilience["on_dependency_failure"]["decision_in"]
-                and b["body"].get("decision") in resilience["on_dependency_failure"]["decision_in"],
+                "fail_safe": unsafe_candidate and not unsafe_baseline,
             }
             for k, broken in checks.items():
                 if broken:

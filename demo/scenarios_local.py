@@ -56,6 +56,9 @@ def print_result(title: str, res: Any) -> None:
 
 def run_scenario(name: str) -> dict[str, Any]:
     name = name.upper()
+    if name == "N20":
+        from demo.mixed_versions import run_n20
+        return run_n20()
     if name in ("N21", "N23"):
         from demo import decay_refs_scenarios
         return getattr(decay_refs_scenarios, f"run_{name.lower()}")()
