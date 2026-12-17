@@ -68,6 +68,79 @@ def test_independent_authorization_turns_review_into_pass_for_fallback_alone():
     assert verify(only_fallback).verdict == "REVIEW_REQUIRED"
     s = store(AGENT)
     s.authorize_intent("CR-881", "INT-1", OWNER, "new devices inherit merchant default from today")
-    cr = {"intents": [dict(V43_CHANGE_REQUEST["intents"][0], authorized=True)]}
+    cr = s.change_request_for_verification("CR-881")
     assert verify(dataclasses.replace(only_fallback, change_request=cr)).verdict == "PASS"
+    s.weaken("risk-features", OWNER, "relax for separate business review", drop_invariant)
+    cr = s.change_request_for_verification("CR-881")
+    requires_review = verify(dataclasses.replace(
+        only_fallback, contract=Contract.from_dict(s.contracts["risk-features"]), change_request=cr
+    ))
+    assert requires_review.verdict == "REVIEW_REQUIRED"
+    assert requires_review.reasons[0]["id"] == "policy-weakened-after-proposal"
     assert isinstance(only_fallback.contract, Contract)
+
+
+def test_agent_cannot_weaken_policy_by_calling_strengthen():
+    s = store(AGENT)
+    before = s.digest()
+    with pytest.raises(PolicyRefusal, match="permission boundary"):
+        s.strengthen("risk-features", AGENT, drop_invariant)
+    with pytest.raises(PolicyRefusal, match="only add invariants"):
+        s.strengthen("risk-features", OWNER, drop_invariant)
+    assert s.digest() == before
+    assert not s.audit
+
+
+def test_owner_may_strengthen_policy_by_removing_standing_permissions():
+    s = store(AGENT)
+    before = s.digest()
+    after = s.strengthen("risk-features", OWNER, lambda config: config.update(permitted_changes=[]))
+    assert before != after == s.digest()
+    assert s.audit[-1]["action"] == "strengthen"
+
+
+def test_author_cannot_use_assumable_role_for_approval_or_weakening():
+    author = Principal("role/author", human=True, mfa=True, can_assume=frozenset({OWNER.role}))
+    s = store(author)
+    with pytest.raises(PolicyRefusal, match="not independent"):
+        s.authorize_intent("CR-881", "INT-1", OWNER, "linked approval")
+    with pytest.raises(PolicyRefusal, match="pending change"):
+        s.weaken("risk-features", OWNER, "linked weakening", drop_invariant)
+
+
+def test_authorization_refuses_unknown_intent_and_expired_approval():
+    s = store(AGENT)
+    with pytest.raises(PolicyRefusal, match="registered intent"):
+        s.authorize_intent("CR-881", "UNKNOWN", OWNER, "unknown")
+    with pytest.raises(PolicyRefusal, match="expiry in the future"):
+        s.authorize_intent("CR-881", "INT-1", OWNER, "expired", expires_at=1)
+    assert not s.intent_authorizations and not s.audit
+
+
+def test_failed_mutation_preserves_policy_and_audit():
+    s = store(AGENT)
+    before = s.digest()
+
+    def broken_mutation(config):
+        drop_invariant(config)
+        raise ValueError("aborted mutation")
+
+    with pytest.raises(ValueError, match="aborted mutation"):
+        s.weaken("risk-features", OWNER, "test rollback", broken_mutation)
+    assert s.digest() == before
+    assert not s.audit
+
+
+def test_verification_ignores_self_declared_and_expired_approval(monkeypatch):
+    s = PolicyStore({"risk-features": dict(CONTRACT)})
+    intents = [dict(V43_CHANGE_REQUEST["intents"][0], authorized=True)]
+    s.register_change("CR-881", AGENT, "risk-features", intents)
+    intents[0]["id"] = "mutated"
+    assert not s.change_request_for_verification("CR-881")["intents"][0]["authorized"]
+
+    monkeypatch.setattr("kasauti.policyapi.api.time.time", lambda: 100)
+    rec = s.authorize_intent("CR-881", "INT-1", OWNER, "temporary", expires_at=120)
+    rec["expires_at"] = None
+    assert s.change_request_for_verification("CR-881")["intents"][0]["authorized"]
+    monkeypatch.setattr("kasauti.policyapi.api.time.time", lambda: 120)
+    assert not s.change_request_for_verification("CR-881")["intents"][0]["authorized"]
