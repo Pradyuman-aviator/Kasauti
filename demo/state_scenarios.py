@@ -59,11 +59,12 @@ def run_n19() -> dict[str, Any]:
 
 
 def n14(policy_candidate=None) -> dict[str, Any]:
+    import json
     from pathlib import Path
 
     from demo.chillar_pay import admin_authorizer as aa
     from kasauti.compare.contract import Contract
-    from kasauti.generate.counterfactual import generate, verify_generated
+    from kasauti.generate.counterfactual import generate, metamorphic_cases, verify_generated
     from kasauti.verify.engine import VerifyInput, verify
 
     contract = Contract.load(Path(__file__).parent / "chillar_pay" / "contracts" / "access-policy.yaml")
@@ -71,7 +72,20 @@ def n14(policy_candidate=None) -> dict[str, Any]:
                       candidate=policy_candidate or aa.policy_v2_contractor(), corpus=aa.recorded_traffic(),
                       contract=contract, baseline_version=1, candidate_version=2)
     recorded = verify(inp)
-    gen = verify_generated(inp, generate(contract.raw["request_domain"]))
+    domain = contract.raw["request_domain"]
+    added_roles = sorted(inp.candidate["roles"].keys() - inp.baseline["roles"].keys())
+
+    def change_role(role):
+        return lambda request: {**request, "role": role}
+
+    property_cases = generate(domain, limit=24, seed=14)
+    transformed = metamorphic_cases(inp.corpus[:3], map(change_role, added_roles), limit=12)
+    counterfactuals = generate(domain, {"role": added_roles})
+    unique = {}
+    for case in [*transformed, *property_cases, *counterfactuals]:
+        key = json.dumps({k: v for k, v in case.items() if k != "id"}, sort_keys=True)
+        unique.setdefault(key, case)
+    gen = verify_generated(inp, list(unique.values()))
     return {"recorded_verdict": recorded.verdict, **gen}
 
 

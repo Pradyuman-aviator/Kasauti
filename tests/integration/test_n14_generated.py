@@ -2,7 +2,7 @@ from demo.chillar_pay import admin_authorizer as aa
 from demo.state_scenarios import n14
 from kasauti.compare.contract import Contract
 from kasauti.configaccess import get_config
-from kasauti.generate.counterfactual import generate, verify_generated
+from kasauti.generate.counterfactual import generate, metamorphic_cases, verify_generated
 from kasauti.verify.engine import VerifyInput
 
 
@@ -26,6 +26,28 @@ def test_structured_candidate_values_can_extend_the_domain():
     domain = {"labels": [["baseline"]]}
     candidate = {"labels": [["baseline"], ["candidate"]]}
     assert [r["labels"] for r in generate(domain, candidate)] == [["baseline"], ["candidate"]]
+
+
+def test_seeded_property_generation_is_unique_on_an_enormous_domain():
+    domain = {f"field_{i}": [False, True] for i in range(80)}
+    first = generate(domain, seed=19, limit=12)
+    assert first == generate(domain, seed=19, limit=12)
+    assert first != generate(domain, seed=20, limit=12)
+    assert len({case["id"] for case in first}) == 12
+    assert all(set(case) - {"id"} == set(domain) for case in first)
+    assert generate({"empty": []}, seed=19) == []
+
+
+def test_metamorphic_variants_do_not_mutate_seed_or_share_state():
+    def append_region(seed):
+        seed["regions"].append("SG")
+        return seed
+
+    seed = {"id": "original", "regions": ["IN"]}
+    cases = metamorphic_cases([seed], [append_region, append_region], limit=2)
+    assert [case["regions"] for case in cases] == [["IN", "SG"], ["IN", "SG"]]
+    assert cases[0]["id"] != cases[1]["id"]
+    assert seed == {"id": "original", "regions": ["IN"]}
 
 
 def test_minimized_generated_witness_remains_reliable_on_baseline():
