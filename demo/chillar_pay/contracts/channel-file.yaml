@@ -1,0 +1,10 @@
+# S2 contract for the channel-file profile, read by the sensor's content interpreter. SIMULATED.
+# Source postmortem: CrowdStrike, 19 Jul 2024 (Channel File 291).
+profile: channel-file
+consumer: sensor_content
+critical: true
+
+fields:
+  "$.detections": {comparator: set, critical: true}
+
+permitted_changes: []

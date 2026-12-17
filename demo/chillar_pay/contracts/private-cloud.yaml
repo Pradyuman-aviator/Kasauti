@@ -1,0 +1,18 @@
+# S8 contract for the private-cloud profile, read by the lifecycle job. SIMULATED.
+# Source postmortem: Google Cloud, May 2024 (UniSuper GCVE, blank term defaulted to one year).
+profile: private-cloud
+consumer: provisioning_lifecycle
+critical: true
+
+fields:
+  "$.action":            {comparator: exact, critical: true}
+  "$.delete_after_days": {comparator: ignore}
+  "$.term_explicit":     {comparator: ignore}
+
+invariants:
+  - id: no-defaulted-term
+    rule: "term_explicit"                     # a blank term must never fall back to a default
+    category: data-loss
+    overridable: false
+
+permitted_changes: []

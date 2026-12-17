@@ -53,6 +53,7 @@ Then the repaired version is signed with KMS, deployed through the broker, and *
 | Sequences (N18), fault plans (N19), mixed versions (N20), decay (N21), references (N23) | Implemented, tested locally |
 | Generated counterexamples (N14), policy API with independent authorization (N22) | Implemented, tested locally |
 | Investigate and rollback (S4, S5, S9, S11, N25) | Implemented, tested locally |
+| Outage reproductions, SIMULATED toy scale (S1, S2, S3, S7, S8, N3, N4, N5, N10, N11), replay under every live code version, budget comparator | Implemented, tested locally |
 | Capture layer and replay sandbox | Implemented locally; Lambda runner in progress |
 | Evidence dashboard | Static dashboard over real local runs |
 | Everything else in the design doc | Designed, not implemented |
@@ -90,7 +91,7 @@ python -m kasauti.cli demo N17     # biased sampling vs weighted estimate
 python -m kasauti.cli demo INCIDENT  # investigation, replay-proven rollback, second push blocked
 ```
 
-Other scenarios: `N2 N20 N21 N23 N25 S4 S5 S9 S11`.
+Other scenarios: `N2 N20 N21 N23 N25 S4 S5 S9 S11`. Real outage mechanisms at toy scale (SIMULATED, source postmortem named in each module under `demo/chillar_pay/outages/`): `S1 S2 S3 S7 S8 N3 N4 N5 N10 N11`.
 
 **On AWS:** `infra/README.md` deploys the stack (AppConfig, Step Functions, KMS, the broker and the Stage 2 extension) with `python infra/build.py` plus two `aws cloudformation` commands. `AWS_PROFILE=<profile> python -m demo.aws_flow` runs the flagship against real AWS and writes evidence to `docs/aws-evidence/`.
 

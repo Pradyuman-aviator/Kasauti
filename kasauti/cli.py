@@ -1,6 +1,6 @@
 """`kasauti` command line.
 
-Local (no AWS):  kasauti demo N1|N2|N17|N18|N19|S6|GATE [--json]
+Local (no AWS):  kasauti demo N1|N2|N17|N18|N19|S6|GATE|S1|S2|S3|S7|S8|N3|N4|N5|N10|N11 [--json]
 AWS (#17):       kasauti verify --env prod --profile risk-features --version 2 [--strategy ID]
                  kasauti deploy --env prod --profile risk-features --version 2 [--strategy ID]
 """

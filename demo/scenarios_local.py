@@ -80,8 +80,12 @@ def run_scenario(name: str) -> dict[str, Any]:
     if name == "S6":
         from demo.scope_scenarios import run_s6
         return run_s6()
+    from demo.outage_scenarios import SCENARIOS as OUTAGES
+    if name in OUTAGES:
+        return OUTAGES[name]()
     if name not in VERIFY_SCENARIOS:
-        raise SystemExit(f"scenario {name} is not implemented locally yet; have: {', '.join([*VERIFY_SCENARIOS, 'S6'])}")
+        raise SystemExit(f"scenario {name} is not implemented locally yet; "
+                         f"have: {', '.join([*VERIFY_SCENARIOS, 'S6', *OUTAGES])}")
     title, make = VERIFY_SCENARIOS[name]
     inp = make()
     res = verify(inp)

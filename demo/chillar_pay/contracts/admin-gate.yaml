@@ -1,0 +1,19 @@
+# N3 contract for the admin-gate profile, read by admin_gate. SIMULATED.
+profile: admin-gate
+consumer: admin_gate
+critical: true
+
+fields:
+  "$.admin_allowed": {comparator: exact, critical: true}
+  "$.reason":        {comparator: ignore}
+
+derived:
+  admin_role_allowlist: "['ops-team']"        # people-owned, not in the config
+
+invariants:
+  - id: admin-only-for-allowlisted-roles
+    rule: "admin_allowed implies role in admin_role_allowlist"
+    category: security
+    overridable: false
+
+permitted_changes: []

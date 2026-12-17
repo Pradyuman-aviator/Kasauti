@@ -1,0 +1,13 @@
+# N10 contract for the waf-rules profile, read by the WAF. SIMULATED.
+# Source postmortem: Cloudflare, 2 Jul 2019 (catastrophic regex backtracking).
+profile: waf-rules
+consumer: waf
+critical: true
+
+fields:
+  "$.action": {comparator: exact, critical: true}
+  "$.rule":   {comparator: ignore}
+  # Deterministic work counter reported by the matcher, not wall time.
+  "$.cost.regex_steps": {comparator: budget, max_ratio: 3.0, critical: true}
+
+permitted_changes: []

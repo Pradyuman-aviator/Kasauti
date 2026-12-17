@@ -42,6 +42,7 @@ class FieldRule:
     abs_tol: float = 0.0
     rel_tol: float = 0.0
     pattern: str | None = None
+    max_ratio: float = 1.0                           # budget: allowed growth over the baseline
 
     def compare(self, old: Any, new: Any) -> str:
         """Return 'same', 'stricter' (allowed by monotonic) or 'changed'."""
@@ -62,6 +63,12 @@ class FieldRule:
         if c == "pattern":
             ok = isinstance(new, str) and re.fullmatch(self.pattern or ".*", new) is not None
             return "same" if ok else "changed"
+        if c == "budget":
+            # A cost the handler reports (work counter, outbound calls...): falling is fine,
+            # growing beyond max_ratio x baseline (+ abs_tol) is a change.
+            if type(old) in (int, float) and type(new) in (int, float):
+                return "same" if new <= old * self.max_ratio + self.abs_tol else "changed"
+            return "same" if type(old) is type(new) and old == new else "changed"
         if c == "count":
             if type(old) is type(new) and isinstance(old, (list, dict, str)):
                 return "same" if len(old) == len(new) else "changed"
