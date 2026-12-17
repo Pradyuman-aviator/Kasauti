@@ -17,6 +17,7 @@ from pathlib import Path
 
 from demo.chillar_pay import score_payment
 from demo.scenarios_local import n1_input
+from kasauti.paths import EVIDENCE
 from kasauti.verify.engine import verify
 from kasauti.verify.local_replay import run_one, snapshot
 
@@ -70,7 +71,7 @@ def main() -> int:
               "replay_jobs": len(rows) - 1, "identical_to_local": agree, "network_blocked": net_ok,
               "flipped_requests": flipped, "rows": rows}
     text = re.sub(r"\b\d{12}\b", "<account-id>", json.dumps(record, indent=2))
-    path = ROOT / "docs" / "aws-evidence" / f"sandbox-{dt.datetime.now():%Y%m%d-%H%M%S}.json"
+    path = EVIDENCE / f"sandbox-{dt.datetime.now():%Y%m%d-%H%M%S}.json"
     path.write_text(text + "\n", encoding="utf-8")
     for r in rows:
         print(r)

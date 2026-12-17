@@ -29,6 +29,7 @@ import yaml
 
 from demo.chillar_pay import data, price_quote, score_payment
 from kasauti.compare.contract import Contract
+from kasauti.paths import DOCS
 from kasauti.verify.engine import VerifyInput, verify
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -201,8 +202,8 @@ def main(argv: list[str] | None = None) -> int:
         print("No cases in bench/heldout/cases/ (copy _template.yaml).")
         return 1
     rep = evaluate(cases, a.n)
-    (ROOT / "docs" / "heldout.json").write_text(json.dumps(rep, indent=2) + "\n", encoding="utf-8")
-    (ROOT / "docs" / "heldout.md").write_text(render_md(rep), encoding="utf-8")
+    (DOCS / "heldout.json").write_text(json.dumps(rep, indent=2) + "\n", encoding="utf-8")
+    (DOCS / "heldout.md").write_text(render_md(rep), encoding="utf-8")
     print(render_md(rep))
     return 0
 

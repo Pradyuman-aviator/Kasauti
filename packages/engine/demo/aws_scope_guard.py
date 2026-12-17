@@ -16,15 +16,15 @@ import random
 import re
 import time
 from datetime import datetime, timezone
-from pathlib import Path
 from typing import Any
 
 import boto3
 
+from kasauti.paths import EVIDENCE
 from kasauti.scopeguard.attestation import plan_version
 
 STACK = "kasauti"
-OUT = Path(__file__).resolve().parents[1] / "docs" / "aws-evidence"
+OUT = EVIDENCE
 PLAN_A = [f"md{i:05d}" for i in (3, 10, 17, 24, 42, 55, 61, 77, 88, 100)]
 PLAN_D = [f"md{i:05d}" for i in range(110, 115)]
 

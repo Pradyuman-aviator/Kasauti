@@ -13,9 +13,10 @@ from kasauti.attest.dsse import Envelope
 from kasauti.attest.signer import LocalSigner, sign_statement
 from kasauti.attest.statement import build_statement, sha256_hex
 from kasauti.broker.broker import strategy_digest
+from kasauti.paths import WEB_APP
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_OUT_DIR = REPO_ROOT / "web" / "verify" / "sample"
+DEFAULT_OUT_DIR = WEB_APP / "public" / "verify" / "sample"
 
 SAMPLE_APP = "chillar-pay"
 SAMPLE_PROFILE = "risk-features"

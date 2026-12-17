@@ -14,13 +14,13 @@ import mimetypes
 import os
 import secrets
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
 from typing import Any
 
+from kasauti.paths import web_root
 from kasauti.playground import service
 from kasauti.playground.handler import lambda_handler
 
-WEB = Path(__file__).resolve().parents[2] / "web"
+WEB = web_root()
 API = "/api/playground"
 
 

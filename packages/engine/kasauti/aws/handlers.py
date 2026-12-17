@@ -19,7 +19,6 @@ import json
 import os
 import uuid
 from datetime import timedelta
-from pathlib import Path
 from typing import Any
 
 from kasauti.attest.signer import KmsSigner, sign_statement
@@ -28,11 +27,12 @@ from kasauti.attest.verifier import load_public_key
 from kasauti.broker.broker import Broker, BrokerRefusal, strategy_digest
 from kasauti.compare.contract import Contract
 from kasauti.enforce.extension import enforce
+from kasauti.paths import CONTRACTS
 from kasauti.rules.static import blocking, static_check
 from kasauti.rules.structure import mine_structure
 from kasauti.verify.engine import VerifyInput, verify
 
-CONTRACT_DIR = Path(__file__).resolve().parents[2] / "demo" / "chillar_pay" / "contracts"
+CONTRACT_DIR = CONTRACTS
 
 
 def _profiles() -> dict[str, dict[str, Any]]:

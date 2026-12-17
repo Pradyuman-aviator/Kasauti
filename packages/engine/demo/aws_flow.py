@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import json
 import time
-from pathlib import Path
 from typing import Any
 
 import boto3
@@ -22,8 +21,9 @@ import boto3
 from demo.chillar_pay import data
 from demo.gate_world import repaired_v43
 from kasauti.aws import cli_aws
+from kasauti.paths import EVIDENCE
 
-OUT = Path(__file__).resolve().parents[1] / "docs" / "aws-evidence"
+OUT = EVIDENCE
 
 
 def publish(ac, app: str, profile: str, cfg: dict[str, Any], note: str) -> int:

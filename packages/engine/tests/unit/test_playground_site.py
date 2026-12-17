@@ -1,4 +1,17 @@
+import pytest
+
+from kasauti import paths
 from kasauti.playground import site
+
+
+@pytest.fixture(autouse=True)
+def built_site(tmp_path, monkeypatch):
+    """A stand-in for the built dashboard, so the handler is tested without a JS build."""
+    (tmp_path / "index.html").write_text("<!doctype html><title>Kasauti</title>", encoding="utf-8")
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data" / "n1.json").write_text("{}", encoding="utf-8")
+    monkeypatch.setattr(site, "WEB", tmp_path)
+    return tmp_path
 
 
 def ev(path, method="GET"):
@@ -25,3 +38,16 @@ def test_api_paths_go_to_the_playground_api(monkeypatch):
 
 def test_post_to_static_is_rejected():
     assert site.lambda_handler(ev("/index.html", "POST"))["statusCode"] == 405
+
+
+def test_web_root_prefers_lambda_bundle_then_build_then_public(tmp_path, monkeypatch):
+    engine, web_app = tmp_path / "engine", tmp_path / "web"
+    (web_app / "public").mkdir(parents=True)
+    monkeypatch.setattr(paths, "ENGINE", engine)
+    monkeypatch.setattr(paths, "WEB_APP", web_app)
+    assert paths.web_root() == web_app / "public"
+    (web_app / "dist").mkdir()
+    (web_app / "dist" / "index.html").write_text("x", encoding="utf-8")
+    assert paths.web_root() == web_app / "dist"
+    (engine / "web").mkdir(parents=True)
+    assert paths.web_root() == engine / "web"

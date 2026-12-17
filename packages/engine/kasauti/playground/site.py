@@ -14,9 +14,10 @@ import mimetypes
 from pathlib import Path
 from typing import Any
 
+from kasauti.paths import web_root
 from kasauti.playground.handler import lambda_handler as api_handler
 
-WEB = Path(__file__).resolve().parents[2] / "web"
+WEB = web_root()
 API = "/api/playground"
 TEXT = ("text/", "application/javascript", "application/json", "image/svg+xml")
 SECURITY_HEADERS = {
@@ -28,7 +29,8 @@ SECURITY_HEADERS = {
 }
 
 
-def _static(path: str, root: Path = WEB) -> dict[str, Any]:
+def _static(path: str, root: Path | None = None) -> dict[str, Any]:
+    root = root or WEB
     rel = path.lstrip("/")
     target = (root / rel).resolve() if rel else root.resolve()
     base = root.resolve()

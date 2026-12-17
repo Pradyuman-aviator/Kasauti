@@ -1,11 +1,11 @@
-from pathlib import Path
 
 import yaml
 
+from kasauti.paths import TEMPLATE
+
 
 def test_scoring_alias_routes_to_current_and_retained_previous_version():
-    root = Path(__file__).resolve().parents[2]
-    template = yaml.load((root / "infra/template.yaml").read_text(), Loader=yaml.BaseLoader)
+    template = yaml.load(TEMPLATE.read_text(), Loader=yaml.BaseLoader)
     resources = template["Resources"]
     scoring = resources["ScoringFunction"]["Properties"]
     assert scoring["Handler"] == "demo.chillar_pay.score_payment.handler"

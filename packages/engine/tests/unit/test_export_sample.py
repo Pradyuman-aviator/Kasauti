@@ -1,4 +1,5 @@
 import base64
+import importlib.util
 import shutil
 import subprocess
 from datetime import datetime, timedelta, timezone
@@ -16,6 +17,7 @@ from kasauti.attest.verifier import (
     load_public_key,
     verify_signature,
 )
+from kasauti.paths import WEB_APP
 from tools.export_sample_attestation import (
     SAMPLE_APP,
     SAMPLE_BASELINE,
@@ -26,9 +28,13 @@ from tools.export_sample_attestation import (
     SAMPLE_VERSION,
     export_sample,
 )
-from web.verify.extract_openssl import extract_for_openssl
 
-SAMPLE_DIR = Path(__file__).resolve().parents[2] / "web" / "verify" / "sample"
+SAMPLE_DIR = WEB_APP / "public" / "verify" / "sample"
+# extract_openssl.py ships with the verify page (users download it), so load it by path
+_spec = importlib.util.spec_from_file_location("extract_openssl", SAMPLE_DIR.parent / "extract_openssl.py")
+_mod = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_mod)
+extract_for_openssl = _mod.extract_for_openssl
 
 
 def _assert_sample_pair_valid_and_tampered(sample_dir: Path) -> None:

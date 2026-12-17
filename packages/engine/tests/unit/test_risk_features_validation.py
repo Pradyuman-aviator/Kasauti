@@ -1,6 +1,5 @@
 import base64
 import json
-from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
@@ -9,6 +8,7 @@ import yaml
 from demo.chillar_pay.data import risk_features_v42, risk_features_v43
 from kasauti.aws import handlers
 from kasauti.aws.adapters import AwsAppConfig
+from kasauti.paths import TEMPLATE
 from kasauti.rules.risk_features import StaticValidationError, appconfig_validator, validate_risk_features
 from kasauti.rules.structure import mine_structure
 
@@ -52,8 +52,7 @@ def test_invalid_json_is_rejected(raw, reason):
 
 
 def test_cloudformation_declares_both_validators_and_permission():
-    root = Path(__file__).resolve().parents[2]
-    resources = yaml.load((root / "infra/template.yaml").read_text(), Loader=yaml.BaseLoader)["Resources"]
+    resources = yaml.load(TEMPLATE.read_text(), Loader=yaml.BaseLoader)["Resources"]
     profile = resources["RiskFeaturesProfile"]
     schema, semantic = profile["Properties"]["Validators"]
     assert schema["Type"] == "JSON_SCHEMA"

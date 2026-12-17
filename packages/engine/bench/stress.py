@@ -32,6 +32,7 @@ from typing import Any
 
 from demo.chillar_pay import data, price_quote, score_payment
 from kasauti.compare.contract import Contract
+from kasauti.paths import DOCS
 from kasauti.verify.engine import VerifyInput, verify
 from kasauti.verify.local_replay import run_one, snapshot
 
@@ -461,8 +462,8 @@ def main(argv: list[str] | None = None) -> int:
         pass
     md = render_md(rep, gate)
     if not a.quick:
-        (ROOT / "docs" / "stress.json").write_text(json.dumps({**rep, "gate": gate}, indent=2, default=str) + "\n", encoding="utf-8")
-        (ROOT / "docs" / "stress.md").write_text(md, encoding="utf-8")
+        (DOCS / "stress.json").write_text(json.dumps({**rep, "gate": gate}, indent=2, default=str) + "\n", encoding="utf-8")
+        (DOCS / "stress.md").write_text(md, encoding="utf-8")
     print(md)
     return 0
 

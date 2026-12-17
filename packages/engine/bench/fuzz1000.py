@@ -28,6 +28,7 @@ from typing import Any
 from bench.stress import BLOCKING, CONTRACTS, pricing_oracle, risk_oracle
 from demo.chillar_pay import data, price_quote, score_payment
 from kasauti.compare.contract import Contract
+from kasauti.paths import DOCS
 from kasauti.verify.engine import VerifyInput, verify
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -288,8 +289,8 @@ def main(argv: list[str] | None = None) -> int:
     rep = run(a.n, a.seed)
     md = render_md(rep)
     if a.n >= 1000:
-        (ROOT / "docs" / "fuzz1000.json").write_text(json.dumps(rep, indent=1, default=str) + "\n", encoding="utf-8")
-        (ROOT / "docs" / "fuzz1000.md").write_text(md, encoding="utf-8")
+        (DOCS / "fuzz1000.json").write_text(json.dumps(rep, indent=1, default=str) + "\n", encoding="utf-8")
+        (DOCS / "fuzz1000.md").write_text(md, encoding="utf-8")
     print(md)
     return 0
 

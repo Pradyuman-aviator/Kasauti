@@ -15,8 +15,10 @@ from pathlib import Path
 
 import pytest
 
+from kasauti.paths import WEB_APP
+
 ROOT = Path(__file__).resolve().parents[2]
-PAGE = ROOT / "web" / "playground"
+PAGE = WEB_APP / "public" / "playground"
 FILES = ("index.html", "playground.js", "playground.css", "config.js", "README.md")
 
 

@@ -1,7 +1,6 @@
 import json
 import sys
 from io import BytesIO
-from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
@@ -9,6 +8,7 @@ import yaml
 
 from demo.chillar_pay import data
 from kasauti.aws import replay
+from kasauti.paths import TEMPLATE
 from kasauti.verify.local_replay import snapshot
 
 
@@ -69,8 +69,7 @@ def test_runner_rejects_invalid_batches_before_invoking(monkeypatch):
 
 
 def test_optional_infrastructure_has_separate_runner_and_no_external_sandbox_routes():
-    root = Path(__file__).resolve().parents[2]
-    resources = yaml.load((root / "infra/template.yaml").read_text(), Loader=yaml.BaseLoader)["Resources"]
+    resources = yaml.load(TEMPLATE.read_text(), Loader=yaml.BaseLoader)["Resources"]
     vpc = resources["ReplayVpc"]["Properties"]
     assert vpc["EnableDnsSupport"] == vpc["EnableDnsHostnames"] == "false"
     assert resources["ReplaySubnet"]["Properties"]["MapPublicIpOnLaunch"] == "false"
