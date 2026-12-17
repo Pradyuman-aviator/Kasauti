@@ -48,20 +48,24 @@ class FieldRule:
         c = self.comparator
         if c == "ignore":
             return "same"
-        if old is MISSING and new is MISSING:
-            return "same"
+        if old is MISSING or new is MISSING:
+            return "same" if old is new else "changed"
         if c == "numeric":
-            if isinstance(old, (int, float)) and isinstance(new, (int, float)):
+            if type(old) in (int, float) and type(new) in (int, float):
                 tol = max(self.abs_tol, self.rel_tol * abs(old))
-                return "same" if math.isclose(old, new, abs_tol=tol) else "changed"
-            return "same" if old == new else "changed"
+                return "same" if math.isclose(old, new, rel_tol=0, abs_tol=tol) else "changed"
+            return "same" if type(old) is type(new) and old == new else "changed"
         if c == "set":
-            return "same" if sorted(map(str, old or [])) == sorted(map(str, new or [])) else "changed"
+            if isinstance(old, list) and isinstance(new, list):
+                return "same" if all(value in new for value in old) and all(value in old for value in new) else "changed"
+            return "same" if old == new else "changed"
         if c == "pattern":
             ok = isinstance(new, str) and re.fullmatch(self.pattern or ".*", new) is not None
             return "same" if ok else "changed"
         if c == "count":
-            return "same" if len(old or []) == len(new or []) else "changed"
+            if type(old) is type(new) and isinstance(old, (list, dict, str)):
+                return "same" if len(old) == len(new) else "changed"
+            return "same" if type(old) is type(new) and old == new else "changed"
         if c == "monotonic":
             if old == new:
                 return "same"
