@@ -52,7 +52,7 @@ class Result:
         return self.verdict == "BLOCKED"
 
 
-def _id(req: dict[str, Any], i: int) -> str:
+def request_id(req: dict[str, Any], i: int) -> str:
     return str(req.get("payment_id") or req.get("id") or i)
 
 
@@ -77,7 +77,7 @@ def verify(inp: VerifyInput, *, baseline_replays: Sequence[Behaviour] | None = N
     failing: set[str] = set()
 
     for i, req in enumerate(inp.corpus):
-        rid, cls = _id(req, i), inp.request_class(req)
+        rid, cls = request_id(req, i), inp.request_class(req)
         b1 = run_one(inp.handler, req, base_snap) if baseline_replays is None else baseline_replays[i]
         b2 = run_one(inp.handler, req, base_snap) if inp.noise_runs else b1
         c = run_one(inp.handler, req, cand_snap)

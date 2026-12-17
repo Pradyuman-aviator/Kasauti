@@ -21,7 +21,7 @@ import itertools
 from typing import Any
 
 from kasauti.compare.expr import evaluate
-from kasauti.verify.engine import VerifyInput, verify
+from kasauti.verify.engine import VerifyInput, request_id, verify
 from kasauti.verify.local_replay import run_one, snapshot
 
 HARD = {"security", "financial", "correctness"}
@@ -32,7 +32,11 @@ def generate(domain: dict[str, list[Any]], candidate_values: dict[str, list[Any]
     """Full product of the (small) request domain plus candidate-only values."""
     dims = {k: list(v) for k, v in domain.items()}
     for k, vals in (candidate_values or {}).items():
-        dims[k] = list(dict.fromkeys(dims.get(k, []) + vals))
+        combined = []
+        for value in dims.get(k, []) + vals:
+            if value not in combined:
+                combined.append(value)
+        dims[k] = combined
     keys = sorted(dims)
     out = []
     for i, combo in enumerate(itertools.product(*(dims[k] for k in keys))):
@@ -73,26 +77,49 @@ def verify_generated(inp: VerifyInput, generated: list[dict[str, Any]]) -> dict[
     hard_ids = {i.id for i in inp.contract.invariants if i.category in HARD and not i.overridable
                 and i.blocks_on_generated}
     blocking, review = [], []
+    examples: dict[str, list[dict[str, Any]]] = {}
+    for index, request in enumerate(valid):
+        examples.setdefault(request_id(request, index), []).append(request)
     base_snap = snapshot(inp.profile, inp.baseline, inp.baseline_version)
     cand_snap = snapshot(inp.profile, inp.candidate, inp.candidate_version)
     for r in res.reasons:
         if r["kind"] == "contract" and r["id"] in hard_ids:
-            ex = next(g for g in valid if g["id"] == r["examples"][0])
-            reliable = run_one(inp.handler, ex, base_snap).exception is None
             inv = next(i for i in inp.contract.invariants if i.id == r["id"])
+
+            def baseline_holds(req, inv=inv):
+                base = run_one(inp.handler, req, base_snap)
+                return base.exception is None and inv.holds(inp.contract.context(req, base.body, inp.baseline))
 
             def violates(req, inv=inv):
                 c = run_one(inp.handler, req, cand_snap)
                 return c.exception is None and not inv.holds(inp.contract.context(req, c.body, inp.candidate))
 
-            stable = all(violates(ex) for _ in range(3))
-            minimal = shrink(ex, violates, lambda q: preconditions_hold(q, pre, domain))
+            def reproduces(req):
+                return baseline_holds(req) and all(violates(req) for _ in range(3))
+
+            minimal = examples[r["examples"][0]][0]
+            reliable, stable = baseline_holds(minimal), False
+            for example_id in dict.fromkeys(r["examples"]):
+                for ex in examples[example_id]:
+                    if not reproduces(ex):
+                        continue
+                    trial = shrink(ex, reproduces, lambda q: preconditions_hold(q, pre, domain))
+                    reliable = baseline_holds(trial)
+                    stable = reliable and all(violates(trial) for _ in range(3))
+                    if stable:
+                        minimal = trial
+                        break
+                if stable:
+                    break
             entry = {**r, "evidence": "generated counterexample", "counterexample": minimal,
+                     "effect": "BLOCKED" if stable else "REVIEW_REQUIRED",
                      "conditions": {"valid_input": True, "reliable_execution": reliable, "reproducible": stable,
                                     "hard_contract": True}}
             (blocking if reliable and stable else review).append(entry)
         elif r["effect"] != "PASS":
             review.append({**r, "evidence": "generated", "effect": "REVIEW_REQUIRED"})
+    for uncertain in res.uncertainty:
+        review.append({**uncertain, "evidence": "generated", "effect": "REVIEW_REQUIRED"})
     verdict = "BLOCKED" if blocking else ("REVIEW_REQUIRED" if review else "PASS")
     return {"verdict": verdict, "blocking": blocking, "review": review, "generated": len(generated),
             "valid": len(valid), "discarded_invalid": invalid}
