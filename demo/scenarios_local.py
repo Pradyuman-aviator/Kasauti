@@ -68,6 +68,9 @@ def run_scenario(name: str) -> dict[str, Any]:
     if name in ("N14", "N18", "N19"):
         from demo import state_scenarios
         return getattr(state_scenarios, f"run_{name.lower()}")()
+    if name == "N24":
+        from demo.states_scenarios import run_n24
+        return run_n24()
     if name == "N17":
         from demo.n17_sampling import run_n17
         return run_n17()
