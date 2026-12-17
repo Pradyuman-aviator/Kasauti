@@ -24,12 +24,12 @@
     },
     "build": {
       "dependsOn": ["^build"],
-      "outputs": ["dist/**", "build/**"]
+      "outputs": ["dist/**", "out/**", "build/**"]
     },
     "@kasauti/infra#build": {
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/engine/kasauti/**", "$TURBO_ROOT$/packages/engine/demo/**",
-                 "$TURBO_ROOT$/apps/web/dist/**"],
+                 "$TURBO_ROOT$/apps/kasauti/out/**"],
       "outputs": ["build/**"]
     },
     "deploy": {
