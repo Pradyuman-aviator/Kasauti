@@ -10,9 +10,14 @@ Parameters:
   BudgetUsd:
     Type: Number
     Default: 20
+  EnableReplaySandbox:
+    Type: String
+    AllowedValues: ["true", "false"]
+    Default: "false"
 
 Conditions:
   HasBudgetEmail: !Not [!Equals [!Ref BudgetEmail, ""]]
+  DeployReplaySandbox: !Equals [!Ref EnableReplaySandbox, "true"]
 
 Globals:
   Function:
@@ -28,6 +33,82 @@ Globals:
         KASAUTI_ENV_POLICY: '{"prod": {"strategies": ["lin20-5m"], "rollback_only": ["AppConfig.AllAtOnce"]}, "staging": {"strategies": ["lin20-5m", "AppConfig.AllAtOnce"], "rollback_only": []}}'
 
 Resources:
+  ReplayVpc:
+    Condition: DeployReplaySandbox
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.91.0.0/24
+      EnableDnsSupport: false
+      EnableDnsHostnames: false
+
+  ReplaySubnet:
+    Condition: DeployReplaySandbox
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref ReplayVpc
+      CidrBlock: 10.91.0.0/26
+      MapPublicIpOnLaunch: false
+
+  ReplaySecurityGroup:
+    Condition: DeployReplaySandbox
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Prevent peer and external network access during replay
+      VpcId: !Ref ReplayVpc
+      SecurityGroupEgress:
+        - IpProtocol: "-1"
+          CidrIp: 127.0.0.1/32
+
+  ReplaySandboxRole:
+    Condition: DeployReplaySandbox
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Service: lambda.amazonaws.com}
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub 'arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole'
+      Policies:
+        - PolicyName: DenyNetworkManagementFromSandboxCode
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Deny
+                Action: "ec2:*"
+                Resource: "*"
+                Condition:
+                  ArnEquals:
+                    "lambda:SourceFunctionArn": !Sub 'arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:${AWS::StackName}-replay-sandbox'
+
+  ReplaySandboxFunction:
+    Condition: DeployReplaySandbox
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub '${AWS::StackName}-replay-sandbox'
+      CodeUri: ../build/lambda
+      Handler: kasauti.aws.replay.sandbox_batch_handler
+      Role: !GetAtt ReplaySandboxRole.Arn
+      Timeout: 90
+      VpcConfig:
+        SubnetIds: [!Ref ReplaySubnet]
+        SecurityGroupIds: [!GetAtt ReplaySecurityGroup.GroupId]
+
+  ReplayRunnerFunction:
+    Condition: DeployReplaySandbox
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../build/lambda
+      Handler: kasauti.aws.replay.runner_handler
+      Timeout: 110
+      Environment:
+        Variables:
+          KASAUTI_SANDBOX_FUNCTION: !Ref ReplaySandboxFunction
+      Policies:
+        - LambdaInvokePolicy: {FunctionName: !Ref ReplaySandboxFunction}
+
   # ------------------------------------------------------------------ storage
   Table:
     Type: AWS::DynamoDB::Table
@@ -391,6 +472,9 @@ Resources:
       CompatibleRuntimes: [python3.12]
 
 Outputs:
+  ReplayRunnerName:
+    Condition: DeployReplaySandbox
+    Value: !Ref ReplayRunnerFunction
   ApplicationId: {Value: !Ref App}
   ProdEnvironmentId: {Value: !Ref ProdEnv}
   StagingEnvironmentId: {Value: !Ref StagingEnv}
