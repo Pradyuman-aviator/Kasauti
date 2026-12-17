@@ -47,8 +47,16 @@ class Handler(BaseHTTPRequestHandler):
         self._send(res["statusCode"], headers, (res.get("body") or "").encode(), cookies)
 
     def _static(self) -> None:
-        rel = self.path.split("?", 1)[0].lstrip("/") or "index.html"
+        path = self.path.split("?", 1)[0]
+        rel = path.lstrip("/") or "index.html"
         target = (WEB / rel).resolve()
+        if target.is_dir() and WEB.resolve() in [target, *target.parents]:
+            if not path.endswith("/"):          # /playground -> /playground/ so relative assets resolve
+                location = "/" + target.relative_to(WEB.resolve()).as_posix() + "/"   # never "//host"
+                self._send(301, {"Location": location.replace("//", "/") + self.path[len(path):],
+                                 "Content-Type": "text/plain"}, b"")
+                return
+            target = target / "index.html"
         if WEB.resolve() not in target.parents or not target.is_file():
             self._send(404, {"Content-Type": "text/plain"}, b"not found")
             return
