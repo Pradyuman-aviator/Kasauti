@@ -97,7 +97,7 @@ def verify_sequences(sequences: list[list[tuple[str, dict[str, Any]]]], handlers
 
 
 def run_with_faults(handler: Handler, req: dict[str, Any], snapshot: dict[str, Any], plan: FaultPlan) -> dict[str, Any]:
-    ctx = io.IOContext(Store(), faults=plan)
+    ctx = io.IOContext(Store(), faults=plan, request_id=str(req.get("payment_id", req.get("id", ""))))
     with config_override(snapshot), io.io_context(ctx):
         resp = handler(req, None)
     return {"body": resp["body"], "attempts": dict(ctx.attempts), "time_ms": ctx.clock_ms}
@@ -112,9 +112,12 @@ def verify_faults(handler: Handler, requests: list[dict[str, Any]], baseline: di
         for req in requests:
             b = run_with_faults(handler, req, baseline, plan)
             c = run_with_faults(handler, req, candidate, plan)
-            att_c, att_b = max(c["attempts"].values() or [0]), max(b["attempts"].values() or [0])
-            worst[plan.id] = {"baseline_attempts": att_b, "candidate_attempts": att_c,
-                              "baseline_time_ms": b["time_ms"], "candidate_time_ms": c["time_ms"]}
+            att_c, att_b = sum(c["attempts"].values()), sum(b["attempts"].values())
+            metrics = {"baseline_attempts": att_b, "candidate_attempts": att_c,
+                       "baseline_time_ms": b["time_ms"], "candidate_time_ms": c["time_ms"]}
+            maxima = worst.setdefault(plan.id, {})
+            for metric, value in metrics.items():
+                maxima[metric] = max(value, maxima.get(metric, 0))
             checks = {
                 "attempts_per_request_max": att_c > resilience["attempts_per_request_max"]
                 and att_b <= resilience["attempts_per_request_max"],
