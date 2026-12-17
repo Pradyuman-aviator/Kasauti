@@ -77,15 +77,24 @@ def run_scenario(name: str) -> dict[str, Any]:
     if name == "GATE":
         from demo.gate_world import run_gate_demo
         return run_gate_demo()
-    if name == "S6":
-        from demo.scope_scenarios import run_s6
-        return run_s6()
+    if name in ("S6", "N9"):
+        from demo import scope_scenarios
+        return getattr(scope_scenarios, f"run_{name.lower()}")()
+    if name in ("N6", "N7"):
+        from demo import graph_scenarios
+        return getattr(graph_scenarios, f"run_{name.lower()}")()
+    if name == "N13":
+        from demo.n13_pricing import run_n13
+        return run_n13()
+    if name == "S10":
+        from demo.fuzz_scenarios import run_s10
+        return run_s10()
     from demo.outage_scenarios import SCENARIOS as OUTAGES
     if name in OUTAGES:
         return OUTAGES[name]()
     if name not in VERIFY_SCENARIOS:
         raise SystemExit(f"scenario {name} is not implemented locally yet; "
-                         f"have: {', '.join([*VERIFY_SCENARIOS, 'S6', *OUTAGES])}")
+                         f"have: {', '.join([*VERIFY_SCENARIOS, 'S6', 'S10', 'N6', 'N7', 'N9', 'N13', *OUTAGES])}")
     title, make = VERIFY_SCENARIOS[name]
     inp = make()
     res = verify(inp)
