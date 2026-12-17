@@ -120,6 +120,13 @@ def verify(inp: VerifyInput) -> Result:
                 failing.add(rid)
 
     n = len(inp.corpus)
+    if inp.change_request and inp.change_request.get("force_review"):
+        reasons.append({
+            "kind": "policy",
+            "id": "policy-weakened-after-proposal",
+            "excluded_approvers": inp.change_request.get("excluded_approvers", []),
+            "effect": "REVIEW_REQUIRED",
+        })
     for cid, ids in crashes.items():
         reasons.append({"kind": "crash", "signature": cid, "requests": len(ids), "of": n, "examples": ids[:5],
                         "effect": "BLOCKED"})
