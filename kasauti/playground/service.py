@@ -462,7 +462,9 @@ def presets() -> dict[str, Any]:
         {"id": "ALLATONCE", "title": "AllAtOnce: a verified config with a forbidden rollout", "action": "deploy",
          "payload": {"profile": "risk-features", "candidate": repaired_v43(), "strategy": "AllAtOnce"},
          "expect": "refused: AllAtOnce is not allowed in prod"},
-    ], "limits": {"max_body_bytes": MAX_BODY_BYTES, "corpus_requests": CORPUS_CAP,
+    ], "baselines": {name: {"version": p.baseline_version, "config": baseline(name)}   # for "diff vs baseline"
+                     for name, p in PROFILES.items()},
+       "limits": {"max_body_bytes": MAX_BODY_BYTES, "corpus_requests": CORPUS_CAP,
                   "verifications_per_10_min": 5}, "simulated": SIMULATED}
 
 
