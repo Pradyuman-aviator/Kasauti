@@ -750,6 +750,107 @@ Resources:
       DisplayName: Kasauti alerts
       KmsMasterKeyId: alias/aws/sns
 
+  # ------------------------------------------------------------------ real-time tamper alerts (#38)
+  # CloudTrail -> EventBridge -> TamperAlertFunction -> SNS, for writes that touch the gate's controls.
+  # The 5-minute reconciler (GATE_REMOVED) stays as the backstop if this path is itself removed.
+  TrailBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration: [{ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}}]
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls: {Rules: [{ObjectOwnership: BucketOwnerEnforced}]}
+      LifecycleConfiguration: {Rules: [{Id: expire, Status: Enabled, ExpirationInDays: 30}]}
+
+  TrailBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref TrailBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AclCheck
+            Effect: Allow
+            Principal: {Service: cloudtrail.amazonaws.com}
+            Action: s3:GetBucketAcl
+            Resource: !GetAtt TrailBucket.Arn
+            Condition: {StringEquals: {"aws:SourceArn": !Sub "arn:aws:cloudtrail:${AWS::Region}:${AWS::AccountId}:trail/kasauti-gate-trail"}}
+          - Sid: Write
+            Effect: Allow
+            Principal: {Service: cloudtrail.amazonaws.com}
+            Action: s3:PutObject
+            Resource: !Sub "${TrailBucket.Arn}/AWSLogs/${AWS::AccountId}/*"
+            Condition: {StringEquals: {"aws:SourceArn": !Sub "arn:aws:cloudtrail:${AWS::Region}:${AWS::AccountId}:trail/kasauti-gate-trail"}}
+          - Sid: TlsOnly
+            Effect: Deny
+            Principal: "*"
+            Action: s3:*
+            Resource: [!GetAtt TrailBucket.Arn, !Sub "${TrailBucket.Arn}/*"]
+            Condition: {Bool: {"aws:SecureTransport": "false"}}
+
+  GateTrail:
+    Type: AWS::CloudTrail::Trail
+    DependsOn: TrailBucketPolicy
+    Properties:
+      TrailName: kasauti-gate-trail
+      S3BucketName: !Ref TrailBucket
+      IsLogging: true
+      IsMultiRegionTrail: false
+      IncludeGlobalServiceEvents: false
+      EnableLogFileValidation: true
+      EventSelectors: [{ReadWriteType: WriteOnly, IncludeManagementEvents: true}]
+
+  TamperAlertFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: build/lambda
+      Handler: kasauti.reconcile.tamper.tamper_handler
+      Timeout: 30
+      MemorySize: 256
+      Environment:
+        Variables:
+          KASAUTI_WATCH_APP: !Ref App
+          KASAUTI_WATCH_ENFORCE: !Ref EnforceFunction
+          KASAUTI_WATCH_SIGNER_KEY: !Ref SignerKey
+          KASAUTI_ALERT_TOPIC: !Ref AlertTopic
+      Policies:
+        - SNSPublishMessagePolicy: {TopicName: !GetAtt AlertTopic.TopicName}
+      Events:
+        GateWrites:
+          Type: EventBridgeRule
+          Properties:
+            Pattern:
+              detail-type: ["AWS API Call via CloudTrail"]
+              source: [aws.appconfig, aws.lambda, aws.kms]
+              detail:
+                eventName:
+                  - DeleteExtensionAssociation
+                  - UpdateExtensionAssociation
+                  - DeleteExtension
+                  - UpdateExtension
+                  - UpdateDeploymentStrategy
+                  - DeleteDeploymentStrategy
+                  - DeleteApplication
+                  - DeleteEnvironment
+                  - DeleteConfigurationProfile
+                  - prefix: UpdateFunctionCode
+                  - prefix: UpdateFunctionConfiguration
+                  - prefix: DeleteFunction
+                  - prefix: PutFunctionConcurrency
+                  - prefix: AddPermission
+                  - prefix: DeleteAlias
+                  - DisableKey
+                  - ScheduleKeyDeletion
+                  - PutKeyPolicy
+                  - CreateGrant
+                  - UpdateAlias
+
   Budget:
     Type: AWS::Budgets::Budget
     Condition: HasBudgetEmail
@@ -844,6 +945,8 @@ Resources:
       InvokedViaFunctionUrl: true
 
 Outputs:
+  TamperAlertFunctionName:
+    Value: !Ref TamperAlertFunction
   ScoringFunctionName:
     Condition: HasScoringAgent
     Value: !Ref ScoringFunction

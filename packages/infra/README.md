@@ -54,6 +54,26 @@ aws cloudformation describe-stacks --stack-name kasauti --query "Stacks[0].Outpu
 (space-separated `Key=Value` overrides) and `AWS_CLI` (path to the AWS CLI).
 `bun run build` alone produces the bundle without deploying.
 
+## Gate tamper alerts
+
+Two layers watch the gate itself:
+
+- **Push (seconds to minutes):** a single-region CloudTrail trail (`kasauti-gate-trail`, write-only management
+  events) feeds an EventBridge rule. `TamperAlertFunction` alerts to the SNS `AlertTopic` on writes to the gate's
+  controls: removing or changing an AppConfig extension or its association, redefining or deleting a deployment
+  strategy, deleting the guarded app, environment or profile, changing the Stage 2 Enforce function (code,
+  configuration, concurrency, permissions) and disabling, scheduling deletion of, or re-policying the signer key.
+  Failed attempts alert too, labelled `GATE_TAMPER_ATTEMPT`.
+- **Poll (every 5 minutes):** the reconciler checks the association is still in place (`GATE_REMOVED`), so the
+  alarm still fires if someone removes the push path first.
+
+Prove it with `AWS_PROFILE=<profile> python -m demo.aws_tamper` from `packages/engine`: it attaches an AWS-owned
+extension to a throwaway app, deletes the association, and waits for the alert (it never touches the real gate).
+
+Not covered: IAM is a global service, so its CloudTrail events reach EventBridge only in us-east-1; detaching
+`DenyDirectDeployPolicy` is not alerted by this stack. Subscribe an email or chat endpoint to `AlertTopic` to
+receive alerts; the stack creates none.
+
 ## Known deviations from the design doc (stated honestly)
 
 - Stage 2 fetches the signer public key with `kms:GetPublicKey` at cold start instead of bundling it in a code-signed package (P2: code signing).
