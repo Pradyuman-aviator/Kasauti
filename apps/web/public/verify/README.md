@@ -42,7 +42,7 @@ This writes:
 Use `extract_openssl.py` to write `pae.bin` and `sig.der` from any DSSE envelope, then verify directly with OpenSSL:
 
 ```sh
-cd web/verify
+cd apps/web/public/verify
 python extract_openssl.py sample/envelope.json
 openssl dgst -sha256 -verify sample/public_key.pem -signature sig.der pae.bin
 ```

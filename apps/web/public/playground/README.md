@@ -9,10 +9,10 @@ Plain HTML, CSS and JavaScript: no build step, no frameworks, no CDNs or web fon
 
 ## Run it locally
 
-From the repository root, with the project installed (`pip install -e ".[dev]" cryptography`):
+After `bun install` and `bun run setup`, from `packages/engine`:
 
 ```sh
-python -m kasauti.playground.dev
+node scripts/py.mjs -m kasauti.playground.dev
 ```
 
 Then open <http://127.0.0.1:8787/playground/>. The dev server binds to 127.0.0.1 only and

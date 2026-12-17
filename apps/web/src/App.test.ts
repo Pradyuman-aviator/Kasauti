@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { PaymentScenarioRecord, S6Record } from "./types";
 
 function loadJson<T>(name: string): T {
-  const filePath = resolve(__dirname, "../data", name);
+  const filePath = resolve(__dirname, "../public/data", name);
   return JSON.parse(readFileSync(filePath, "utf-8")) as T;
 }
 
