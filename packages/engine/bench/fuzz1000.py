@@ -237,8 +237,11 @@ def judge(cid: str, profile: str, base: Any, cand: Any, ctx: dict[str, Any]) -> 
                                  corpus=ctx["gate"], contract=ctx["contracts"][profile],
                                  request_class=data.request_class, baseline_version="base", candidate_version=cid))
         verdict = res.verdict
+        blocked_by = sorted({f"{r['kind']}:{r.get('id') or r.get('field') or r.get('signature', '')}"[:80]
+                             for r in res.reasons if r.get("effect") == "BLOCKED"})
     except Exception as exc:  # noqa: BLE001 - this is what we are hunting for
         verdict = f"ENGINE_CRASH {type(exc).__name__}: {exc}"[:160]
+        blocked_by = []
     got = "CRASH" if verdict.startswith("ENGINE_CRASH") else (
         "BLOCK" if verdict in BLOCKING else "REVIEW" if verdict == "REVIEW_REQUIRED" else "PASS")
     if got == "CRASH":
@@ -248,7 +251,7 @@ def judge(cid: str, profile: str, base: Any, cand: Any, ctx: dict[str, Any]) -> 
     else:
         outcome = {"PASS": "ok", "REVIEW": "false alarm (review)", "BLOCK": "FALSE BLOCK"}[got]
     return {"id": cid, "profile": profile, "truth": "HARMFUL" if harmful else "HARMLESS",
-            "truth_why": why, "verdict": verdict, "outcome": outcome}
+            "truth_why": why, "verdict": verdict, "outcome": outcome, "blocked_by": blocked_by}
 
 
 def run(n: int = 1000, seed: int = 2026, gate_n: int = 500, oracle_n: int = 1500) -> dict[str, Any]:

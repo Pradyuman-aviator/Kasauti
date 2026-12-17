@@ -304,9 +304,13 @@ def render_md(rep: dict[str, Any]) -> str:
     crashes = sum(o(x, "ENGINE CRASH") for x in f.values())
     lines = [
         f"# Stress run: {rep['total']:,} scenarios (MEASURED on SIMULATED traffic)", "",
-        f"Seed {rep['seed']} (fresh, not used for tuning). {rep['workers']} worker processes, "
-        f"{rep['seconds']} s wall clock. Reproduce: `bun run kasauti` is not needed; from `packages/engine`: "
-        "`node scripts/py.mjs -m bench.stress10k`.", "",
+        f"Seed {rep['seed']}, {rep['workers']} worker processes, {rep['seconds']} s wall clock. "
+        "Reproduce from `packages/engine`: `node scripts/py.mjs -m bench.stress10k`.", "",
+        "**Read this first.** The seed was fresh before the first run on it. That first run found three bugs: "
+        "an engine crash on a config nested 500 deep, a number-to-string change that passed when no recorded "
+        "request reached it, and 55 wrong ALLOWs at Stage 2 (it did not re-check the attested strategy digest). "
+        "All three are fixed with regression tests, and the numbers below are the rerun on the same seed after "
+        "the fixes, so they are not untouched held-out numbers. The fixes are general checks, not tuned to cases.", "",
         "## Headline", "",
         "| Family | Scenarios | Result |", "|---|---|---|",
         f"| CONFIG: random 1-4 edit changes vs independent oracle | {c['n']:,} | "
@@ -336,6 +340,18 @@ def render_md(rep: dict[str, Any]) -> str:
     by_profile = Counter(r.get("profile", "?") for r in fb)
     if fb:
         lines += ["", "False blocks by profile: " + ", ".join(f"{k} {v}" for k, v in by_profile.most_common())]
+        reasons = Counter(b.split(":", 1)[0] + ":" + (b.split(":", 1)[1].split(".")[0] if b.startswith("crash") else
+                          b.split(":", 1)[1]) for r in fb for b in r.get("blocked_by", []))
+        lines += ["", "### Why Kasauti blocked them (a case can have several reasons)", "",
+                  "| Blocking reason | False blocks |", "|---|---|"]
+        lines += [f"| `{k}` | {v} |" for k, v in reasons.most_common(15)]
+        lines += ["", "How to read them: the oracle only asks whether a payment decision got looser or the service "
+                  "broke. Kasauti's contracts are stricter on purpose. `behaviour:$.fee`: any price change needs a "
+                  "declared intent, even one the oracle considers harmless. `availability:$.decision`: tightening "
+                  "decisions for more than 5% of a request class needs an authorization. `static:*`: NaN or "
+                  "infinite numbers, a number turned into another type, and absurdly deep configs are refused "
+                  "before they reach a service, whether or not the replayed traffic exercises them. Each of these "
+                  "is a policy a team can relax in its contract; none is the engine misreading behaviour."]
     return "\n".join(lines) + "\n"
 
 

@@ -48,6 +48,7 @@ Ground truth comes from an independent business-rule oracle on different, larger
 
 | Suite | Result |
 |---|---|
+| [13,000-scenario parallel run](docs/stress10k.md): 10,000 random config changes, 1,000 garbage-JSON configs, 2,000 randomized gate attacks (rerun after the 3 bugs its first run found were fixed) | 5,190 of 5,195 harmful stopped, **5 missed** (each 1 payment in 1,500); 907 of 4,805 harmless wrongly blocked (deliberate policy, broken down in the report); gate **2,000/2,000, 0 wrong ALLOW**; **0 engine crashes** |
 | [1,000 generated scenarios](docs/fuzz1000.md) (seed 4242, made after every fix, never used for tuning) | 531 of 532 harmful stopped (506 blocked, 25 to review), **1 missed**; 75 of 468 harmless wrongly blocked; **0 engine crashes** |
 | [90 hand-written scenarios](docs/stress.md): behaviour, malformed configs, engine edge cases | 47/47 harmful blocked, 0 crashes, 15/15 engine cases as specified (development set: these drove the fixes) |
 | 106 attacks on the gate (`python -m bench.stress_gate`): forged/tampered signatures, statement binding, intent replay and races, storage, AWS errors | 106/106: 0 wrong ALLOW, 0 crashes |
@@ -92,7 +93,7 @@ The stress suites found 13 engine and 30 gate failure paths (crashes, wrong allo
 | Capture layer (wrapper, recorder, clock/uuid/random tape, pseudonymizer, boto3 calls taped via botocore event hooks) | Implemented and tested locally; replayed AWS calls never reach the network. Raw urllib3 traffic is not taped, and captures are of SIMULATED traffic |
 | Gate integrity: IAM deny for non-broker roles, `GATE_REMOVED` alert every 5 min | Implemented; MEASURED in AWS |
 | Real-incident reproductions I01-I18 ([docs/incidents.md](docs/incidents.md)) | 15 caught (2 partly), 3 documented misses |
-| Stress suites: 1,000 generated, 90 hand-written, 106 gate attacks | See "Stress tested" above |
+| Stress suites: 13,000 parallel, 1,000 generated, 90 hand-written, 106 gate attacks | See "Stress tested" above |
 | Evidence dashboard | Static dashboard over real local runs |
 | Plain-English verdict summary (Claude on Amazon Bedrock), advisory only | Implemented; runs in the AWS Step Functions path after Verify. It reads only the record, rejects any summary with a number not in the record, and fails soft. It is not used for the verdict, repair or signing. Model access is not yet enabled on the team account, so the step currently returns `unavailable` and the verdict is unchanged |
 | Contract-rule drafting (Claude on Bedrock, `kasauti draft-rules N1 [--blind]`) | Implemented, tested locally with a fake model client. Each draft must hold on every replay under known-good versions and is scored on known-bad ones. Passing drafts are PROPOSED T3 rules and a contract snippet. A drafted rule cannot be enforced directly: it blocks only after a person adds it to the contract. No run against the real model yet (model access pending) |
