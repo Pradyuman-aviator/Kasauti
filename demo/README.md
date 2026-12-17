@@ -24,3 +24,8 @@ is a separate operation.
 python -m demo.chillar_pay publish-v43 --application-id APP_ID --profile-id PROFILE_ID
 python -m demo.chillar_pay traffic --count 20 --seed 42 --function SCORE_FUNCTION
 ```
+
+For issue #4 routing acceptance, add `--verify-routing` and choose a request
+count appropriate for the alias weights. The command reads the alias with
+`lambda:GetAlias` before sending traffic and exits unsuccessfully if the
+observed versions do not match its configured versions.
