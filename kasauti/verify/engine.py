@@ -35,6 +35,7 @@ class VerifyInput:
     baseline_version: Any = "baseline"
     candidate_version: Any = "candidate"
     noise_runs: bool = True
+    probe_neighbourhood: bool = True  # §7.6: probe just next to recorded traffic for narrow bands
 
 
 @dataclass
@@ -225,6 +226,15 @@ def verify(inp: VerifyInput, *, baseline_replays: Sequence[Behaviour] | None = N
             verdict = r["effect"]
     if crit_uncertain and len(crit_uncertain) / max(n, 1) > 0.01 and verdict != "BLOCKED":
         verdict = "INCONCLUSIVE"
+    if inp.probe_neighbourhood and verdict == "PASS" and n:
+        from kasauti.generate.neighbourhood import probe
+        found = probe(inp.handler, inp.profile, inp.baseline, inp.candidate, inp.corpus, contract)
+        for f in found["findings"]:
+            reasons.append({**f, "effect": "REVIEW_REQUIRED", "of": found["probes"],
+                            "why": "seen only on generated probes next to recorded traffic, not on a recorded request; "
+                                   "a human should confirm whether such requests occur"})
+        if found["findings"]:
+            verdict = "REVIEW_REQUIRED"
 
     res = Result(verdict, reasons, notes, uncertainty, sorted(failing), sorted(changed_ids), n)
     res.record = _record(inp, res, class_size)
