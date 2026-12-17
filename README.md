@@ -78,7 +78,7 @@ The stress suites found 13 engine and 30 gate failure paths (crashes, wrong allo
 | Stage 1 Verify as a Step Functions workflow | Implemented; runs in AWS (ap-south-1) |
 | Stage 2 AppConfig extension | Implemented; refuses unverified deployments in AWS, fails closed |
 | Deployment broker (strategy binding, intents, lock, reconciliation) | Implemented; refuses `AllAtOnce` in AWS; reconciliation tested locally |
-| Scope analysis and runtime scope guard (S6, N9, N16) | Implemented, tested locally |
+| Scope analysis (dedupe, bulk, wildcard/selector, cascades) and runtime scope guard (S6, N9, N16) | Implemented, tested locally; the scope guard is not deployed in AWS |
 | Cross-config contracts, incompatibility facts, change-set planner (N6, N7) | Implemented, tested locally |
 | Weighted blast radius (N17) | Implemented, tested locally |
 | Sequences (N18), fault plans (N19), mixed versions (N20), decay (N21), references (N23) | Implemented, tested locally |
@@ -87,8 +87,13 @@ The stress suites found 13 engine and 30 gate failure paths (crashes, wrong allo
 | Static T0/T1 checks for risk-features and bot-features (S1 BLOCKED before replay) | Implemented, tested locally; only risk-features has an AppConfig validator in AWS |
 | Investigate and rollback (S4, S5, S9, S11, N25) | Implemented, tested locally |
 | Outage reproductions, SIMULATED toy scale (S1, S2, S3, S7, S8, N3, N4, N5, N10, N11), replay under every live code version, budget comparator | Implemented, tested locally |
-| Capture layer and replay sandbox | Implemented locally; Lambda runner in progress |
+| Replay sandbox (VPC with DNS off and no egress, fork per request) | Implemented; runs in AWS, 18/18 replays identical to local ([evidence](docs/validation/sandbox-families.md)) |
+| Capture layer (wrapper, recorder, clock/uuid/random tape, pseudonymizer) | Implemented locally; automatic botocore/urllib3 interception not yet, so captures are of SIMULATED traffic |
+| Gate integrity: IAM deny for non-broker roles, `GATE_REMOVED` alert every 5 min | Implemented; MEASURED in AWS |
+| Real-incident reproductions I01-I18 ([docs/incidents.md](docs/incidents.md)) | 15 caught (2 partly), 3 documented misses |
+| Stress suites: 1,000 generated, 90 hand-written, 106 gate attacks | See "Stress tested" above |
 | Evidence dashboard | Static dashboard over real local runs |
+| AWS Config rules, Lambda code signing, break-glass flow, policy compiler conflict checks | Designed, not implemented |
 | Everything else in the design doc | Designed, not implemented |
 
 Every claim and its evidence: [docs/claims.md](docs/claims.md).
