@@ -65,6 +65,19 @@ def test_promotion_criteria(changes, problem):
         check_transition(rule, "ENFORCED", rule.tier)
 
 
+@pytest.mark.parametrize("tier", ["T0", "T1", "T2"])
+def test_model_drafted_rule_is_never_enforced_directly(tier):
+    # even with confidence fields a reviewer might set by hand
+    rule = t1_rule(tier=tier, provenance={"source": "llm-draft:anthropic.claude-opus-5-5"},
+                   confidence={"support_versions": 9, "violations": 0, "causal": True})
+    with pytest.raises(RuleError, match="model-drafted"):
+        check_transition(rule, "ENFORCED", tier)
+    s = store_with(rule)
+    with pytest.raises((RuleError, PolicyRefusal), match="model-drafted"):
+        s.transition_rule(rule.rule_id, OWNER, "looks fine", state="ENFORCED")
+    check_transition(rule, "ADVISORY", tier)   # visible as advice is still allowed
+
+
 def test_lifecycle_transitions_and_weakening_classification():
     rule = t1_rule(state="ENFORCED")
     assert weakens(rule, "SUSPENDED", "T1") and weakens(rule, "ENFORCED", "T3") and weakens(rule, "RETIRED", "T1")

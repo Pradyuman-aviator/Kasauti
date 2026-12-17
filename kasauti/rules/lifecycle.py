@@ -89,6 +89,9 @@ class Rule:
         src = str(self.provenance.get("source", ""))
         conf = self.confidence
         problems = []
+        if src.startswith("llm-draft:"):
+            # A drafted rule enforces only by being written into the contract (T0), reviewed like code.
+            problems.append("a model-drafted rule is never enforced directly; add it to the contract")
         if self.tier == "T0" and not src.startswith("contract:"):
             problems.append("T0 rules come from a declared contract")
         if self.tier == "T1":
