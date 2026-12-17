@@ -181,7 +181,7 @@ def verify(inp: VerifyInput, *, baseline_replays: Sequence[Behaviour] | None = N
         verdict = "INCONCLUSIVE"
 
     res = Result(verdict, reasons, notes, uncertainty, sorted(failing), sorted(changed_ids), n)
-    res.record = _record(inp, res)
+    res.record = _record(inp, res, class_size)
     return res
 
 
@@ -208,7 +208,7 @@ def _judge(contract: Contract, fld: str, old: Any, new: Any, per_cls: dict[str, 
     return "BLOCKED", "critical-field change that is not permitted"
 
 
-def _record(inp: VerifyInput, res: Result) -> dict[str, Any]:
+def _record(inp: VerifyInput, res: Result, class_size: Counter[str]) -> dict[str, Any]:
     found = sum(r.get("count", r.get("requests", 0)) for r in res.reasons if r["effect"] == "BLOCKED")
     return {
         "run_id": f"run_{uuid.uuid4().hex[:12]}",
@@ -217,6 +217,7 @@ def _record(inp: VerifyInput, res: Result) -> dict[str, Any]:
         "reasons": res.reasons,
         "notes": res.notes,
         "versions": {"candidate": inp.candidate_version, "baseline": inp.baseline_version},
+        "coverage": {"requests": res.n, "requests_by_class": dict(sorted(class_size.items())), "label": "MEASURED"},
         "uncertainty": res.uncertainty[:20],
         "blast": {"found": f"{found} of {res.n} replayed (targeted, not a rate)", "label": "MEASURED"},
     }
