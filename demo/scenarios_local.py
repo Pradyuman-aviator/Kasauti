@@ -56,6 +56,10 @@ def print_result(title: str, res: Any) -> None:
 
 def run_scenario(name: str) -> dict[str, Any]:
     name = name.upper()
+    if len(name) == 3 and name[0] == "I" and name[1:].isdigit():
+        from demo.incident_catalogue import CATALOGUE, run_incident
+        if name in CATALOGUE:
+            return run_incident(name)
     if name in ("S4", "S5", "S9", "S11", "N25", "INCIDENT"):
         from demo.incident_scenarios import run_investigation_scenario
         return run_investigation_scenario(name)
@@ -97,7 +101,7 @@ def run_scenario(name: str) -> dict[str, Any]:
         return OUTAGES[name]()
     if name not in VERIFY_SCENARIOS:
         raise SystemExit(f"scenario {name} is not implemented locally yet; "
-                         f"have: {', '.join([*VERIFY_SCENARIOS, 'S6', 'S10', 'N6', 'N7', 'N9', 'N13', 'N22', *OUTAGES])}")
+                         f"have: {', '.join([*VERIFY_SCENARIOS, 'S6', 'S10', 'N6', 'N7', 'N9', 'N13', 'N22', *OUTAGES, 'I01..I18'])}")
     title, make = VERIFY_SCENARIOS[name]
     inp = make()
     res = verify(inp)
