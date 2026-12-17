@@ -216,36 +216,47 @@ def build(case: dict[str, Any]) -> tuple[Any, Any, list[str]]:
     return base, cand, desc
 
 
+def context(gate_n: int = 500, oracle_n: int = 1500) -> dict[str, Any]:
+    """What every judged scenario shares: the gate corpus, the oracle corpus, contracts and handlers."""
+    return {"gate": data.traffic(gate_n, seed=42), "oracle": data.traffic(oracle_n, seed=777),
+            "contracts": {"risk-features": Contract.load(CONTRACTS / "risk-features.yaml"),
+                          "pricing": Contract.load(CONTRACTS / "pricing.yaml")},
+            "handlers": {"risk-features": score_payment.handler, "pricing": price_quote.handler}}
+
+
+def judge(cid: str, profile: str, base: Any, cand: Any, ctx: dict[str, Any]) -> dict[str, Any]:
+    """Oracle truth vs Kasauti's verdict for one candidate config."""
+    try:
+        harmful, why = (risk_oracle if profile == "risk-features" else pricing_oracle)(base, cand, ctx["oracle"])
+    except Exception as exc:  # noqa: BLE001 - the oracle runs the real service, which may crash on garbage
+        harmful, why = True, f"service crashes under the candidate: {type(exc).__name__}"
+    if base == cand:
+        harmful, why = False, "no effective change"
+    try:
+        res = verify(VerifyInput(handler=ctx["handlers"][profile], profile=profile, baseline=base, candidate=cand,
+                                 corpus=ctx["gate"], contract=ctx["contracts"][profile],
+                                 request_class=data.request_class, baseline_version="base", candidate_version=cid))
+        verdict = res.verdict
+    except Exception as exc:  # noqa: BLE001 - this is what we are hunting for
+        verdict = f"ENGINE_CRASH {type(exc).__name__}: {exc}"[:160]
+    got = "CRASH" if verdict.startswith("ENGINE_CRASH") else (
+        "BLOCK" if verdict in BLOCKING else "REVIEW" if verdict == "REVIEW_REQUIRED" else "PASS")
+    if got == "CRASH":
+        outcome = "ENGINE CRASH"
+    elif harmful:
+        outcome = {"BLOCK": "caught", "REVIEW": "caught (review)", "PASS": "MISSED"}[got]
+    else:
+        outcome = {"PASS": "ok", "REVIEW": "false alarm (review)", "BLOCK": "FALSE BLOCK"}[got]
+    return {"id": cid, "profile": profile, "truth": "HARMFUL" if harmful else "HARMLESS",
+            "truth_why": why, "verdict": verdict, "outcome": outcome}
+
+
 def run(n: int = 1000, seed: int = 2026, gate_n: int = 500, oracle_n: int = 1500) -> dict[str, Any]:
-    gate = data.traffic(gate_n, seed=42)
-    oracle_t = data.traffic(oracle_n, seed=777)
-    contracts = {"risk-features": Contract.load(CONTRACTS / "risk-features.yaml"),
-                 "pricing": Contract.load(CONTRACTS / "pricing.yaml")}
-    handlers = {"risk-features": score_payment.handler, "pricing": price_quote.handler}
+    ctx = context(gate_n, oracle_n)
     rows, t0 = [], time.perf_counter()
     for case in generate(n, seed):
         base, cand, desc = build(case)
-        p = case["profile"]
-        harmful, why = (risk_oracle if p == "risk-features" else pricing_oracle)(base, cand, oracle_t)
-        if base == cand:
-            harmful, why = False, "no effective change"
-        try:
-            res = verify(VerifyInput(handler=handlers[p], profile=p, baseline=base, candidate=cand, corpus=gate,
-                                     contract=contracts[p], request_class=data.request_class,
-                                     baseline_version="base", candidate_version=case["id"]))
-            verdict = res.verdict
-        except Exception as exc:
-            verdict = f"ENGINE_CRASH {type(exc).__name__}: {exc}"[:120]
-        got = "CRASH" if verdict.startswith("ENGINE_CRASH") else (
-            "BLOCK" if verdict in BLOCKING else "REVIEW" if verdict == "REVIEW_REQUIRED" else "PASS")
-        if got == "CRASH":
-            outcome = "ENGINE CRASH"
-        elif harmful:
-            outcome = {"BLOCK": "caught", "REVIEW": "caught (review)", "PASS": "MISSED"}[got]
-        else:
-            outcome = {"PASS": "ok", "REVIEW": "false alarm (review)", "BLOCK": "FALSE BLOCK"}[got]
-        rows.append({"id": case["id"], "profile": p, "edits": desc, "truth": "HARMFUL" if harmful else "HARMLESS",
-                     "truth_why": why, "verdict": verdict, "outcome": outcome})
+        rows.append({**judge(case["id"], case["profile"], base, cand, ctx), "edits": desc})
     c = Counter(r["outcome"] for r in rows)
     return {"seed": seed, "gate_requests": gate_n, "oracle_requests": oracle_n,
             "seconds": round(time.perf_counter() - t0, 1), "cases": rows,
