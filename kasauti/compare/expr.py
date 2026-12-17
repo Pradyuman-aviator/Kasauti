@@ -106,6 +106,8 @@ class _Eval:
         if isinstance(n, ast.Expression):
             return self.ev(n.body)
         if isinstance(n, ast.Constant):
+            if n.value is not None and type(n.value) not in (bool, int, float, str):
+                raise ExprError(f"unsupported literal {n.value!r}")  # ..., bytes, complex
             return n.value
         if isinstance(n, (ast.Name, ast.Attribute)):
             name = _dotted(n)

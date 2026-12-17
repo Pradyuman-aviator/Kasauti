@@ -24,7 +24,14 @@ _events: list[str] | None = None
 
 
 def _hook(event: str, args) -> None:
-    if _events is not None and (event in _WATCH or event.startswith(("os.", "subprocess.", "shutil."))):
+    if _events is None:
+        return
+    if event == "object.__getattr__":
+        # Hypothesis's explain phase traces failing examples and reads frame attributes (tb_frame,
+        # f_back...); an escape needs dunders such as __globals__ or __code__
+        if str(args[1]).startswith("__"):
+            _events.append(f"{event}:{args[1]}")
+    elif event in _WATCH or event.startswith(("os.", "subprocess.", "shutil.")):
         _events.append(event)
 
 
@@ -80,6 +87,9 @@ SLOW_SECONDS = 2.0
 @example("text * 99999999")
 @example("max(items) * [items] * 99999999")
 @example("items * 1e400")
+@example("...")                              # found by the stress profile: returned Ellipsis
+@example("b'x'")
+@example("1j < 2")
 def test_evaluate_is_safe(src):
     global _events
     _events = []
