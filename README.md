@@ -18,6 +18,7 @@ Every component is labelled honestly. Nothing is **Implemented** without a test 
 | Scenario N2: pricing unit slip | Implemented, local (tests) |
 | Scope analysis: intent vs effect, cascades, attested target set (S6, N8) | Implemented, local (tests) |
 | Runtime scope guard logic (N16) | Implemented, local logic (tests); AWS wiring not yet |
+| Discovery set vs weighted estimation sample; blast-radius rate with bootstrap interval (N17) | Implemented, local (tests). Measured: naive fraction 6.5x the true rate; weighted 95% interval covered the true rate in 9 of 10 seeds |
 | Capture layer, replay sandbox | Designed, not implemented |
 | Stage 1 Verify (Step Functions) | Designed, not implemented |
 | Attestations: in-toto statement, DSSE, ECDSA P-256 signing (KMS signer + local), offline verifier, Stage 2 checks 1-9 | Implemented, local (tests; openssl verifies offline); KMS signing not yet run in AWS |
@@ -35,6 +36,7 @@ python -m kasauti.cli demo N1     # verify + corrective repair
 python -m kasauti.cli demo N2     # pricing unit slip
 python -m kasauti.cli demo S6     # scope: empty selector
 python -m kasauti.cli demo GATE   # attestation, broker, Stage 2 refusals
+python -m kasauti.cli demo N17    # biased sampling vs weighted estimate
 ```
 
 ## Layout

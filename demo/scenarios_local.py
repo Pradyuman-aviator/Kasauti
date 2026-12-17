@@ -56,6 +56,9 @@ def print_result(title: str, res: Any) -> None:
 
 def run_scenario(name: str) -> dict[str, Any]:
     name = name.upper()
+    if name == "N17":
+        from demo.n17_sampling import run_n17
+        return run_n17()
     if name == "GATE":
         from demo.gate_world import run_gate_demo
         return run_gate_demo()
