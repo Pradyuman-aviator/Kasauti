@@ -23,18 +23,26 @@ AWS_CREDENTIAL_FILES = ("AWS_SHARED_CREDENTIALS_FILE", "AWS_CONFIG_FILE")
 
 
 def verify_denied_permissions(
-    client: Any, role_arn: str, permissions: Iterable[tuple[str, str]]
+    client: Any, role_arn: str, permissions: Iterable[tuple[str, str]], *, source_function_arn: str | None = None
 ) -> dict[tuple[str, str], str]:
     """Collect complete deny decisions for explicit action/resource pairs."""
     pairs = tuple(dict.fromkeys(permissions))
     if not pairs:
         raise ValueError("Supply at least one action and resource to verify")
     decisions = {}
+    context = {}
+    if source_function_arn is not None:
+        context["ContextEntries"] = [{
+            "ContextKeyName": "lambda:SourceFunctionArn",
+            "ContextKeyValues": [source_function_arn],
+            "ContextKeyType": "string",
+        }]
     for action, resource in pairs:
         response = client.simulate_principal_policy(
             PolicySourceArn=role_arn,
             ActionNames=[action],
             ResourceArns=[resource],
+            **context,
         )
         matches = response["EvaluationResults"]
         if response.get("IsTruncated") or len(matches) != 1:
