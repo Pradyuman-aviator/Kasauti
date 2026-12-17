@@ -116,7 +116,7 @@ python -m kasauti.cli demo N17     # biased sampling vs weighted estimate
 python -m kasauti.cli demo INCIDENT  # investigation, replay-proven rollback, second push blocked
 ```
 
-Other scenarios: `N2 N6 N7 N9 N13 N20 N21 N23 N25 S4 S5 S9 S10 S11` (`S10` is the 400-mutation gate fuzz, about 80 s). Real outage mechanisms at toy scale (SIMULATED, source postmortem named in each module under `demo/chillar_pay/outages/`): `S1 S2 S3 S7 S8 N3 N4 N5 N10 N11`.
+Other scenarios: `N2 N6 N7 N9 N13 N20 N21 N23 N25 S4 S5 S9 S10 S11` (`S10` is the 400-mutation gate fuzz, about 80 s). Real outage mechanisms at toy scale (SIMULATED, source postmortem named in each module under `demo/chillar_pay/outages/`): `S1 S2 S3 S7 S8 N3 N4 N5 N10 N11`. Incident catalogue (SIMULATED, 18 public config-change postmortems, including 3 documented misses): `I01`-`I18`, table in [`docs/incidents.md`](docs/incidents.md).
 
 **On AWS:** `infra/README.md` deploys the stack (AppConfig, Step Functions, KMS, the broker and the Stage 2 extension) with `python infra/build.py` plus two `aws cloudformation` commands. `AWS_PROFILE=<profile> python -m demo.aws_flow` runs the flagship against real AWS and writes evidence to `docs/aws-evidence/`.
 
