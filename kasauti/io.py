@@ -38,6 +38,7 @@ class IOContext:
     attempts: Counter = field(default_factory=Counter)
     clock_ms: int = 0
     request_id: str = ""
+    failed_dependencies: set[str] = field(default_factory=set)
 
 
 _ctx: contextvars.ContextVar[IOContext | None] = contextvars.ContextVar("kasauti_io", default=None)
@@ -71,16 +72,22 @@ def call(dependency: str, fn: Callable[[], Any], timeout_ms: int = 800) -> Any:
         fault = ctx.faults.fault_for(dependency, ctx.attempts[dependency], request_id=ctx.request_id)
         if fault == "timeout":
             ctx.clock_ms += timeout_ms
+            ctx.failed_dependencies.add(dependency)
             raise DependencyTimeout(dependency)
         if fault == "throttling":
+            ctx.failed_dependencies.add(dependency)
             raise DependencyThrottled(dependency)
         if fault in ("partial_outage", "5xx"):
+            ctx.failed_dependencies.add(dependency)
             raise DependencyUnavailable(dependency)
         if fault == "stale":
+            ctx.failed_dependencies.discard(dependency)
             return copy.deepcopy(ctx.faults.response)
         if fault == "duplicate":
             fn()
-    return fn()
+    result = fn()
+    ctx.failed_dependencies.discard(dependency)
+    return result
 
 
 def sleep_ms(ms: int) -> None:
