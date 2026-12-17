@@ -8,7 +8,7 @@
   --review: var(--ks-review); --review-bg: var(--ks-review-bg);
   --blocked: var(--ks-blocked); --blocked-bg: var(--ks-blocked-bg);
   --grey: var(--ks-quiet);   --grey-bg: var(--ks-tint);
-  --radius: 12px;
+  --radius: var(--ks-radius-lg);
   --shadow: var(--ks-shadow-sm);
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, "SF Mono", "Cascadia Code", "Cascadia Mono", Menlo, Consolas, "Liberation Mono", monospace;
@@ -247,4 +247,21 @@ main { padding-top: 32px; padding-bottom: 32px; }
 .alert-error, .outcome-bad { color: var(--blocked); border-color: var(--line); }
 .alert-warn { color: var(--review); border-color: var(--line); }
 .outcome-ok { color: var(--pass); }
-.kasauti-tool :is(button, select, textarea, .editor, .diff, .preset, .tag) { border-radius: 0; }
+.kasauti-tool :is(button, select, textarea, .editor, .diff, .preset) { border-radius: var(--ks-radius-sm); }
+
+/* ---------- nav + motion, matching the Next site (tokens from ../kasauti-theme.css) */
+.tool-nav { gap: .25rem; }
+.tool-nav a { display: inline-flex; align-items: center; min-height: 2.25rem; padding-inline: .625rem; border-radius: var(--ks-radius-sm);
+  color: var(--ks-quiet); text-decoration: none; transition: background-color var(--ks-dur-fast) ease-out, color var(--ks-dur-fast) ease-out; }
+.tool-nav a:first-child { color: var(--ks-ink); font-weight: 700; margin-right: .5rem; }
+.tool-nav a:hover { background: var(--ks-tint); color: var(--ks-ink); }
+.tool-nav select { margin-left: auto; }
+@keyframes ks-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.hero .wrap > *, .step { animation: ks-rise var(--ks-dur-enter) var(--ks-ease) both; }
+.hero .wrap > :nth-child(2) { animation-delay: 60ms; } .hero .wrap > :nth-child(3) { animation-delay: 120ms; }
+.hero .wrap > :nth-child(n+4) { animation-delay: 180ms; }
+:is(.outcome-ok, .outcome-bad, .alert-error, .alert-warn) { animation: ks-rise var(--ks-dur) var(--ks-ease) both; }
+.btn, .preset { transition: transform var(--ks-dur-fast) ease-out, border-color var(--ks-dur-fast) ease-out, background-color var(--ks-dur-fast) ease-out; }
+.btn:active:not(:disabled), .preset:active { transform: scale(.98); }
+.btn-primary:hover:not(:disabled) { transform: translateY(-1px); }
+:focus-visible { outline-color: var(--ks-focus); }

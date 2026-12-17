@@ -159,8 +159,11 @@
     color: var(--foreground);
     text-align: left;
     white-space: normal;
-    transition: none;
+    border-radius: var(--ks-radius);
+    transition: background-color var(--ks-dur-fast) ease-out, border-color var(--ks-dur-fast) ease-out, transform var(--ks-dur-fast) ease-out;
 }
+.scenario-tab[data-slot="tabs-trigger"]:hover { border-color: var(--ks-line-strong); }
+.scenario-tab[data-slot="tabs-trigger"]:active { transform: scale(.99); }
 
 .scenario-tab[data-slot="tabs-trigger"][data-active] { background: var(--secondary); border-inline-start: 3px solid var(--ks-blue); }
 
@@ -191,7 +194,7 @@
     .evidence-layout { grid-template-columns: minmax(11rem, 14rem) minmax(0, 1fr); }
 }
 
-.dashboard-shell * { --radius: 0px; }
+.dashboard-shell * { --radius: var(--ks-radius); }
 
 .dashboard-topbar { display: none; }
 .dashboard-brand strong { font: inherit; }
@@ -200,7 +203,7 @@
 .dashboard-topbar .theme-switch { margin-inline-start: auto; }
 .dashboard-action { color: var(--ks-accent-ink); }
 .dashboard-main .source-link { color: var(--ks-blue); }
-.dashboard-main [data-slot="card"] { border-radius: 0; background: var(--ks-panel); color: var(--ks-ink); }
+.dashboard-main [data-slot="card"] { border-radius: var(--ks-radius-lg); background: var(--ks-panel); color: var(--ks-ink); }
 .dashboard-main .flagship { border-inline-start-width: 1px; }
 @media (min-width: 48rem) {
   .dashboard-shell { grid-template-rows: auto 1fr; }
@@ -213,7 +216,7 @@
   .dashboard-shell[data-collapsed] .dashboard-sidebar .dashboard-nav a { justify-content: center; }
 }
 
-.benchmark-bars { display: grid; gap: .65rem; padding: 1rem; border: 1px solid var(--ks-line); }
+.benchmark-bars { display: grid; gap: .65rem; padding: 1rem; border: 1px solid var(--ks-line); border-radius: var(--ks-radius-lg); }
 .benchmark-legend { display: flex; flex-wrap: wrap; gap: .5rem 1rem; font-size: .8rem; color: var(--ks-quiet); }
 .benchmark-legend span::before { content: ""; display: inline-block; width: .65rem; height: .55rem; margin-inline-end: .35rem; background: var(--ks-blue); }
 .benchmark-legend span:nth-child(2)::before,
@@ -221,3 +224,25 @@
 .benchmark-series { display: grid; grid-template-columns: minmax(6rem, 9rem) minmax(0, 1fr); align-items: center; gap: .65rem; font-size: .8rem; }
 .benchmark-series > div { display: grid; gap: .2rem; background: var(--ks-tint); }
 .benchmark-series i { display: block; height: .4rem; background: var(--ks-blue); }
+
+/* ---------- motion (transform + opacity only; one-shot; reduced-motion respected) */
+@keyframes ks-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes ks-grow { from { transform: scaleX(0); } to { transform: none; } }
+@keyframes ks-grow-y { from { transform: scaleY(0); } to { transform: none; } }
+.dashboard-main > * { animation: ks-rise var(--ks-dur-enter) var(--ks-ease) both; }
+.dashboard-main > :nth-child(2) { animation-delay: 60ms; }
+.dashboard-main > :nth-child(3) { animation-delay: 120ms; }
+.dashboard-main > :nth-child(n+4) { animation-delay: 180ms; }
+.dashboard-nav a { position: relative; transition: background-color var(--ks-dur-fast) ease-out, color var(--ks-dur-fast) ease-out; }
+.dashboard-nav a svg { transition: transform var(--ks-dur-fast) ease-out; }
+.dashboard-nav a:hover svg { transform: translateX(2px); }
+.dashboard-nav a[aria-current="page"]::before {
+  content: ""; position: absolute; left: 0; top: .625rem; bottom: .625rem; width: 3px; border-radius: 3px;
+  background: var(--ks-accent); animation: ks-grow-y var(--ks-dur) var(--ks-ease) both;
+}
+.benchmark-series i { transform-origin: left; animation: ks-grow 700ms var(--ks-ease) both; animation-delay: 200ms; }
+.dashboard-main [data-slot="card"] { transition: border-color var(--ks-dur) ease-out, box-shadow var(--ks-dur) ease-out; }
+.dashboard-main a[data-slot="card"]:hover, .dashboard-main [data-slot="card"]:has(> a:only-child):hover { border-color: var(--ks-line-strong); box-shadow: var(--ks-shadow); }
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-shell *, .dashboard-shell *::before { animation: none !important; transition: none !important; }
+}
