@@ -59,13 +59,14 @@ class AwsEnforceDeps:
                 "baseline_version": int(baseline) if baseline and str(baseline).isdigit() else baseline,
                 "revoked": item.get("revoked", [])}
 
-    def consume_intent(self, app, env, profile, version, sha256):
+    def consume_intent(self, app, env, profile, version, sha256, action_token=None):
         from boto3.dynamodb.conditions import Key
         from botocore.exceptions import ClientError
 
         pk = f"DEPINTENT#{app}#{env}#{profile}"
         for it in self.table.query(KeyConditionExpression=Key("pk").eq(pk)).get("Items", []):
-            if str(it.get("version")) == str(version) and it.get("sha256") == sha256 and not it.get("consumed"):
+            if str(it.get("version")) == str(version) and it.get("sha256") == sha256 and not it.get("consumed") \
+                    and (action_token is None or it.get("action_token") == action_token):
                 try:  # conditional update: exactly once
                     # "consumed" is a DynamoDB reserved word, hence the #c placeholder.
                     self.table.update_item(Key={"pk": pk, "sk": it["sk"]}, UpdateExpression="SET #c = :t",

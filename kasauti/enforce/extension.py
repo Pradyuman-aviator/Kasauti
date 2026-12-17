@@ -23,8 +23,7 @@ import json
 from dataclasses import dataclass
 from typing import Any, Protocol
 
-from kasauti.attest.dsse import Envelope
-from kasauti.attest.verifier import Expected, Refused, check_bindings, verify_signature
+from kasauti.attest.verifier import Expected, Refused, check_bindings, parse_envelope, verify_signature
 
 
 class EnforceDeps(Protocol):
@@ -32,7 +31,8 @@ class EnforceDeps(Protocol):
 
     def find_attestation(self, app: str, env: str, profile: str, sha256: str) -> tuple[str, dict[str, Any]] | None: ...
     def current_state(self, app: str, env: str, profile: str) -> dict[str, Any]: ...
-    def consume_intent(self, app: str, env: str, profile: str, version: Any, sha256: str) -> dict[str, Any] | None: ...
+    def consume_intent(self, app: str, env: str, profile: str, version: Any, sha256: str,
+                       action_token: str | None = None) -> dict[str, Any] | None: ...
     def strategy_allowed(self, env_name: str, strategy_id: str, purpose: str) -> bool: ...
 
 
@@ -56,10 +56,22 @@ def parse_event(event: dict[str, Any]) -> dict[str, Any]:
         "version": event.get("ConfigurationVersion") or event.get("ContentVersion"),
         "sha256": hashlib.sha256(content).hexdigest(),
         "deployment_number": event.get("DeploymentNumber"),
+        "action_token": next((w[len("action="):] for w in str(event.get("Description") or "").split()
+                              if w.startswith("action=")), None),
     }
 
 
 def enforce(event: dict[str, Any], deps: EnforceDeps) -> Allowed:
+    """Fail closed: any error (DynamoDB, KMS, malformed data) refuses with KasautiRefusal."""
+    try:
+        return _enforce(event, deps)
+    except KasautiRefusal:
+        raise
+    except Exception as exc:
+        raise KasautiRefusal(f"Kasauti: BLOCKED. Gate error ({type(exc).__name__}: {exc}); failing closed") from exc
+
+
+def _enforce(event: dict[str, Any], deps: EnforceDeps) -> Allowed:
     e = parse_event(event)
     found = deps.find_attestation(e["app"], e["env"], e["profile"], e["sha256"])
     if not found:
@@ -68,7 +80,7 @@ def enforce(event: dict[str, Any], deps: EnforceDeps) -> Allowed:
     att_id, envelope_json = found
     state = deps.current_state(e["app"], e["env"], e["profile"])
     try:
-        st = verify_signature(Envelope.from_json(envelope_json), deps.public_key)
+        st = verify_signature(parse_envelope(envelope_json), deps.public_key)
         p = check_bindings(st, Expected(
             app=state.get("app_name", e["app"]), profile=state.get("profile_name", e["profile"]),
             version=e["version"], content_sha256=e["sha256"], env_id=e["env"],
@@ -79,7 +91,9 @@ def enforce(event: dict[str, Any], deps: EnforceDeps) -> Allowed:
     except Refused as r:
         raise KasautiRefusal(r.reason) from None
 
-    intent = deps.consume_intent(e["app"], e["env"], e["profile"], e["version"], e["sha256"])
+    token = e["action_token"]
+    intent = (deps.consume_intent(e["app"], e["env"], e["profile"], e["version"], e["sha256"], action_token=token)
+              if token else deps.consume_intent(e["app"], e["env"], e["profile"], e["version"], e["sha256"]))
     if not intent:
         raise KasautiRefusal("Kasauti: no broker intent. Deploy with: kasauti deploy")
     attested = (p.get("deployment") or {}).get("strategyId")
@@ -88,6 +102,11 @@ def enforce(event: dict[str, Any], deps: EnforceDeps) -> Allowed:
                              f"{state.get('env_name', e['env'])} (attested: {attested})")
     if not deps.strategy_allowed(state.get("env_name", e["env"]), attested, p.get("purpose", "deploy")):
         raise KasautiRefusal(f"Kasauti: strategy {attested} not allowed in {state.get('env_name', e['env'])}")
+    # Bind the intent to this very deployment: the broker puts its action token in Description, so a
+    # direct StartDeployment can't spend an intent the broker wrote for its own (pending) submission.
+    if "Description" in event:
+        if not intent.get("action_token") or intent.get("action_token") != token:
+            raise KasautiRefusal("Kasauti: deployment does not carry the broker's action token. Deploy with: kasauti deploy")
     return Allowed(att_id, intent.get("intent_id", ""), attested)
 
 
