@@ -27,11 +27,17 @@ def test_comparison_reuses_baseline_observations(monkeypatch):
     assert record.call_count == 3
 
 
-def test_suite_runs_all_ten_seeds_on_the_subset(monkeypatch):
-    run = Mock(side_effect=lambda **args: dict(args))
+def test_suite_runs_the_main_table_on_ten_seeds(monkeypatch):
+    def fake_run(**args):
+        gates = {name: {"recall": 1.0, "caught": 1, "false_blocks": 0} for name in harness.GATE_NAMES}
+        return {**args, "harmful": 1, "harmless": 1, "gates": gates}
+
+    run = Mock(side_effect=fake_run)
     monkeypatch.setattr(harness, "run", run)
-    results = harness.run_suite(70)
+    monkeypatch.setattr(harness, "Oracle", Mock(return_value=Mock(evaluations=0)))
+    results = harness.run_suite(70, components=False)
     assert results["n_bad"] == results["n_benign"] == 70
-    assert results["seed_subset"] == [
-        {"n_bad": 7, "n_benign": 7, "seed": seed} for seed in range(10)
-    ]
+    assert [call.kwargs["seed"] for call in run.call_args_list] == list(range(10))
+    assert [call.kwargs.get("ablations", False) for call in run.call_args_list] == [True] + [False] * 9
+    assert all(call.kwargs["n_bad"] == 70 for call in run.call_args_list)
+    assert results["seeds"]["B6 Kasauti"]["pooled_caught"] == 10
