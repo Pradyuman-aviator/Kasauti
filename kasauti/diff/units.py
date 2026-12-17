@@ -6,8 +6,9 @@ well-formed. Here that means:
   - an added or removed subtree (a new category, a deleted rule) is one unit,
     so a new category always arrives together with its required keys.
 
-Paths are tuples of keys; list elements are treated as leaf values (configs
-in this project key collections by name, which keeps paths stable).
+Paths are tuples of keys. Lists are treated as leaf values (configs in this
+project key collections by name, which keeps paths stable). An empty path
+replaces the root value.
 """
 
 from __future__ import annotations
@@ -47,6 +48,16 @@ class Unit:
         }
 
 
+def _json_equal(old: Any, new: Any) -> bool:
+    if isinstance(old, bool) != isinstance(new, bool):
+        return False
+    if isinstance(old, dict) and isinstance(new, dict):
+        return old.keys() == new.keys() and all(_json_equal(value, new[key]) for key, value in old.items())
+    if isinstance(old, list) and isinstance(new, list):
+        return len(old) == len(new) and all(_json_equal(a, b) for a, b in zip(old, new, strict=True))
+    return old == new
+
+
 def diff(old: Any, new: Any, path: tuple[str, ...] = ()) -> list[Unit]:
     if isinstance(old, dict) and isinstance(new, dict):
         units: list[Unit] = []
@@ -58,15 +69,18 @@ def diff(old: Any, new: Any, path: tuple[str, ...] = ()) -> list[Unit]:
             else:
                 units.extend(diff(a, b, path + (str(key),)))
         return units
-    if old != new:
+    if not _json_equal(old, new):
         return [Unit(path, old, new)]
     return []
 
 
-def apply_units(base: dict[str, Any], units: Iterable[Unit]) -> dict[str, Any]:
+def apply_units(base: Any, units: Iterable[Unit]) -> Any:
     """Return ``base`` with the given units applied (baseline + subset)."""
     out = copy.deepcopy(base)
     for u in units:
+        if not u.path:
+            out = copy.deepcopy(u.new)
+            continue
         parent = out
         for key in u.path[:-1]:
             parent = parent.setdefault(key, {})
