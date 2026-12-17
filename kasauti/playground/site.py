@@ -17,6 +17,7 @@ from typing import Any
 from kasauti.playground.handler import lambda_handler as api_handler
 
 WEB = Path(__file__).resolve().parents[2] / "web"
+STATIC_ROOT = WEB / "dist" if (WEB / "package.json").is_file() else WEB
 API = "/api/playground"
 TEXT = ("text/", "application/javascript", "application/json", "image/svg+xml")
 SECURITY_HEADERS = {
@@ -28,13 +29,15 @@ SECURITY_HEADERS = {
 }
 
 
-def _static(path: str, root: Path = WEB) -> dict[str, Any]:
+def _static(path: str, root: Path) -> dict[str, Any]:
     rel = path.lstrip("/")
     target = (root / rel).resolve() if rel else root.resolve()
     base = root.resolve()
     if target != base and base not in target.parents:
         return _plain(404, "not found")
     if target.is_dir():
+        if path in ("/playground", "/verify"):
+            return {"statusCode": 308, "headers": {"Location": path + "/", **SECURITY_HEADERS}, "body": ""}
         target = target / "index.html"
     if not target.is_file():
         return _plain(404, "not found")
@@ -58,4 +61,7 @@ def lambda_handler(event: dict[str, Any], context: Any = None) -> dict[str, Any]
         return api_handler(event, context)
     if method not in ("GET", "HEAD"):
         return _plain(405, "method not allowed")
-    return _static(path)
+    response = _static(path, STATIC_ROOT)
+    if method == "HEAD":
+        response.update(body="", isBase64Encoded=False)
+    return response

@@ -11,7 +11,7 @@ python -m http.server
 ```
 
 Then open [http://localhost:8000/verify/](http://localhost:8000/verify/).
-You can also open `web/verify/index.html` directly over `file://`; when opened from disk, **Load sample** and **Load tampered sample** read `sample/samples.js`.
+You can also open `web/public/verify/index.html` directly over `file://`; when opened from disk, **Load sample** and **Load tampered sample** read `sample/samples.js`.
 
 ## Regenerating the sample files
 
@@ -23,11 +23,11 @@ python tools/export_sample_attestation.py
 
 This writes:
 
-- `web/verify/sample/envelope.json` — DSSE envelope signed with ECDSA P-256 (`LocalSigner`, `build_statement`, `sign_statement`) for `appconfig://chillar-pay/risk-features/43`, env `prod`, strategy `lin20-5m`, purpose `repair`, verdict `PASS`.
-- `web/verify/sample/public_key.pem` — corresponding SPKI PEM public key.
-- `web/verify/sample/tampered_envelope.json` — copy of `envelope.json` with one byte of the decoded payload changed (`PASS` → `PASs`).
-- `web/verify/sample/content.json` — exact config bytes whose SHA-256 matches `subject[0].digest.sha256`.
-- `web/verify/sample/samples.js` — offline bundle for `file://` usage.
+- `web/public/verify/sample/envelope.json` — DSSE envelope signed with ECDSA P-256 (`LocalSigner`, `build_statement`, `sign_statement`) for `appconfig://chillar-pay/risk-features/43`, env `prod`, strategy `lin20-5m`, purpose `repair`, verdict `PASS`.
+- `web/public/verify/sample/public_key.pem` — corresponding SPKI PEM public key.
+- `web/public/verify/sample/tampered_envelope.json` — copy of `envelope.json` with one byte of the decoded payload changed (`PASS` → `PASs`).
+- `web/public/verify/sample/content.json` — exact config bytes whose SHA-256 matches `subject[0].digest.sha256`.
+- `web/public/verify/sample/samples.js` — offline bundle for `file://` usage.
 
 ## What the browser checks
 
@@ -43,11 +43,11 @@ Use `extract_openssl.py` to write `pae.bin` and `sig.der` from any DSSE envelope
 
 ```sh
 cd web/verify
-python extract_openssl.py sample/envelope.json
-openssl dgst -sha256 -verify sample/public_key.pem -signature sig.der pae.bin
+python extract_openssl.py ../public/verify/sample/envelope.json
+openssl dgst -sha256 -verify ../public/verify/sample/public_key.pem -signature sig.der pae.bin
 ```
 
-Expected output for `sample/envelope.json`:
+Expected output for the signed sample:
 
 ```text
 Verified OK
@@ -56,8 +56,8 @@ Verified OK
 To confirm that tampering is detected by OpenSSL as well:
 
 ```sh
-python extract_openssl.py sample/tampered_envelope.json
-openssl dgst -sha256 -verify sample/public_key.pem -signature sig.der pae.bin
+python extract_openssl.py ../public/verify/sample/tampered_envelope.json
+openssl dgst -sha256 -verify ../public/verify/sample/public_key.pem -signature sig.der pae.bin
 ```
 
 Expected output:

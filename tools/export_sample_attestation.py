@@ -1,4 +1,4 @@
-"""Export a signed sample DSSE attestation and tampered pair for ``web/verify/``."""
+"""Export a signed sample DSSE attestation and tampered pair for ``web/public/verify/``."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from kasauti.attest.statement import build_statement, sha256_hex
 from kasauti.broker.broker import strategy_digest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_OUT_DIR = REPO_ROOT / "web" / "verify" / "sample"
+DEFAULT_OUT_DIR = REPO_ROOT / "web" / "public" / "verify" / "sample"
 
 SAMPLE_APP = "chillar-pay"
 SAMPLE_PROFILE = "risk-features"

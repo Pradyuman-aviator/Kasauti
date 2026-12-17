@@ -5,6 +5,11 @@ import { defineConfig } from "vite";
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  server: {
+    proxy: {
+      "/api/playground": "http://127.0.0.1:8787",
+    },
+  },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),

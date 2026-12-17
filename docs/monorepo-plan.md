@@ -54,7 +54,7 @@ The engine's `package.json` scripts call Python through a small `scripts/py.mjs`
 2. Tests that build paths from `parents[2]` (for example `test_rule_lifecycle.py`), and any `demo/chillar_pay/contracts` paths.
 3. CI: `oven-sh/setup-bun` + `setup-python`, then `bun install && bun run setup && bun run lint test`.
 4. `Makefile`: removed, replaced by the root scripts.
-5. Dashboard data: `web/data/*.json` is committed by hand today. The `engine#data` task produces it from real runs, so the dashboard always shows current engine output.
+5. Dashboard data: `web/public/data/*.json` is committed by hand today. The `engine#data` task produces it from real runs, so the dashboard always shows current engine output.
 6. README "Try it" and `infra/README.md`: the commands above. Links in `docs/` that point at `kasauti/...` or `demo/...` get rewritten (a few, scripted).
 
 ## Order (one commit per step, pushed as we go)

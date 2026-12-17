@@ -38,6 +38,8 @@ SAM template for the AWS side of Kasauti (design doc §6). Owner: Pradyuman.
 
 ## Build and deploy (no SAM CLI or Docker needed)
 
+Install Bun before building. The packaging script installs the frontend from its lockfile, builds it, and copies the static output into the Lambda bundle.
+
 ```bash
 python infra/build.py
 aws cloudformation package --template-file infra/template.yaml \
@@ -57,7 +59,7 @@ aws cloudformation describe-stacks --stack-name kasauti --query "Stacks[0].Outpu
 
 ## Public site and judge playground
 
-Deploy with a random session secret to enable the public site: one Lambda Function URL serves `web/` and the playground API at `/api/playground/*` on a single HTTPS origin. (CloudFront isn't used because new AWS accounts must be verified by AWS Support before they can create distributions.)
+Deploy with a random session secret to enable the public site: one Lambda Function URL serves the built dashboard, playground, verifier, and the playground API at `/api/playground/*` on a single HTTPS origin. (CloudFront isn't used because new AWS accounts must be verified by AWS Support before they can create distributions.)
 
 ```bash
 SECRET=$(python -c "import secrets;print(secrets.token_urlsafe(40))")

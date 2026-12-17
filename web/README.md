@@ -1,43 +1,32 @@
 # Kasauti evidence dashboard
 
-Open `index.html` in a browser. No installation or build step is required.
-The **Offline snapshot** uses `data/offline.js` because browsers restrict
-reading nearby JSON files from a `file://` page.
-
-To read the JSON files directly, run this command from `web/` and open
-[localhost:8000](http://localhost:8000/).
+From the repository root, install and start the frontend with Bun.
 
 ```sh
-python -m http.server
+cd web
+bun install --frozen-lockfile
+bun run dev
 ```
 
-Select a gate row with a click, tap, or Enter. N1 and N2 show the recorded
-changes and repair options. S6 compares an empty selector with the passing
-control. Its gate row reports the empty selector. Both bars use the full
-inventory as their scale. **View JSON** opens the corresponding source file.
+Open the URL printed by Vite. To use the playground API locally, run
+`python -m kasauti.playground.dev` from the repository root in a second
+terminal. Vite proxies `/api/playground` to this server on port 8787.
 
-**MEASURED** marks counts from the runs. The payment scenarios are
-**SIMULATED**. Scenario names, run IDs, request IDs and option numbers
-identify records. They are not counts.
+- `src/features/evidence/` contains fixture loading, gate metadata, and evidence panels.
+- `src/components/ui/` contains shared shadcn primitives.
+- `public/data/` contains the recorded N1, N2, and S6 fixtures.
+- `public/playground/` and `public/verify/` contain the standalone pages.
+- `dist/` contains the production site after `bun run build`.
 
-## Refreshing the offline snapshot
+Use `bun run test` for the frontend checks. After building, open
+`http://127.0.0.1:8787/` through the Python dev server to exercise the
+production assets and the local API on the same origin.
 
-After changing `data/n1.json`, `data/n2.json` or `data/s6.json`, run the
-following in a Python shell started in `web/`. Commit the refreshed snapshot
-with the records. The HTTP view always loads the JSON files directly.
+## AWS
 
-```python
-import json
-from pathlib import Path
-
-data = Path("data")
-records = {
-    key: json.loads((data / f"{key.lower()}.json").read_text(encoding="utf-8"))
-    for key in ("N1", "N2", "S6")
-}
-header = "// File URL snapshot. See web/README.md for refresh instructions.\n"
-script = header + "window.offlineRecords = " + json.dumps(records, indent=2) + ";\n"
-(data / "offline.js").write_text(script, encoding="utf-8")
-```
-
-Design doc §13.2 · Issue #18 · Owner Aniket (A/B)
+From the repository root, run `python infra/build.py` to install the locked
+frontend dependencies, build the web app, and copy `web/dist/` into
+`build/lambda/web/`. The existing Lambda Function URL serves the dashboard at
+`/`, the playground at `/playground/`, the verifier at `/verify/`, and the
+playground API at `/api/playground/*`. Follow the [AWS deployment guide](../infra/README.md)
+to package and deploy the stack.
