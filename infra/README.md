@@ -1,5 +1,12 @@
 # infra/
 
+The optional replay Lambda pair is enabled with `EnableReplaySandbox=true`.
+The `ReplayRunnerName` stack output identifies the runner. Invoke it with a JSON
+object containing `source: "SIMULATED"` and a `jobs` array. Each job contains an
+allowlisted `handler` (`score_payment` or `price_quote`), a `request`, a versioned
+configuration `snapshot`, and optionally its `tape` entries. The response keeps
+input order and reports a status per job.
+
 SAM template for the AWS side of Kasauti (design doc §6). Owner: Pradyuman.
 
 ## What it creates
