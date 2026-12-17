@@ -82,7 +82,7 @@ def check_bindings(st: dict[str, Any], exp: Expected, attestation_id: str | None
         raise Refused(3, f"Kasauti: attestation is for env {p['environment'].get('name')}, not {exp.env_name}")
     if p["policy"].get("digest") != exp.policy_digest:
         raise Refused(4, "Kasauti: policy changed since verification. Re-verify")
-    if p["baseline"].get("version") != exp.baseline_version or (
+    if str(p["baseline"].get("version")) != str(exp.baseline_version) or (  # AWS returns versions as strings
             exp.snapshot_digest and p["baseline"].get("snapshotDigest") != exp.snapshot_digest):
         raise Refused(5, "Kasauti: environment changed since verification")
     if exp.inventory_epoch is not None and (p.get("inventory") or {}).get("epoch") != exp.inventory_epoch:

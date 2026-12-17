@@ -55,6 +55,11 @@ def main() -> dict[str, Any]:
         return result
 
     v42 = data.risk_features_v42()
+    from kasauti.aws.adapters import AwsAppConfig
+    already = AwsAppConfig(ac).deployed_version(app, prod, prof)
+    if already:   # a gated baseline is already live: skip the bootstrap rollout
+        step("baseline already deployed", f"v{already}")
+        return _rest(ac, o, app, prod, prof, v42, ev, step)
     n42 = publish(ac, app, prof, v42, "v42 baseline (SIMULATED demo config)")
     step(f"verify v{n42} (bootstrap baseline)", cli_aws.verify("prod", "risk-features", n42, None))
     d = step(f"deploy v{n42} through the broker", cli_aws.deploy("prod", "risk-features", n42, None))
@@ -62,6 +67,10 @@ def main() -> dict[str, Any]:
     if num:
         step(f"deployment {num} state", wait_deployment(ac, app, prod, num))
 
+    return _rest(ac, o, app, prod, prof, v42, ev, step)
+
+
+def _rest(ac, o, app, prod, prof, v42, ev, step) -> dict[str, Any]:
     n43 = publish(ac, app, prof, data.risk_features_v43(v42), "v43 daily refresh by the generator (154 edits)")
     step(f"verify v{n43} (generator refresh)", cli_aws.verify("prod", "risk-features", n43, None))
 

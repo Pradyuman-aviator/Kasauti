@@ -92,3 +92,10 @@ def test_openssl_verifies_offline(signer, tmp_path):
                         "-signature", str(tmp_path / "sig"), str(tmp_path / "msg")], capture_output=True, text=True)
     assert "Verified OK" in r.stdout, r.stdout + r.stderr
     assert hashlib.sha256(CONTENT).hexdigest() == env.statement()["subject"][0]["digest"]["sha256"]
+
+
+def test_baseline_version_matches_across_string_and_int(signer):
+    # AppConfig returns ConfigurationVersion as a string; state readers may hold an int.
+    st = verify_signature(make(signer, baseline={"version": "42", "snapshotDigest": "snap1"}),
+                          load_public_key(signer.public_key_der()))
+    assert check_bindings(st, expected(baseline_version=42))
