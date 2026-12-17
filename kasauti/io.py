@@ -1,0 +1,76 @@
+"""Service I/O seam: tables and downstream calls go through here.
+
+In production the capture layer patches botocore and urllib3 directly (#5).
+For the demo services we route the same calls through this module so replay
+can serve them from an isolated state store (§7.12) and inject deterministic
+faults (§7.13). Attempt counts are recorded per dependency.
+"""
+
+from __future__ import annotations
+
+import contextvars
+from collections import Counter
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass, field
+from typing import Any
+
+from kasauti.sequences.store import Store, Table
+
+
+class DependencyTimeout(Exception):
+    pass
+
+
+class DependencyThrottled(Exception):
+    pass
+
+
+@dataclass
+class IOContext:
+    store: Store
+    faults: Any = None                       # FaultPlan or None
+    attempts: Counter = field(default_factory=Counter)
+    clock_ms: int = 0
+
+
+_ctx: contextvars.ContextVar[IOContext | None] = contextvars.ContextVar("kasauti_io", default=None)
+
+
+@contextmanager
+def io_context(ctx: IOContext) -> Iterator[IOContext]:
+    tok = _ctx.set(ctx)
+    try:
+        yield ctx
+    finally:
+        _ctx.reset(tok)
+
+
+def current() -> IOContext:
+    ctx = _ctx.get()
+    if ctx is None:  # pragma: no cover - AWS path uses boto3 directly
+        raise RuntimeError("no I/O context: in AWS the services use boto3, captured by the capture layer")
+    return ctx
+
+
+def table(name: str) -> Table:
+    return current().store.table(name)
+
+
+def call(dependency: str, fn: Callable[[], Any], timeout_ms: int = 800) -> Any:
+    """One attempt at a downstream call. Faults come from the active fault plan."""
+    ctx = current()
+    ctx.attempts[dependency] += 1
+    if ctx.faults is not None:
+        fault = ctx.faults.fault_for(dependency, ctx.attempts[dependency])
+        if fault == "timeout":
+            ctx.clock_ms += timeout_ms
+            raise DependencyTimeout(dependency)
+        if fault == "throttling":
+            raise DependencyThrottled(dependency)
+    return fn()
+
+
+def sleep_ms(ms: int) -> None:
+    """Backoff sleeps advance the tape clock; nothing really waits."""
+    current().clock_ms += ms
