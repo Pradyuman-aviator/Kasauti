@@ -87,7 +87,9 @@ def main() -> dict[str, Any]:
 
     OUT.mkdir(parents=True, exist_ok=True)
     path = OUT / f"run-{time.strftime('%Y%m%d-%H%M%S')}.json"
-    path.write_text(json.dumps(ev, indent=2, default=str), encoding="utf-8")
+    acct = boto3.client("sts").get_caller_identity()["Account"]
+    text = json.dumps(ev, indent=2, default=str).replace(acct, "<account-id>")   # public repo: mask the account
+    path.write_text(text, encoding="utf-8")
     print(f"\nevidence written to {path}")
     return ev
 

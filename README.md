@@ -2,78 +2,128 @@
 
 **Kasauti tests what a configuration change will *do* before it reaches production, proposes the smallest correction when it fails, signs the evidence, and refuses AWS AppConfig deployments that lack it.**
 
-Built for WeMakeDevs Winter Hacks (17–20 Dec 2026) on AWS. Work in progress.
+A *kasauti* is the touchstone used to test gold. Built for WeMakeDevs Winter Hacks (17–20 Dec 2026) on AWS.
 
-## Status
+## The problem in one example (SIMULATED)
 
-Every component is labelled honestly. Nothing is **Implemented** without a test or console evidence.
+A generator (standing in for an AI agent) pushes Chillar Pay's daily `risk-features` refresh: **154 edits**, all plausible. JSON Schema passes. No exception. Every response is HTTP 200.
 
-| Component | Status |
+Two of the edits interact: `velocity_limit_per_hour: 6 → 0` (the code reads 0 as "no limit") and `fallback: step_up → inherit` (the merchant default is APPROVE). Together they **approve risky payments from brand-new devices**. Each edit alone is harmless or already authorized.
+
+```
+$ python -m kasauti.cli demo N1
+== N1 silent approval: risk-features v42 -> v43 (SIMULATED traffic): BLOCKED
+  [BLOCKED] contract no-new-risky-approvals violated on 37 of 2000 recorded requests
+  [BLOCKED] $.decision DECLINE -> APPROVE: 37 of 2000 replayed. critical-field change that is not permitted
+== Corrective repair
+  cause: 2 interacting edit(s): device_rules.new_device.fallback, device_rules.new_device.velocity_limit_per_hour
+  repair 1: revert ...fallback -> kept 153 of 154, re-verified: PASS
+  repair 2: revert ...velocity_limit_per_hour -> kept 153 of 154, re-verified: REVIEW_REQUIRED
+  guarantee: minimum among repairs consistent with the failures found
+```
+
+Then the repaired version is signed with KMS, deployed through the broker, and **AppConfig refuses anything that wasn't verified**: a one-byte tamper, a staging attestation used for prod, an `AllAtOnce` rollout the attestation didn't cover, or a direct `StartDeployment` that skips the broker.
+
+## How it works
+
+```
+ change ─▶ Stage 1 VERIFY (Step Functions)
+             replay recorded requests under the old and new config, under every live code version
+             compare decisions, fees, writes and side effects against human-owned contracts
+             sequences · fault plans · mixed versions · generated counterexamples · scope · references
+             BLOCKED ─▶ corrective repair (conflicts + minimum-weight hitting set, each option fully re-verified)
+             PASS ─▶ ATTEST: in-toto statement in a DSSE envelope, signed by KMS (ECDSA P-256)
+ deploy ─▶ BROKER (the only role allowed to call StartDeployment): attestation, strategy, lock, action states
+        ─▶ Stage 2 ENFORCE: AppConfig PRE_START_DEPLOYMENT extension re-checks the attestation and the broker intent
+ incident ─▶ INVESTIGATE: replay matrix ─▶ verdict ─▶ replay-proven rollback target ─▶ recovery verified with enough traffic
+```
+
+## Status (honest; nothing is "Implemented" without a test or AWS evidence)
+
+| Area | Status |
 |---|---|
-| Demo service: Chillar Pay `score_payment` (SIMULATED) | Implemented (local; tests) |
-| Diff into change units | Implemented (tests) |
-| Behaviour comparison, contracts, invariants | Implemented, local engine (tests) |
-| Local replay and verdicts | Implemented, in-process replay; AWS sandbox not yet (tests) |
-| Corrective repair (ddmin conflicts + minimum-weight hitting set + full re-verify) | Implemented, local (tests): N1 keeps 153 of 154 |
-| Scenario N2: pricing unit slip | Implemented, local (tests) |
-| Scope analysis: intent vs effect, cascades, attested target set (S6, N8) | Implemented, local (tests) |
-| Runtime scope guard logic (N16) | Implemented, local logic (tests); AWS wiring not yet |
-| Discovery set vs weighted estimation sample; blast-radius rate with bootstrap interval (N17) | Implemented, local (tests). Measured: naive fraction 6.5x the true rate; weighted 95% interval covered the true rate in 9 of 10 seeds |
-| Stateful sequence replay with a DynamoDB-subset store; state invariants (N18) | Implemented, local (tests). Single-request replay: 0 differences; sequence replay: BLOCKED |
-| Deterministic fault plans; attempts counted across retry layers (N19) | Implemented, local (tests). Attempts per request 3 -> 9 under timeouts: BLOCKED |
-| Policy-change API: independent MFA authorizer, no silent weakening, authors can't weaken own contracts (N22) | Implemented, local (tests); not yet behind an AWS API |
-| Generated counterexamples with preconditions, shrinking and the four blocking conditions (N14) | Implemented, local (tests). Recorded traffic: PASS; generated valid request: BLOCKED; precondition-violating control: not blocked |
-| Capture layer, replay sandbox | Designed, not implemented |
-| Stage 1 Verify (Step Functions) | Designed, not implemented |
-| Attestations: in-toto statement, DSSE, ECDSA P-256 signing (KMS signer + local), offline verifier, Stage 2 checks 1-9 | Implemented, local (tests; openssl verifies offline); KMS signing not yet run in AWS |
-| Stage 2 enforcement logic: checks 1-11, refusal messages (N12 tamper suite) | Implemented, local (tests); not yet deployed as an AppConfig extension |
-| Deployment broker: strategy binding, intents, lock, action states, reconciliation (N15, N26) | Implemented, local with a stand-in AppConfig (tests); not yet in AWS |
-| Everything else in the design | Designed, not implemented |
+| Behaviour replay, contracts, invariants, verdicts | Implemented, tested locally |
+| Corrective repair (N1 keeps 153 of 154) | Implemented, tested locally |
+| Attestations (in-toto/DSSE, KMS signer, offline verifier) | Implemented; signed with KMS in AWS |
+| Stage 1 Verify as a Step Functions workflow | Implemented; runs in AWS (ap-south-1) |
+| Stage 2 AppConfig extension | Implemented; refuses unverified deployments in AWS, fails closed |
+| Deployment broker (strategy binding, intents, lock, reconciliation) | Implemented; refuses `AllAtOnce` in AWS; reconciliation tested locally |
+| Scope analysis and runtime scope guard (S6, N16) | Implemented, tested locally |
+| Weighted blast radius (N17) | Implemented, tested locally |
+| Sequences (N18), fault plans (N19), mixed versions (N20), decay (N21), references (N23) | Implemented, tested locally |
+| Generated counterexamples (N14), policy API with independent authorization (N22) | Implemented, tested locally |
+| Investigate and rollback (S4, S5, S9, S11, N25) | Implemented, tested locally |
+| Capture layer and replay sandbox | Implemented locally; Lambda runner in progress |
+| Evidence dashboard | Static dashboard over real local runs |
+| Everything else in the design doc | Designed, not implemented |
 
-## Benchmark (development set, local, SIMULATED traffic)
+Every claim and its evidence: [docs/claims.md](docs/claims.md).
 
-From [docs/bench.md](docs/bench.md), generated by `python -m bench.harness 70` (seed 0). 140 mutations of the risk-features config; ground truth replays a separate 3,000-request set.
+## Benchmark (development set, SIMULATED traffic)
+
+From [docs/bench.md](docs/bench.md) (`python -m bench.harness 70`, seed 0). 140 mutations of the risk-features config; ground truth replays a separate 3,000-request set.
 
 | Gate | Harmful changes blocked | 95% CI | Harmless changes blocked |
 |---|---|---|---|
 | No gate | 0/42 | 0-8% | 0/98 |
 | JSON Schema | 10/42 | 12-39% | 20/98 |
 | Replay, crashes only | 10/42 | 12-39% | 0/98 |
-| **Kasauti** | **42/42** | **92-100%** | 8/98 |
+| **Kasauti** | **42/42** | **92-100%** | **8/98** |
 
-All 8 harmless changes Kasauti blocked are mutations we built as harmful (new devices inheriting APPROVE) that the demo contract's invariants don't cover, so the ground truth counts them as harmless. Zero blocks on changes built as benign. These are development-set results; the held-out set is reported separately when written.
+All 8 "harmless" changes Kasauti blocked are mutations we built as harmful that the demo contract's invariants don't cover; zero blocks on changes built as benign. Held-out results will be reported separately and first.
 
-## Quick start
+**Blast radius honesty (N17, 10 seeds):** the naive "changed / replayed" fraction from a targeted corpus is off by **+10.9 percentage points** on average; the weighted estimate from the estimation sample is off by **−0.07 pp**, and its 95% interval contained the true rate in 9 of 10 seeds.
+
+## Try it
 
 ```bash
 python -m venv .venv && .venv\Scripts\activate      # or: source .venv/bin/activate
 pip install -e ".[dev]"
 pytest
-python -m kasauti.cli demo N1     # verify + corrective repair
-python -m kasauti.cli demo N2     # pricing unit slip
-python -m kasauti.cli demo S6     # scope: empty selector
-python -m kasauti.cli demo GATE   # attestation, broker, Stage 2 refusals
-python -m kasauti.cli demo N17    # biased sampling vs weighted estimate
-python -m kasauti.cli demo N14    # generated counterexample blocks a new admin role
-python -m kasauti.cli demo N18    # duplicate payment needs a sequence
-python -m kasauti.cli demo N19    # retry amplification under a fault plan
+python -m kasauti.cli demo N1      # the flagship: block + corrective repair
+python -m kasauti.cli demo GATE    # attestation, broker and Stage 2 refusals
+python -m kasauti.cli demo S6      # "Authorized <= 5. Effect 1,100 of 4,306. BLOCKED."
+python -m kasauti.cli demo N14     # a generated counterexample blocks a new admin role
+python -m kasauti.cli demo N18     # a duplicate payment only a sequence can see
+python -m kasauti.cli demo N19     # retry amplification under a fault plan
+python -m kasauti.cli demo N17     # biased sampling vs weighted estimate
+python -m kasauti.cli demo INCIDENT  # investigation, replay-proven rollback, second push blocked
 ```
 
-## Layout
+Other scenarios: `N2 N20 N21 N23 N25 S4 S5 S9 S11`.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, ownership and workflow. Each package's docstring names the design doc section and issue it implements.
+**On AWS:** `infra/README.md` deploys the stack (AppConfig, Step Functions, KMS, the broker and the Stage 2 extension) with `python infra/build.py` plus two `aws cloudformation` commands. `AWS_PROFILE=<profile> python -m demo.aws_flow` runs the flagship against real AWS and writes evidence to `docs/aws-evidence/`.
+
+## AWS services, by job
+
+| Service | Job |
+|---|---|
+| AWS AppConfig | Hosted config versions, deployment strategies, and the `PRE_START_DEPLOYMENT` extension that is Stage 2 |
+| AWS Step Functions | Stage 1 Verify: verify → repair or attest |
+| AWS Lambda | Verify, repair, attest, broker (Function URL, IAM auth), Stage 2 extension |
+| AWS KMS | ECDSA P-256 key that signs attestations; only the signer role may sign |
+| Amazon DynamoDB | Attestation index, deployment intents, locks, runs |
+| Amazon S3 | Evidence bucket and deployment artifacts |
+| AWS IAM | Only the broker may deploy, and only with allowed strategies; deny policy for every other role |
+
+## What it is not
+
+Not an AI on-call agent, and no LLM makes a decision. Not a safety guarantee: a verdict is evidence about the requests, contracts and tests that were run. Repairs are "minimum among repairs consistent with the failures found", not proven optimal. All payment traffic and money in the demo is SIMULATED.
+
+## Layout and contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). The full design is in the design doc (v0.4).
 
 ```
-kasauti/      the engine (capture, sandbox, compare, diff, repair, verify, attest, enforce, broker, ...)
-demo/         Chillar Pay demo service, generator, traffic, contracts, scenarios
-bench/        benchmark harness, baselines, held-out set
-web/          evidence dashboard
-infra/        SAM template, IAM policies
-spec/         attestation predicate spec
-docs/         status, claims, AWS evidence
-tests/        unit and integration tests
+kasauti/   engine: compare, diff, repair, verify, attest, enforce, broker, scope, blast, sequences, faults, ...
+demo/      Chillar Pay demo service, contracts, scenarios, AWS flow
+bench/     benchmark harness and baselines
+web/       evidence dashboard
+infra/     SAM template and build script
+docs/      claims, benchmark, AWS evidence
+tests/     unit and integration tests
 ```
 
 ## AI tools used
 
-Claude Code (Anthropic) was used for planning and coding. The full list goes in the submission writeup.
+Claude Code (Anthropic) and OpenAI Codex were used for planning, coding and review. The full list is in the submission writeup.

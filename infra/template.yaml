@@ -460,7 +460,7 @@ Resources:
                 Condition:
                   ForAllValues:StringEquals: {dynamodb:Attributes: [consumed, pk, sk]}
               - Effect: Allow
-                Action: [appconfig:ListDeployments, appconfig:GetDeployment]
+                Action: [appconfig:ListDeployments, appconfig:GetDeployment, appconfig:GetDeploymentStrategy]
                 Resource: "*"
               - Effect: Deny
                 Action: [dynamodb:PutItem, dynamodb:DeleteItem, kms:Sign]
