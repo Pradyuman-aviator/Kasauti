@@ -8,14 +8,19 @@ from typing import Any
 
 from demo.chillar_pay import net_probe, price_quote, score_payment
 from kasauti.capture.tape import TapeEntry, TapeMiss
+from kasauti.sandbox import isolation_probe
 from kasauti.sandbox.local import SandboxChildError, SandboxOutputLimit, SandboxTimeout, replay_one
 
 MAX_JOBS = 20
 MAX_REQUEST_BYTES = 5 * 1024 * 1024
 MAX_JOB_RESULT_BYTES = 192 * 1024
 MAX_RESPONSE_BYTES = 5 * 1024 * 1024
-HANDLERS = {"score_payment": score_payment.handler, "price_quote": price_quote.handler,
-            "net_probe": net_probe.handler}
+HANDLERS = {
+    "score_payment": score_payment.handler,
+    "price_quote": price_quote.handler,
+    "net_probe": net_probe.handler,
+    "isolation_probe": isolation_probe.handler,
+}
 
 
 def _batch(event: dict[str, Any]) -> list[dict[str, Any]]:

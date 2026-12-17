@@ -1,80 +1,12 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Evidence dashboard · Kasauti</title>
-  <link rel="stylesheet" href="dashboard.css">
-  <script defer src="dashboard.js"></script>
-</head>
-<body>
-  <header>
-    <div class="wrap masthead">
-      <div class="brand">
-        <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true" fill="currentColor">
-          <path d="M2 2h7v26H2zM12 12 21 2h8L16 16l13 12h-9l-8-8z"/>
-        </svg>
-        Kasauti
-      </div>
-      <h1>Evidence dashboard</h1>
-      <nav class="site-nav" aria-label="Kasauti pages">
-        <a href="playground/">Try the playground</a>
-        <a href="verify/">Verify an attestation</a>
-      </nav>
-      <div class="legend">Payment data <span class="tag simulated">SIMULATED</span></div>
-    </div>
-  </header>
-
-  <main class="wrap">
-    <section class="panel" aria-labelledby="gate-title">
-      <div class="panel-heading">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M8 6h13M8 12h13M8 18h13M3 6h.5M3 12h.5M3 18h.5"/>
-        </svg>
-        <h2 id="gate-title">Gate log</h2>
-        <span id="source"></span>
-      </div>
-      <div class="columns" aria-hidden="true">
-        <span>Scenario</span><span>Verdict</span><span>Top reason</span>
-      </div>
-      <div id="runs"></div>
-      <noscript>Enable JavaScript to view the evidence.</noscript>
-    </section>
-
-    <div id="evidence" hidden>
-      <section class="panel" id="change" aria-labelledby="change-title">
-        <div class="panel-heading">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="6" cy="5" r="2.5"/><circle cx="18" cy="5" r="2.5"/>
-            <circle cx="6" cy="19" r="2.5"/><path d="M6 7.5v9M18 7.5Q18 14 6 14"/>
-          </svg>
-          <h2 id="change-title" aria-live="polite"></h2>
-          <a id="json" target="_blank" rel="noopener">View JSON ↗</a>
-        </div>
-        <div id="changes"></div>
-      </section>
-
-      <div class="side">
-        <section class="panel" id="repair" aria-labelledby="repair-title">
-          <div class="panel-heading">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M21 6a6 6 0 0 1-7.8 7.8L6 21a2.2 2.2 0 0 1-3-3l7.2-7.2A6 6 0 0 1 18 3l-4 4 3 3z"/>
-            </svg>
-            <h2 id="repair-title">Repair</h2>
-          </div>
-          <div id="repairs"></div>
-        </section>
-        <section class="panel" aria-labelledby="attestation-title">
-          <div class="panel-heading">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 2 3.5 5v6q0 7 8.5 11 8.5-4 8.5-11V5zM8.5 12l2.5 2.5 5-5"/>
-            </svg>
-            <h2 id="attestation-title">Attestation viewer</h2>
-            <span>coming in #13</span>
-          </div>
-        </section>
-      </div>
-    </div>
-  </main>
-</body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kasauti — Evidence Dashboard</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
 </html>

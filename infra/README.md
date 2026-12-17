@@ -7,6 +7,13 @@ allowlisted `handler` (`score_payment` or `price_quote`), a `request`, a version
 configuration `snapshot`, and optionally its `tape` entries. The response keeps
 input order and reports a status per job.
 
+After enabling the replay stack, collect the four isolation checks with
+`python -m kasauti.aws.sandbox_evidence --runner RUNNER_NAME --sandbox STACK-replay-sandbox`.
+Use an AWS profile authorized to invoke the runner, describe its VPC and Lambda
+configuration, and simulate the sandbox role. The command reports network,
+credential handling, process state, and dependency replay separately. IAM policy
+decisions are labeled as simulations.
+
 SAM template for the AWS side of Kasauti (design doc §6). Owner: Pradyuman.
 
 ## What it creates

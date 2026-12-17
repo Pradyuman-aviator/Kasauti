@@ -15,3 +15,8 @@ out/
 .vscode/
 .idea/
 build/
+
+# web build outputs
+web/node_modules/
+web/dist/
+*.tsbuildinfo
