@@ -1,6 +1,7 @@
 """Service I/O seam: tables and downstream calls go through here.
 
-In production the capture layer patches botocore and urllib3 directly (#5).
+In AWS the capture layer records boto3 calls through botocore event hooks
+(kasauti/capture/botocore_hook.py, #5); raw urllib3 traffic is not taped.
 For the demo services we route the same calls through this module so replay
 can serve them from an isolated state store (§7.12) and inject deterministic
 faults (§7.13). Attempt counts are recorded per dependency.

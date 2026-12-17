@@ -88,7 +88,7 @@ The stress suites found 13 engine and 30 gate failure paths (crashes, wrong allo
 | Investigate and rollback (S4, S5, S9, S11, N25) | Implemented, tested locally |
 | Outage reproductions, SIMULATED toy scale (S1, S2, S3, S7, S8, N3, N4, N5, N10, N11), replay under every live code version, budget comparator | Implemented, tested locally |
 | Replay sandbox (VPC with DNS off and no egress, fork per request) | Implemented; runs in AWS, 18/18 replays identical to local ([evidence](docs/validation/sandbox-families.md)) |
-| Capture layer (wrapper, recorder, clock/uuid/random tape, pseudonymizer) | Implemented locally; automatic botocore/urllib3 interception not yet, so captures are of SIMULATED traffic |
+| Capture layer (wrapper, recorder, clock/uuid/random tape, pseudonymizer, boto3 calls taped via botocore event hooks) | Implemented and tested locally; replayed AWS calls never reach the network. Raw urllib3 traffic is not taped, and captures are of SIMULATED traffic |
 | Gate integrity: IAM deny for non-broker roles, `GATE_REMOVED` alert every 5 min | Implemented; MEASURED in AWS |
 | Real-incident reproductions I01-I18 ([docs/incidents.md](docs/incidents.md)) | 15 caught (2 partly), 3 documented misses |
 | Stress suites: 1,000 generated, 90 hand-written, 106 gate attacks | See "Stress tested" above |

@@ -14,10 +14,12 @@ from collections.abc import Callable
 from contextlib import suppress
 from typing import Any, NoReturn
 
-from kasauti.capture.runtime import runtime_tape
+from kasauti.capture.runtime import install_sdk_hooks, runtime_tape
 from kasauti.capture.tape import TapeEntry, TapeMiss, TapeReplay
 from kasauti.sandbox.iam import AWS_CREDENTIAL_ENV, AWS_CREDENTIAL_FILES
 from kasauti.verify.local_replay import Behaviour, Handler, run_one
+
+install_sdk_hooks()  # boto3 clients made from here on read and write the active tape
 
 
 class SandboxChildError(RuntimeError):

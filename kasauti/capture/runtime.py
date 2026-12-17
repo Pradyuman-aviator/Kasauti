@@ -26,6 +26,16 @@ def runtime_tape(tape: TapeRecorder | TapeReplay) -> Iterator[None]:
         _active_tape.reset(token)
 
 
+def install_sdk_hooks() -> bool:
+    """Route AWS SDK calls through the active tape when botocore is installed (#5)."""
+    try:
+        from kasauti.capture import botocore_hook
+    except ImportError:
+        return False
+    botocore_hook.install()
+    return True
+
+
 def dependency_call(operation: str, arguments: Any, invoke: Callable[[], _Result]) -> Any:
     """Record or replay an explicitly wrapped, JSON-compatible dependency call."""
     tape = _active_tape.get()

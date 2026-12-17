@@ -59,6 +59,11 @@ class TapeRecorder:
         self._entries.append(TapeEntry(operation, encoded_arguments, _encode(result)))
         return result
 
+    def record(self, operation: str, arguments: Any, result: Any = None, error_type: str | None = None) -> None:
+        """Append an entry observed by a hook rather than wrapped by call()."""
+        encoded_result = None if error_type is not None else _encode(result)
+        self._entries.append(TapeEntry(operation, _encode(arguments), encoded_result, error_type))
+
 
 class TapeReplay:
     def __init__(self, entries: Iterable[TapeEntry]) -> None:

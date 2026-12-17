@@ -9,10 +9,12 @@ from dataclasses import asdict, dataclass
 from typing import Any
 
 from kasauti.capture.pseudonymize import Pseudonymizer
-from kasauti.capture.runtime import runtime_tape
+from kasauti.capture.runtime import install_sdk_hooks, runtime_tape
 from kasauti.capture.scanner import should_drop
 from kasauti.capture.tape import TapeEntry, TapeRecorder, TapeReplay
 from kasauti.verify.local_replay import Behaviour, Handler, run_one
+
+install_sdk_hooks()  # boto3 clients made from here on read and write the active tape
 
 
 @dataclass(frozen=True)
