@@ -1,0 +1,385 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: kasauti-probe - throwaway stack to measure AppConfig extension, IAM and VPC behaviours (issue #1). Delete after use.
+
+Resources:
+  # ---------------- AppConfig ----------------
+  App:
+    Type: AWS::AppConfig::Application
+    Properties:
+      Name: kasauti-probe
+  Env:
+    Type: AWS::AppConfig::Environment
+    Properties:
+      ApplicationId: !Ref App
+      Name: probe-env
+  Profile:
+    Type: AWS::AppConfig::ConfigurationProfile
+    Properties:
+      ApplicationId: !Ref App
+      Name: probe-profile
+      LocationUri: hosted
+      Type: AWS.Freeform
+  Version1:
+    Type: AWS::AppConfig::HostedConfigurationVersion
+    Properties:
+      ApplicationId: !Ref App
+      ConfigurationProfileId: !Ref Profile
+      ContentType: application/json
+      Content: '{"probe": 1}'
+  StrategyA:
+    Type: AWS::AppConfig::DeploymentStrategy
+    Properties:
+      Name: kasauti-probe-A
+      DeploymentDurationInMinutes: 0
+      FinalBakeTimeInMinutes: 0
+      GrowthFactor: 100
+      GrowthType: LINEAR
+      ReplicateTo: NONE
+  StrategyB:
+    Type: AWS::AppConfig::DeploymentStrategy
+    Properties:
+      Name: kasauti-probe-B
+      DeploymentDurationInMinutes: 0
+      FinalBakeTimeInMinutes: 0
+      GrowthFactor: 100
+      GrowthType: LINEAR
+      ReplicateTo: NONE
+
+  # ---------------- Extension Lambda ----------------
+  ExtLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /aws/lambda/kasauti-probe-ext
+      RetentionInDays: 1
+  ExtFnRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: appconfig-read
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [appconfig:GetDeployment, appconfig:ListDeployments]
+                Resource: '*'
+  ExtFn:
+    Type: AWS::Lambda::Function
+    DependsOn: ExtLogGroup
+    Properties:
+      FunctionName: kasauti-probe-ext
+      Runtime: python3.12
+      Handler: index.handler
+      Timeout: 90
+      MemorySize: 128
+      Role: !GetAtt ExtFnRole.Arn
+      Code:
+        ZipFile: |
+          import json, re, time, boto3
+          ac = boto3.client('appconfig')
+          def handler(event, context):
+              t0 = time.time()
+              print("EVENT " + json.dumps(event, ensure_ascii=False, default=str))
+              app = (event.get('Application') or {}).get('Id')
+              env = (event.get('Environment') or {}).get('Id')
+              num = event.get('DeploymentNumber')
+              out = {}
+              try:
+                  r = ac.get_deployment(ApplicationId=app, EnvironmentId=env, DeploymentNumber=int(num))
+                  out['get'] = {k: r.get(k) for k in ('DeploymentNumber', 'State', 'Description', 'PercentageComplete', 'DeploymentStrategyId')}
+              except Exception as e:
+                  out['get_err'] = repr(e)
+              try:
+                  r = ac.list_deployments(ApplicationId=app, EnvironmentId=env, MaxResults=5)
+                  out['list'] = [{k: i.get(k) for k in ('DeploymentNumber', 'State')} for i in r['Items']]
+              except Exception as e:
+                  out['list_err'] = repr(e)
+              print("API " + json.dumps(out, ensure_ascii=False, default=str))
+              params = event.get('Parameters') or {}
+              mode = params.get('mode')
+              if not mode:
+                  src = event.get('Description') or (out.get('get') or {}).get('Description') or ''
+                  m = re.search(r'mode=(\S+)', src)
+                  mode = m.group(1) if m else 'echo'
+              print("MODE " + mode)
+              if mode.startswith('sleep:'):
+                  s = int(mode.split(':')[1])
+                  time.sleep(s)
+                  print("SLEPT %d s, total %.1f s" % (s, time.time() - t0))
+                  return None
+              if mode == 'error':
+                  raise Exception('kasauti-probe: refusing deployment (mode=error)')
+              return None
+
+  AppConfigInvokeRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: appconfig.amazonaws.com }
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: invoke-probe
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource: !GetAtt ExtFn.Arn
+
+  Extension:
+    Type: AWS::AppConfig::Extension
+    Properties:
+      Name: kasauti-probe-ext
+      Actions:
+        PRE_START_DEPLOYMENT:
+          - Name: probe-pre-start
+            Uri: !GetAtt ExtFn.Arn
+            RoleArn: !GetAtt AppConfigInvokeRole.Arn
+      Parameters:
+        mode:
+          Required: false
+          Dynamic: true
+        token:
+          Required: false
+          Dynamic: true
+  ExtAssoc:
+    Type: AWS::AppConfig::ExtensionAssociation
+    Properties:
+      ExtensionIdentifier: !Ref Extension
+      ResourceIdentifier: !Sub arn:aws:appconfig:${AWS::Region}:${AWS::AccountId}:application/${App}
+
+  # ---------------- Q4: scoped deployer role ----------------
+  ScopedDeployerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { AWS: !Sub 'arn:aws:iam::${AWS::AccountId}:root' }
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: start-deployment-strategy-a-only
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: appconfig:StartDeployment
+                Resource:
+                  - !Sub arn:aws:appconfig:${AWS::Region}:${AWS::AccountId}:application/${App}
+                  - !Sub arn:aws:appconfig:${AWS::Region}:${AWS::AccountId}:application/${App}/environment/${Env}
+                  - !Sub arn:aws:appconfig:${AWS::Region}:${AWS::AccountId}:application/${App}/configurationprofile/${Profile}
+                  - !Sub arn:aws:appconfig:${AWS::Region}:${AWS::AccountId}:deploymentstrategy/${StrategyA}
+              - Effect: Allow
+                Action: [appconfig:GetDeployment, appconfig:ListDeployments]
+                Resource: '*'
+
+  # ---------------- Q7: network probes (no NAT, no IGW) ----------------
+  VpcDnsOff:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.77.0.0/24
+      EnableDnsSupport: false
+      EnableDnsHostnames: false
+      Tags: [{ Key: Name, Value: kasauti-probe-dns-off }]
+  SubnetDnsOff:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref VpcDnsOff
+      CidrBlock: 10.77.0.0/26
+      AvailabilityZone: !Select [0, !GetAZs '']
+  SgDnsOff:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: kasauti-probe no egress
+      VpcId: !Ref VpcDnsOff
+      SecurityGroupEgress:
+        - IpProtocol: '-1'
+          CidrIp: 127.0.0.1/32
+  VpcDnsOn:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.78.0.0/24
+      EnableDnsSupport: true
+      EnableDnsHostnames: false
+      Tags: [{ Key: Name, Value: kasauti-probe-dns-on-control }]
+  SubnetDnsOn:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref VpcDnsOn
+      CidrBlock: 10.78.0.0/26
+      AvailabilityZone: !Select [0, !GetAZs '']
+  SgDnsOn:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: kasauti-probe no egress (control)
+      VpcId: !Ref VpcDnsOn
+      SecurityGroupEgress:
+        - IpProtocol: '-1'
+          CidrIp: 127.0.0.1/32
+  NetFnRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole
+  NetLogOff:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /aws/lambda/kasauti-probe-net-dnsoff
+      RetentionInDays: 1
+  NetLogOn:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /aws/lambda/kasauti-probe-net-dnson
+      RetentionInDays: 1
+  NetFnDnsOff:
+    Type: AWS::Lambda::Function
+    DependsOn: NetLogOff
+    Properties:
+      FunctionName: kasauti-probe-net-dnsoff
+      Runtime: python3.12
+      Handler: index.handler
+      Timeout: 60
+      MemorySize: 128
+      Role: !GetAtt NetFnRole.Arn
+      VpcConfig:
+        SubnetIds: [!Ref SubnetDnsOff]
+        SecurityGroupIds: [!Ref SgDnsOff]
+      Code:
+        ZipFile: |
+          import socket, time
+          def tcp(host, port, timeout=3):
+              t = time.time(); s = socket.socket(); s.settimeout(timeout)
+              try:
+                  s.connect((host, port)); r = 'CONNECTED'
+              except Exception as ex:
+                  r = repr(ex)
+              finally:
+                  s.close()
+              return {'result': r, 'secs': round(time.time() - t, 2)}
+          def handler(e, c):
+              out = {}
+              try:
+                  out['resolv_conf'] = open('/etc/resolv.conf').read()
+              except Exception as ex:
+                  out['resolv_conf'] = repr(ex)
+              t = time.time()
+              try:
+                  out['dns'] = sorted({a[4][0] for a in socket.getaddrinfo('example.com', 443)})
+              except Exception as ex:
+                  out['dns'] = repr(ex)
+              out['dns_secs'] = round(time.time() - t, 2)
+              out['connect_testnet_192.0.2.1:443'] = tcp('192.0.2.1', 443)
+              out['connect_1.1.1.1:443'] = tcp('1.1.1.1', 443)
+              return out
+  NetFnDnsOn:
+    Type: AWS::Lambda::Function
+    DependsOn: NetLogOn
+    Properties:
+      FunctionName: kasauti-probe-net-dnson
+      Runtime: python3.12
+      Handler: index.handler
+      Timeout: 60
+      MemorySize: 128
+      Role: !GetAtt NetFnRole.Arn
+      VpcConfig:
+        SubnetIds: [!Ref SubnetDnsOn]
+        SecurityGroupIds: [!Ref SgDnsOn]
+      Code:
+        ZipFile: |
+          import socket, time
+          def tcp(host, port, timeout=3):
+              t = time.time(); s = socket.socket(); s.settimeout(timeout)
+              try:
+                  s.connect((host, port)); r = 'CONNECTED'
+              except Exception as ex:
+                  r = repr(ex)
+              finally:
+                  s.close()
+              return {'result': r, 'secs': round(time.time() - t, 2)}
+          def handler(e, c):
+              out = {}
+              try:
+                  out['resolv_conf'] = open('/etc/resolv.conf').read()
+              except Exception as ex:
+                  out['resolv_conf'] = repr(ex)
+              t = time.time()
+              try:
+                  out['dns'] = sorted({a[4][0] for a in socket.getaddrinfo('example.com', 443)})
+              except Exception as ex:
+                  out['dns'] = repr(ex)
+              out['dns_secs'] = round(time.time() - t, 2)
+              out['connect_testnet_192.0.2.1:443'] = tcp('192.0.2.1', 443)
+              out['connect_1.1.1.1:443'] = tcp('1.1.1.1', 443)
+              return out
+
+  # ---------------- Q6: AppConfig Agent Lambda extension headers ----------------
+  AgentLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /aws/lambda/kasauti-probe-agent
+      RetentionInDays: 1
+  AgentFnRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: appconfigdata-read
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [appconfig:StartConfigurationSession, appconfig:GetLatestConfiguration]
+                Resource: '*'
+  AgentFn:
+    Type: AWS::Lambda::Function
+    DependsOn: AgentLogGroup
+    Properties:
+      FunctionName: kasauti-probe-agent
+      Runtime: python3.12
+      Handler: index.handler
+      Timeout: 30
+      MemorySize: 128
+      Role: !GetAtt AgentFnRole.Arn
+      Layers:
+        - arn:aws:lambda:ap-south-1:554480029851:layer:AWS-AppConfig-Extension:322
+      Code:
+        ZipFile: |
+          import urllib.request
+          def handler(e, c):
+              url = 'http://localhost:2772/applications/kasauti-probe/environments/probe-env/configurations/probe-profile'
+              r = urllib.request.urlopen(url, timeout=10)
+              return {'status': r.status, 'headers': dict(r.headers.items()), 'body': r.read().decode()}
+
+Outputs:
+  AppId: { Value: !Ref App }
+  EnvId: { Value: !Ref Env }
+  ProfileId: { Value: !Ref Profile }
+  VersionNumber: { Value: !GetAtt Version1.VersionNumber }
+  StrategyA: { Value: !Ref StrategyA }
+  StrategyB: { Value: !Ref StrategyB }
+  ExtensionId: { Value: !GetAtt Extension.Id }
+  ScopedDeployerRoleArn: { Value: !GetAtt ScopedDeployerRole.Arn }
