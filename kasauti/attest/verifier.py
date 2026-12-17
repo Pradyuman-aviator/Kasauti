@@ -34,19 +34,40 @@ def load_public_key(data: bytes) -> ec.EllipticCurvePublicKey:
     return key
 
 
+def parse_envelope(obj: Any) -> Envelope:
+    """Strictly parse stored envelope JSON; anything malformed is a check-2 refusal, never a crash."""
+    try:
+        if not isinstance(obj, dict) or not isinstance(obj.get("payload"), str):
+            raise ValueError("not an envelope object")
+        sigs = obj.get("signatures") or []
+        if not isinstance(sigs, list):
+            raise ValueError("signatures is not a list")
+        return Envelope(base64.b64decode(obj["payload"], validate=True), sigs, obj["payloadType"])
+    except (KeyError, TypeError, ValueError) as exc:
+        raise Refused(2, f"Kasauti: malformed attestation envelope ({exc})") from None
+
+
 def verify_signature(env: Envelope, public_key: ec.EllipticCurvePublicKey) -> dict[str, Any]:
     if env.payload_type != PAYLOAD_TYPE:
         raise Refused(2, "Kasauti: unexpected payload type")
     digest = hashlib.sha256(pae(env.payload_type, env.payload)).digest()
     for s in env.signatures:
         try:
-            public_key.verify(base64.b64decode(s["sig"]), digest, ec.ECDSA(utils.Prehashed(hashes.SHA256())))
+            sig = base64.b64decode(s["sig"], validate=True)
+            if not sig:
+                continue
+            public_key.verify(sig, digest, ec.ECDSA(utils.Prehashed(hashes.SHA256())))
             break
-        except (InvalidSignature, ValueError, KeyError):
+        except (InvalidSignature, ValueError, KeyError, TypeError):
             continue
     else:
         raise Refused(2, "Kasauti: signature invalid")
-    st = env.statement()
+    try:
+        st = env.statement()
+    except ValueError:  # includes JSONDecodeError and UnicodeDecodeError
+        st = None
+    if not isinstance(st, dict):
+        raise Refused(2, "Kasauti: signed payload is not a JSON statement")
     if st.get("_type") != STATEMENT_TYPE or st.get("predicateType") != PREDICATE_TYPE:
         raise Refused(2, "Kasauti: not a Kasauti config-verification statement")
     return st
@@ -70,7 +91,14 @@ class Expected:
 
 
 def check_bindings(st: dict[str, Any], exp: Expected, attestation_id: str | None = None) -> dict[str, Any]:
-    """Stage 2 checks 3-9. Raises Refused with the first failing check."""
+    """Stage 2 checks 3-9. Raises Refused with the first failing check; a malformed statement refuses."""
+    try:
+        return _check_bindings(st, exp, attestation_id)
+    except (KeyError, IndexError, TypeError, ValueError, AttributeError) as exc:
+        raise Refused(3, f"Kasauti: malformed attestation statement ({type(exc).__name__}: {exc})") from None
+
+
+def _check_bindings(st: dict[str, Any], exp: Expected, attestation_id: str | None) -> dict[str, Any]:
     p = st["predicate"]
     subj = st["subject"][0]
     name = f"appconfig://{exp.app}/{exp.profile}/{exp.version}"
@@ -91,7 +119,8 @@ def check_bindings(st: dict[str, Any], exp: Expected, attestation_id: str | None
     expires = datetime.strptime(p["expiresAt"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
     if now > expires:
         raise Refused(7, "Kasauti: attestation expired")
-    if attestation_id and attestation_id in exp.revoked:
+    run = (p.get("evidence") or {}).get("run")      # the index id is unsigned; the run id is signed
+    if (attestation_id and attestation_id in exp.revoked) or (run and f"att_{run}" in exp.revoked):
         raise Refused(7, "Kasauti: attestation revoked")
     verdict = p.get("verificationResult")
     approvals = p.get("approvals") or []

@@ -23,11 +23,12 @@ class MemoryDeps:
     def current_state(self, app, env, profile):
         return self.state[(app, env, profile)]
 
-    def consume_intent(self, app, env, profile, version, sha256):
+    def consume_intent(self, app, env, profile, version, sha256, action_token=None):
         # conditional update: only an unconsumed matching intent, exactly once
         for it in self.intents.values():
             if (it["app"], it["env"], it["profile"], str(it["version"]), it["sha256"]) == \
-                    (app, env, profile, str(version), sha256) and not it["consumed"]:
+                    (app, env, profile, str(version), sha256) and not it["consumed"] and \
+                    (action_token is None or it.get("action_token") == action_token):
                 it["consumed"] = True
                 return it
         return None
