@@ -227,3 +227,6 @@ p { margin-top: 5px; }
   .metric { gap: 5px; }
   .examples span { flex-basis: 100%; }
 }
+
+.site-nav { display: flex; gap: 1rem; flex-wrap: wrap; }
+.site-nav a { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
