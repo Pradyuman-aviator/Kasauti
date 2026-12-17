@@ -1,0 +1,47 @@
+:root {
+  color-scheme: light;
+  --ks-paper: #f6f8fc;
+  --ks-panel: #fff;
+  --ks-ink: #101828;
+  --ks-quiet: #465568;
+  --ks-line: #d8dfeb;
+  --ks-blue: #224fb3;
+  --ks-tint: #e8eefb;
+  --ks-accent: #6b97ff;
+  --ks-pass: #166345;
+  --ks-pass-bg: #e6f4ec;
+  --ks-review: #785009;
+  --ks-review-bg: #fff3dc;
+  --ks-blocked: #a02d27;
+  --ks-blocked-bg: #ffebe9;
+}
+.dark {
+  color-scheme: dark;
+  --ks-paper: #181818;
+  --ks-panel: #1f1f1f;
+  --ks-ink: #f4f6fa;
+  --ks-quiet: #b5c0d1;
+  --ks-line: #383838;
+  --ks-blue: #a3c0ff;
+  --ks-tint: #272727;
+  --ks-pass: #9ce1bd;
+  --ks-pass-bg: #1b3429;
+  --ks-review: #ffd18a;
+  --ks-review-bg: #392d20;
+  --ks-blocked: #ffb4ac;
+  --ks-blocked-bg: #402825;
+}
+[data-kasauti-theme] {
+  color: var(--ks-ink);
+  background: var(--ks-panel);
+  border: 1px solid var(--ks-line);
+  padding: .4rem;
+  min-height: 2.5rem;
+  font: inherit;
+}
+@media (prefers-reduced-motion: reduce) {
+  .kasauti-tool *, .kasauti-tool *::before, .kasauti-tool *::after {
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+  }
+}

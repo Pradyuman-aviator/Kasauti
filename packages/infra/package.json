@@ -5,7 +5,7 @@
   "type": "module",
   "dependencies": {
     "@kasauti/engine": "workspace:*",
-    "@kasauti/web": "workspace:*"
+    "@kasauti/site": "workspace:*"
   },
   "scripts": {
     "lint": "node ../engine/scripts/py.mjs --tool cfn-lint ../infra/template.yaml",

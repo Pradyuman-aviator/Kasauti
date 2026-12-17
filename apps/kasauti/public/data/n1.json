@@ -1,0 +1,123 @@
+{
+  "verify": {
+    "run_id": "run_6f65112f8c40",
+    "stage": "pre-deploy",
+    "verdict": "BLOCKED",
+    "reasons": [
+      {
+        "kind": "contract",
+        "id": "no-new-risky-approvals",
+        "requests": 37,
+        "of": 2000,
+        "examples": [
+          "p_42_00013",
+          "p_42_00227",
+          "p_42_00326",
+          "p_42_00334",
+          "p_42_00396"
+        ],
+        "effect": "BLOCKED"
+      },
+      {
+        "kind": "behaviour",
+        "field": "$.decision",
+        "from": "STEP_UP",
+        "to": "APPROVE",
+        "count": 185,
+        "of": 2000,
+        "examples": [
+          "p_42_00005",
+          "p_42_00055",
+          "p_42_00106",
+          "p_42_00258",
+          "p_42_00391"
+        ],
+        "effect": "REVIEW_REQUIRED",
+        "why": "declared intended change INT-1 on a critical field awaits an independent authorizer"
+      },
+      {
+        "kind": "behaviour",
+        "field": "$.decision",
+        "from": "DECLINE",
+        "to": "APPROVE",
+        "count": 37,
+        "of": 2000,
+        "examples": [
+          "p_42_00013",
+          "p_42_00334",
+          "p_42_00396",
+          "p_42_00439",
+          "p_42_00745"
+        ],
+        "effect": "BLOCKED",
+        "why": "critical-field change that is not permitted"
+      }
+    ],
+    "notes": [],
+    "versions": {
+      "candidate": 43,
+      "baseline": 42
+    },
+    "uncertainty": [],
+    "blast": {
+      "found": "74 of 2000 replayed (targeted, not a rate)",
+      "label": "MEASURED"
+    }
+  },
+  "repair": {
+    "conflicts": [
+      [
+        "device_rules.new_device.fallback",
+        "device_rules.new_device.velocity_limit_per_hour"
+      ]
+    ],
+    "options": [
+      {
+        "option": 1,
+        "revert": [
+          "device_rules.new_device.fallback"
+        ],
+        "kept": 153,
+        "of": 154,
+        "weight": 1.0,
+        "exact": true,
+        "verdict": "PASS",
+        "reasons": []
+      },
+      {
+        "option": 2,
+        "revert": [
+          "device_rules.new_device.velocity_limit_per_hour"
+        ],
+        "kept": 153,
+        "of": 154,
+        "weight": 1.0,
+        "exact": true,
+        "verdict": "REVIEW_REQUIRED",
+        "reasons": [
+          {
+            "kind": "behaviour",
+            "field": "$.decision",
+            "from": "STEP_UP",
+            "to": "APPROVE",
+            "count": 185,
+            "of": 2000,
+            "examples": [
+              "p_42_00005",
+              "p_42_00055",
+              "p_42_00106",
+              "p_42_00258",
+              "p_42_00391"
+            ],
+            "effect": "REVIEW_REQUIRED",
+            "why": "declared intended change INT-1 on a critical field awaits an independent authorizer"
+          }
+        ]
+      }
+    ],
+    "guarantee": "minimum among repairs consistent with the failures found",
+    "tests_run": 26,
+    "seconds": 7.2,
+    "note": ""
+  }
+}

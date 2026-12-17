@@ -10,7 +10,9 @@ One origin means the session cookie and rate limits work without CORS.
 from __future__ import annotations
 
 import base64
+import hashlib
 import mimetypes
+from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 
@@ -29,6 +31,30 @@ SECURITY_HEADERS = {
 }
 
 
+class _InlineScriptHashes(HTMLParser):
+    """Authorize only the inline script bodies in exported, trusted HTML."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=False)
+        self.scripts: list[str] = []
+        self.source: str | None = None
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag == "script" and "src" not in dict(attrs):
+            self.source = ""
+
+    def handle_data(self, data: str) -> None:
+        if self.source is not None:
+            self.source += data
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "script" and self.source is not None:
+            if self.source:
+                digest = hashlib.sha256(self.source.encode()).digest()
+                self.scripts.append("'sha256-" + base64.b64encode(digest).decode() + "'")
+            self.source = None
+
+
 def _static(path: str, root: Path | None = None) -> dict[str, Any]:
     root = root or WEB
     rel = path.lstrip("/")
@@ -38,13 +64,24 @@ def _static(path: str, root: Path | None = None) -> dict[str, Any]:
         return _plain(404, "not found")
     if target.is_dir():
         target = target / "index.html"
+    status = 200
     if not target.is_file():
-        return _plain(404, "not found")
+        if not (base / "_next").is_dir() or not (base / "404.html").is_file():
+            return _plain(404, "not found")
+        target = base / "404.html"
+        status = 404
     ctype = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
     data = target.read_bytes()
     headers = {"Content-Type": ctype, "Cache-Control": "public, max-age=60", **SECURITY_HEADERS}
     if ctype.startswith(TEXT):
-        return {"statusCode": 200, "headers": headers, "body": data.decode("utf-8"), "isBase64Encoded": False}
+        body = data.decode("utf-8")
+        if ctype == "text/html" and (base / "_next").is_dir():
+            parser = _InlineScriptHashes()
+            parser.feed(body)
+            if parser.scripts:
+                hashes = " ".join(dict.fromkeys(parser.scripts))
+                headers["Content-Security-Policy"] += "; script-src 'self' " + hashes
+        return {"statusCode": status, "headers": headers, "body": body, "isBase64Encoded": False}
     return {"statusCode": 200, "headers": headers, "body": base64.b64encode(data).decode(), "isBase64Encoded": True}
 
 
