@@ -8,6 +8,10 @@
   --ks-blue: #224fb3;
   --ks-tint: #e8eefb;
   --ks-accent: #6b97ff;
+  --ks-accent-ink: #081630;
+  --ks-nav-bg: color-mix(in srgb, var(--ks-panel) 82%, transparent);
+  --ks-shadow: 0 18px 50px rgb(16 41 70 / 8%);
+  --ks-nav-h: 3.75rem;
   --ks-pass: #166345;
   --ks-pass-bg: #e6f4ec;
   --ks-review: #785009;
@@ -24,6 +28,10 @@
   --ks-line: #383838;
   --ks-blue: #a3c0ff;
   --ks-tint: #272727;
+  --ks-accent: #8fb0ff;
+  --ks-accent-ink: #081630;
+  --ks-nav-bg: color-mix(in srgb, var(--ks-panel) 82%, transparent);
+  --ks-shadow: 0 18px 50px rgb(0 0 0 / 35%);
   --ks-pass: #9ce1bd;
   --ks-pass-bg: #1b3429;
   --ks-review: #ffd18a;

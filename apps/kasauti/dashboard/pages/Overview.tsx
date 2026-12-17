@@ -26,7 +26,7 @@ export default function Overview() {
       <div className="metric-grid">
         <MetricCard label="Candidate verdict" value={verdicts.N1} detail="N1 · Baseline v42 → candidate v43" />
         <MetricCard label="Replay impact" value="37 / 2,000" detail="Payments changed from decline to approve" />
-        <MetricCard label="Changes kept after repair" value="153 / 154" detail="Passing re-verification after one edit was reverted" />
+        <MetricCard label="Changes kept after repair" value="152 / 154" detail="Passing re-verification after the two interacting edits were reverted" />
       </div>
       <Card className="flagship">
         <CardHeader>

@@ -1,9 +1,8 @@
-import { Button } from "@/components/ui/button";
 import { IconArrowRight, IconBrandGithub, IconCheck, IconChevronRight, IconFingerprint, IconGitPullRequest, IconShieldCheck, IconTerminal2, IconWaveSine } from "@tabler/icons-react";
-import { ThemeSwitch, TaglineReveal } from "./interactions";
+import { TaglineReveal } from "./interactions";
+import { PublicNav, repository } from "./PublicNav";
 
 const demo = "/playground/?preset=N1";
-const repository = "https://github.com/Pradyuman-aviator/Kasauti";
 const stages = [
   { icon: IconWaveSine, title: "Replay the change", text: "Run the same requests through your baseline and candidate configurations." },
   { icon: IconGitPullRequest, title: "Find a repair", text: "Inspect what changed and recheck a candidate repair before applying it." },
@@ -19,7 +18,7 @@ const questions = [
 ];
 
 function RunDemo() {
-  return <Button render={<a href={demo} />} className="launch-button">Run the demo <IconArrowRight size={17} aria-hidden /></Button>;
+  return <a href={demo} className="launch-button">Run the demo <IconArrowRight size={17} aria-hidden /></a>;
 }
 
 function ReplayPreview() {
@@ -30,7 +29,7 @@ function ReplayPreview() {
         <div className="preview-verdict"><span>Risky payment approvals</span><strong>Blocked</strong></div>
         <div className="preview-stat"><b>37</b><span>of 2,000 requests changed<br />from decline to approve</span></div>
         <div className="preview-row"><span>Candidate changes</span><code>154 edits</code></div>
-        <div className="preview-row"><span><IconCheck size={16} aria-hidden /> Passing repair</span><code>153 edits kept</code></div>
+        <div className="preview-row"><span><IconCheck size={16} aria-hidden /> Passing repair</span><code>152 edits kept</code></div>
       </div>
       <figcaption>Recorded outcome on simulated payment traffic</figcaption>
     </figure>
@@ -41,11 +40,7 @@ export default function Landing() {
   return (
     <div className="landing">
       <a className="skip-public" href="#main">Skip to content</a>
-      <header className="public-nav">
-        <a className="public-brand" href="/"><IconShieldCheck size={23} aria-hidden />Kasauti</a>
-        <nav aria-label="Primary"><a href="/dashboard/">Dashboard</a><a href="/docs/">Docs</a></nav>
-        <ThemeSwitch />
-      </header>
+      <PublicNav />
       <main id="main" className="public-width">
         <section className="public-hero">
           <div><h1>Catch risky config changes before they ship.</h1>
@@ -54,7 +49,7 @@ export default function Landing() {
           <ReplayPreview />
         </section>
         <section className="public-section" aria-labelledby="change-heading">
-          <div className="section-intro"><h2 id="change-heading">See what changes in practice.</h2><p>In the payment demo, two edits interacted to approve risky payments. Kasauti identified the change and verified a repair that kept 153 of the 154 edits.</p></div>
+          <div className="section-intro"><h2 id="change-heading">See what changes in practice.</h2><p>In the payment demo, two edits interacted to approve risky payments. Kasauti identified the change and verified a repair that kept 152 of the 154 edits.</p></div>
           <a className="public-text-link" href="/evidence/?scenario=N1">Inspect the recorded evidence <IconChevronRight size={16} aria-hidden /></a>
         </section>
         <TaglineReveal />

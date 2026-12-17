@@ -1,6 +1,7 @@
 import { CodeBlock } from "@/components/ui/code-block";
 import { TableOfContents } from "@/components/ui/table-of-contents";
-import { IconArrowLeft, IconArrowRight, IconShieldCheck } from "@tabler/icons-react";
+import { IconArrowLeft, IconArrowRight } from "@tabler/icons-react";
+import { PublicNav } from "@/components/landing/PublicNav";
 
 const topics = [
   { id: "first-run", title: "Start with the payment demo", text: "Open the N1 preset and choose Verify. The recorded change makes the velocity limit and fallback rules interact, turning declines into approvals.", href: "/playground/?preset=N1", action: "Open N1 in the playground" },
@@ -10,8 +11,8 @@ const topics = [
   { id: "enforcement", title: "Follow enforcement on AWS", text: "A deployment broker checks the attested change. The AppConfig extension independently checks it again before allowing deployment.", href: "/aws-evidence/", action: "View recorded AWS results" },
 ];
 export default function Docs() {
-  return <main className="landing"><div className="public-width docs-layout">
-    <aside><a className="public-brand" href="/"><IconShieldCheck size={22} aria-hidden />Kasauti</a><nav className="docs-section-links" aria-label="On this page">{topics.map(({id,title}) => <a key={id} href={`#${id}`}>{title}</a>)}</nav><TableOfContents className="docs-section-rail" aria-label="On this page" items={topics.map(({id,title}) => ({id,label:title}))} /></aside>
+  return <div className="landing"><PublicNav current="docs" /><main className="public-width docs-layout" id="main">
+    <aside><nav className="docs-section-links" aria-label="On this page">{topics.map(({id,title}) => <a key={id} href={`#${id}`}>{title}</a>)}</nav><TableOfContents className="docs-section-rail" aria-label="On this page" items={topics.map(({id,title}) => ({id,label:title}))} /></aside>
     <article><a className="source-link" href="/dashboard/"><IconArrowLeft size={16} aria-hidden /> Dashboard</a>
       <h1 className="docs-title">Developer guide</h1>
       <p>Follow a config change from its first replay through repair, attestation, and deployment.</p>
@@ -19,5 +20,5 @@ export default function Docs() {
         <CodeBlock title="Run N1 from the repository root" language="sh" code="bun run kasauti demo N1" wrap />
       )}<a className="public-text-link" href={href}>{action} <IconArrowRight size={16} aria-hidden /></a></section>)}
     </article>
-  </div></main>;
+  </main></div>;
 }
