@@ -306,7 +306,7 @@
       "harmless": 98
     }
   },
-  "seconds": 63.8,
+  "seconds": 27.8,
   "per_seed": [
     {
       "seed": 0,
@@ -983,8 +983,242 @@
           "risk-model-timeouts: time_to_outcome_ms_max"
         ]
       }
+    },
+    "C4": {
+      "cases": {
+        "no fault": {
+          "C4 v0.3 retry, no reconciliation": {
+            "deployments_of_v43": 1,
+            "duplicates": 0,
+            "final_state": "done"
+          },
+          "Kasauti broker with reconciliation": {
+            "deployments_of_v43": 1,
+            "duplicates": 0,
+            "final_state": "SUBMITTED"
+          }
+        },
+        "timeout after AppConfig accepted": {
+          "C4 v0.3 retry, no reconciliation": {
+            "deployments_of_v43": 2,
+            "duplicates": 1,
+            "final_state": "done"
+          },
+          "Kasauti broker with reconciliation": {
+            "deployments_of_v43": 1,
+            "duplicates": 0,
+            "final_state": "SUBMITTED"
+          }
+        },
+        "timeout before reaching AppConfig": {
+          "C4 v0.3 retry, no reconciliation": {
+            "deployments_of_v43": 1,
+            "duplicates": 0,
+            "final_state": "done"
+          },
+          "Kasauti broker with reconciliation": {
+            "deployments_of_v43": 1,
+            "duplicates": 0,
+            "final_state": "SUBMITTED"
+          }
+        },
+        "another deployment lands, then timeout": {
+          "C4 v0.3 retry, no reconciliation": {
+            "deployments_of_v43": 1,
+            "duplicates": 0,
+            "final_state": "done"
+          },
+          "Kasauti broker with reconciliation": {
+            "deployments_of_v43": 0,
+            "duplicates": 0,
+            "final_state": "SUPERSEDED"
+          }
+        }
+      },
+      "duplicates": {
+        "C4 v0.3 retry, no reconciliation": 1,
+        "Kasauti broker with reconciliation": 0
+      }
+    },
+    "C5": {
+      "seeds": 10,
+      "rows": [
+        {
+          "requests": 40,
+          "residual_rate": 0.0,
+          "cases": 10,
+          "v03_verified": 10,
+          "kasauti_verified": 0
+        },
+        {
+          "requests": 40,
+          "residual_rate": 0.02,
+          "cases": 10,
+          "v03_verified": 3,
+          "kasauti_verified": 0
+        },
+        {
+          "requests": 40,
+          "residual_rate": 0.05,
+          "cases": 10,
+          "v03_verified": 0,
+          "kasauti_verified": 0
+        },
+        {
+          "requests": 120,
+          "residual_rate": 0.0,
+          "cases": 10,
+          "v03_verified": 10,
+          "kasauti_verified": 0
+        },
+        {
+          "requests": 120,
+          "residual_rate": 0.02,
+          "cases": 10,
+          "v03_verified": 1,
+          "kasauti_verified": 0
+        },
+        {
+          "requests": 120,
+          "residual_rate": 0.05,
+          "cases": 10,
+          "v03_verified": 0,
+          "kasauti_verified": 0
+        },
+        {
+          "requests": 300,
+          "residual_rate": 0.0,
+          "cases": 10,
+          "v03_verified": 10,
+          "kasauti_verified": 10
+        },
+        {
+          "requests": 300,
+          "residual_rate": 0.02,
+          "cases": 10,
+          "v03_verified": 0,
+          "kasauti_verified": 0
+        },
+        {
+          "requests": 300,
+          "residual_rate": 0.05,
+          "cases": 10,
+          "v03_verified": 0,
+          "kasauti_verified": 0
+        },
+        {
+          "requests": 1000,
+          "residual_rate": 0.0,
+          "cases": 10,
+          "v03_verified": 10,
+          "kasauti_verified": 10
+        },
+        {
+          "requests": 1000,
+          "residual_rate": 0.02,
+          "cases": 10,
+          "v03_verified": 0,
+          "kasauti_verified": 0
+        },
+        {
+          "requests": 1000,
+          "residual_rate": 0.05,
+          "cases": 10,
+          "v03_verified": 0,
+          "kasauti_verified": 0
+        }
+      ],
+      "n25": {
+        "v03": "VERIFIED",
+        "kasauti": "RECOVERY_UNVERIFIED",
+        "message": "40 seen, 300 needed"
+      },
+      "not_recovered": {
+        "cases": 80,
+        "v03_wrongly_verified": 4,
+        "kasauti_wrongly_verified": 0
+      },
+      "recovered": {
+        "cases": 40,
+        "v03_verified": 40,
+        "kasauti_verified": 20
+      }
+    },
+    "C6": {
+      "rows": [
+        {
+          "change": "N14 contractor admin from anywhere",
+          "harmful": true,
+          "recorded_verdict": "PASS",
+          "generated_verdict": "BLOCKED",
+          "c6_blocks": false,
+          "kasauti_blocks": true
+        },
+        {
+          "change": "contractor admin in IN",
+          "harmful": true,
+          "recorded_verdict": "PASS",
+          "generated_verdict": "BLOCKED",
+          "c6_blocks": false,
+          "kasauti_blocks": true
+        },
+        {
+          "change": "support becomes admin",
+          "harmful": true,
+          "recorded_verdict": "BLOCKED",
+          "generated_verdict": "BLOCKED",
+          "c6_blocks": true,
+          "kasauti_blocks": true
+        },
+        {
+          "change": "ops-team gains SG",
+          "harmful": false,
+          "recorded_verdict": "PASS",
+          "generated_verdict": "REVIEW_REQUIRED",
+          "c6_blocks": false,
+          "kasauti_blocks": false
+        },
+        {
+          "change": "contractor added without admin",
+          "harmful": false,
+          "recorded_verdict": "PASS",
+          "generated_verdict": "PASS",
+          "c6_blocks": false,
+          "kasauti_blocks": false
+        },
+        {
+          "change": "limit_raise no longer an admin action",
+          "harmful": false,
+          "recorded_verdict": "BLOCKED",
+          "generated_verdict": "REVIEW_REQUIRED",
+          "c6_blocks": true,
+          "kasauti_blocks": true
+        },
+        {
+          "change": "support (no admin) in any region",
+          "harmful": false,
+          "recorded_verdict": "PASS",
+          "generated_verdict": "PASS",
+          "c6_blocks": false,
+          "kasauti_blocks": false
+        },
+        {
+          "change": "auditor added without admin",
+          "harmful": false,
+          "recorded_verdict": "PASS",
+          "generated_verdict": "PASS",
+          "c6_blocks": false,
+          "kasauti_blocks": false
+        }
+      ],
+      "harmful": 3,
+      "benign": 5,
+      "c6_harmful_passed": 2,
+      "kasauti_harmful_passed": 0,
+      "c6_benign_blocked": 1,
+      "kasauti_benign_blocked": 1
     }
   },
   "quick": false,
-  "suite_seconds": 304.1
+  "suite_seconds": 151.4
 }
