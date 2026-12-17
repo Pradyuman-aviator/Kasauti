@@ -3,23 +3,25 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light">
+  <meta name="color-scheme" content="light dark">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy"
         content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https: http://127.0.0.1:* http://localhost:*; base-uri 'none'; form-action 'none'">
   <title>Kasauti playground: try the config gate yourself</title>
   <meta name="description" content="Pick a risky AWS AppConfig change, edit it, and watch Kasauti replay simulated payments, block harm, propose a repair, sign evidence and refuse unverified deploys.">
   <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../kasauti-theme.css">
+  <script src="../kasauti-theme.js"></script>
   <link rel="stylesheet" href="playground.css">
   <script src="config.js" defer></script>
   <script src="playground.js" defer></script>
 </head>
-<body>
+<body class="kasauti-tool">
   <a class="skip" href="#main">Skip to the playground</a>
 
   <header class="hero">
     <div class="wrap">
-      <p class="eyebrow">Kasauti · judge playground · <a href="../">evidence dashboard</a> · <a href="../verify/">verify an attestation</a></p>
+      <nav class="tool-nav" aria-label="Kasauti"><a href="../">Kasauti</a><a href="../dashboard/">Dashboard</a><a href="../verify/">Verify attestation</a><select data-kasauti-theme aria-label="Color theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></nav>
       <h1>Change a production config. Watch the gate decide.</h1>
       <p class="lede">
         Kasauti checks every AWS AppConfig change before it ships. It replays recorded payments under the old

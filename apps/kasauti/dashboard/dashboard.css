@@ -1,6 +1,13 @@
 /* Dashboard layout */
 .dashboard-shell {
+    --background: var(--ks-paper);
+    --foreground: var(--ks-ink);
+    --card: var(--ks-panel);
+    --card-foreground: var(--ks-ink);
+    --muted-foreground: var(--ks-quiet);
+    --border: var(--ks-line);
     background: var(--background);
+    color: var(--foreground);
     --primary: var(--fluid-accent, #6b97ff);
     --secondary: color-mix(in srgb, var(--primary) 17%, var(--background));
     --secondary-foreground: var(--foreground);

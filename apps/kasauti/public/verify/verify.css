@@ -30,7 +30,7 @@ body {
 .wrap { width: min(1160px, 94%); margin: auto; }
 
 header {
-  background: #fff;
+  background: var(--ks-panel);
   border-bottom: 1px solid var(--line);
 }
 
@@ -90,9 +90,9 @@ main.wrap {
 }
 
 .panel {
-  background: #fff;
+  background: var(--ks-panel);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 0;
   overflow: hidden;
   box-shadow: 0 2px 4px #17264306;
 }
@@ -138,27 +138,27 @@ main.wrap {
 .btn {
   appearance: none;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 0;
   padding: 9px 15px;
   font: 600 13px/1.2 system-ui, sans-serif;
   cursor: pointer;
-  background: #fff;
+  background: var(--ks-panel);
   color: var(--ink);
 }
 
 .btn:hover { background: var(--canvas); }
 .btn-primary {
-  background: var(--blue);
+  background: var(--ks-accent);
   border-color: var(--blue);
-  color: #fff;
+  color: #081630;
 }
-.btn-primary:hover { background: #1c4ab0; }
+.btn-primary:hover { background: var(--ks-accent); }
 .btn-secondary {
   background: var(--red-bg);
   border-color: #f3c4c8;
   color: var(--red);
 }
-.btn-secondary:hover { background: #ffdfe2; }
+.btn-secondary:hover { background: var(--ks-blocked-bg); }
 
 .btn-link {
   appearance: none;
@@ -186,14 +186,14 @@ textarea {
   width: 100%;
   resize: vertical;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 0;
   padding: 11px 12px;
-  background: #fafbfd;
+  background: var(--ks-panel);
   color: var(--ink);
 }
 
 textarea:focus {
-  background: #fff;
+  background: var(--ks-panel);
   border-color: var(--blue);
   outline: none;
 }
@@ -216,7 +216,7 @@ textarea:focus {
 }
 
 .status-banner.pending {
-  background: #f9fafc;
+  background: var(--ks-paper);
   color: var(--muted);
 }
 
@@ -224,12 +224,12 @@ textarea:focus {
   flex: none;
   width: 52px;
   height: 52px;
-  border-radius: 12px;
+  border-radius: 0;
   display: grid;
   place-items: center;
   font-size: 28px;
   font-weight: 800;
-  background: #ffffffb8;
+  background: var(--ks-panel);
   border: 1px solid currentColor;
 }
 
@@ -254,9 +254,9 @@ textarea:focus {
 
 .meta-strip div {
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 0;
   padding: 10px 12px;
-  background: #fafbfd;
+  background: var(--ks-panel);
 }
 
 .meta-strip dt {
@@ -287,7 +287,7 @@ textarea:focus {
 
 .bindings-table thead th {
   border-top: none;
-  background: #f9fafc;
+  background: var(--ks-paper);
   font-size: 12px;
   font-weight: 600;
   color: var(--muted);
@@ -300,9 +300,9 @@ textarea:focus {
 }
 
 .bindings-table code {
-  background: #eef1f6;
+  background: var(--ks-tint);
   padding: 2px 6px;
-  border-radius: 4px;
+  border-radius: 0;
 }
 
 .badge {
@@ -313,8 +313,8 @@ textarea:focus {
   font-size: 12px;
   font-weight: 700;
   padding: 3px 10px;
-  border-radius: 999px;
-  background: #ecf0f4;
+  border-radius: 0;
+  background: var(--ks-tint);
   color: var(--muted);
 }
 
@@ -345,17 +345,17 @@ textarea:focus {
 }
 
 .content-status code {
-  background: #eef1f6;
+  background: var(--ks-tint);
   padding: 4px 8px;
-  border-radius: 4px;
+  border-radius: 0;
 }
 
 .json-view {
   margin: 0;
   padding: 14px;
   border: 1px solid var(--line);
-  border-radius: 8px;
-  background: #fafbfd;
+  border-radius: 0;
+  background: var(--ks-panel);
   overflow-x: auto;
   max-height: 440px;
 }
@@ -391,4 +391,12 @@ textarea:focus {
     border: none;
     padding: 3px var(--pad);
   }
+}
+
+:root {
+  --ink: var(--ks-ink); --muted: var(--ks-quiet); --line: var(--ks-line);
+  --canvas: var(--ks-paper); --blue: var(--ks-blue); --tint: var(--ks-tint);
+  --green: var(--ks-pass); --green-bg: var(--ks-pass-bg);
+  --red: var(--ks-blocked); --red-bg: var(--ks-blocked-bg);
+  --amber: var(--ks-review); --amber-bg: var(--ks-review-bg);
 }

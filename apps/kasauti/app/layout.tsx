@@ -30,6 +30,7 @@ export default function RootLayout({
       // accented detail read --fluid-accent. Change it here.
       style={{ "--fluid-accent": "#6B97FF" } as React.CSSProperties}
     >
+      <head><link rel="stylesheet" href="/kasauti-theme.css" /></head>
       <body>
         <Providers>{children}</Providers>
       </body>

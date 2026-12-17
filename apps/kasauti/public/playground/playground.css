@@ -241,3 +241,26 @@ main { padding-top: 32px; padding-bottom: 32px; }
 /* results that no longer match the editor */
 .stale > :not(.stale-note) { opacity: .45; filter: grayscale(.6); }
 .stale-note { margin-top: 10px; padding: 8px 12px; border-radius: 8px; background: var(--grey-bg); color: var(--ink-2); font-size: .9rem; font-weight: 600; }
+
+/* Share the landing palette while retaining playground-specific layout. */
+:root {
+  --ink: var(--ks-ink); --ink-2: var(--ks-ink); --muted: var(--ks-quiet);
+  --line: var(--ks-line); --line-2: var(--ks-line); --bg: var(--ks-paper); --card: var(--ks-panel);
+  --accent: var(--ks-blue); --accent-ink: var(--ks-blue); --accent-soft: var(--ks-tint);
+  --pass: var(--ks-pass); --pass-bg: var(--ks-pass-bg);
+  --review: var(--ks-review); --review-bg: var(--ks-review-bg);
+  --blocked: var(--ks-blocked); --blocked-bg: var(--ks-blocked-bg);
+  --grey: var(--ks-quiet); --grey-bg: var(--ks-tint); --radius: 0;
+}
+.hero { background: var(--ks-panel); color: var(--ink); border-bottom: 1px solid var(--line); }
+.hero :is(.lede, .flow, .sim-note) { color: var(--muted); }
+.hero :is(.tag-sim, .tag-measured) { color: var(--ks-blue); background: var(--ks-tint); }
+.hero .flow span { background: var(--ks-tint); color: var(--ks-blue); }
+.tool-nav { display: flex; gap: .75rem 1rem; align-items: center; flex-wrap: wrap; margin-bottom: 1.25rem; }
+.tool-nav a { color: var(--ks-blue); }
+:is(.editor, .diff, .gutter) { background: var(--ks-panel); color: var(--ink); }
+.btn-primary { background: var(--ks-accent); border-color: var(--ks-accent); color: #081630; }
+.alert-error, .outcome-bad { color: var(--blocked); border-color: var(--line); }
+.alert-warn { color: var(--review); border-color: var(--line); }
+.outcome-ok { color: var(--pass); }
+.kasauti-tool :is(button, select, textarea, .editor, .diff, .preset, .tag) { border-radius: 0; }

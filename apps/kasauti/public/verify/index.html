@@ -4,10 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Verify attestation · Kasauti</title>
+  <link rel="stylesheet" href="../kasauti-theme.css">
+  <script src="../kasauti-theme.js"></script>
   <link rel="stylesheet" href="verify.css">
   <script defer src="verify.js"></script>
 </head>
-<body>
+<body class="kasauti-tool">
   <header>
     <div class="wrap masthead">
       <div class="brand">
@@ -18,8 +20,10 @@
       </div>
       <h1>Verify attestation</h1>
       <nav class="nav-links" aria-label="Secondary">
-        <a href="../">Evidence dashboard</a>
+        <a href="../">Kasauti</a>
+        <a href="../dashboard/">Dashboard</a>
         <a href="../playground/">Playground</a>
+        <select data-kasauti-theme aria-label="Color theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select>
       </nav>
     </div>
   </header>
