@@ -16,8 +16,8 @@ import uuid
 from dataclasses import dataclass, field
 from typing import Any
 
-from kasauti.attest.dsse import Envelope, canonical
-from kasauti.attest.verifier import Expected, Refused, check_bindings, verify_signature
+from kasauti.attest.dsse import canonical
+from kasauti.attest.verifier import Expected, Refused, check_bindings, parse_envelope, verify_signature
 
 DEFINITE_REFUSALS = ("KasautiRefusal", "ConflictException", "BadRequestException", "AccessDeniedException",
                      "ValidationException")
@@ -76,6 +76,18 @@ class Broker:
     # ---- the deploy path -----------------------------------------------------
     def deploy(self, *, app: str, env: str, profile: str, version: Any, content: bytes,
                strategy_id: str, deployer: str) -> Action:
+        """Fail closed: any dependency or data error is a BrokerRefusal, never a stray exception."""
+        try:
+            return self._deploy(app=app, env=env, profile=profile, version=version, content=content,
+                                strategy_id=strategy_id, deployer=deployer)
+        except BrokerRefusal:
+            raise
+        except Exception as exc:
+            raise BrokerRefusal(f"Kasauti: broker error ({type(exc).__name__}: {exc}); failing closed. "
+                                "If a submission was in flight, reconcile before retrying") from exc
+
+    def _deploy(self, *, app: str, env: str, profile: str, version: Any, content: bytes,
+                strategy_id: str, deployer: str) -> Action:
         sha = hashlib.sha256(content).hexdigest()
         found = self.deps.find_attestation(app, env, profile, sha)
         if not found:
@@ -83,7 +95,7 @@ class Broker:
         att_id, env_json = found
         state = self.deps.current_state(app, env, profile)
         try:
-            st = verify_signature(Envelope.from_json(env_json), self.deps.public_key)
+            st = verify_signature(parse_envelope(env_json), self.deps.public_key)
             p = check_bindings(st, Expected(
                 app=state.get("app_name", app), profile=state.get("profile_name", profile), version=version,
                 content_sha256=sha, env_id=env, env_name=state.get("env_name", env),
