@@ -1,0 +1,20 @@
+# I06 contract for capacity-removal (Amazon S3, 28 Feb 2017). SIMULATED.
+# Plausibility: high for "$.served"; medium for the minimum-capacity invariant,
+# which is the safeguard AWS describes adding afterwards (remove capacity more
+# slowly, never below a subsystem's minimum). Either one blocks this change.
+profile: capacity-removal
+consumer: s3_frontend
+critical: true
+
+fields:
+  "$.served":          {comparator: exact, critical: true}
+  "$.remaining_hosts": {comparator: ignore}
+  "$.min_hosts":       {comparator: ignore}
+
+invariants:
+  - id: subsystem-keeps-minimum-capacity
+    rule: "remaining_hosts >= min_hosts"
+    category: availability
+    overridable: false
+
+permitted_changes: []

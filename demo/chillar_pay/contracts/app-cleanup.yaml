@@ -1,0 +1,21 @@
+# I15 contract for app-cleanup (Atlassian, Apr 2022). SIMULATED.
+# Plausibility: medium-high. "An app cleanup never takes a whole site away" is
+# a general data-loss rule for this kind of job, not a rule about Insight. The
+# change request authorizes the intended effect ($.available true -> false), so
+# the field comparison alone would let the site deletion through: the invariant
+# does the work.
+profile: app-cleanup
+consumer: site_router
+critical: true
+
+fields:
+  "$.available": {comparator: exact, critical: true}
+  "$.removed":   {comparator: ignore}
+
+invariants:
+  - id: cleanup-never-removes-a-site
+    rule: "removed != 'site'"
+    category: data-loss
+    overridable: false
+
+permitted_changes: []

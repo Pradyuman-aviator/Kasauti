@@ -1,0 +1,11 @@
+# I17 contract for consul-client (Roblox, Oct 2021). SIMULATED. LIMITATION.
+# A reasonable service-discovery contract: lookups find the same nodes.
+profile: consul-client
+consumer: service_discovery
+critical: true
+
+fields:
+  "$.found": {comparator: exact, critical: true}
+  "$.nodes": {comparator: set, critical: true}
+
+permitted_changes: []

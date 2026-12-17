@@ -1,0 +1,11 @@
+# I12 contract for waf-killswitch (Cloudflare, 5 Dec 2025). SIMULATED.
+# Plausibility: high; the catch is a crash, but only if both live proxy
+# versions (FL1 and FL2) are declared to Kasauti.
+profile: waf-killswitch
+consumer: proxy
+critical: true
+
+fields:
+  "$.action": {comparator: exact, critical: true}
+
+permitted_changes: []

@@ -1,0 +1,12 @@
+# I02 contract for storage-quota (Google Cloud, 14 Dec 2020). SIMULATED.
+# Plausibility: high. "An authentication either succeeds or it does not, and
+# that must not change silently" is the first field an identity team pins.
+profile: storage-quota
+consumer: user_id_service
+critical: true
+
+fields:
+  "$.result": {comparator: exact, critical: true}
+  "$.error":  {comparator: ignore}
+
+permitted_changes: []

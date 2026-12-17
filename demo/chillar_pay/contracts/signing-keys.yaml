@@ -1,0 +1,12 @@
+# I05 contract for signing-keys (Azure AD, 15 Mar 2021). SIMULATED.
+# Plausibility: high. Token validation results are the identity platform's
+# core behaviour; a key rotation is expected to keep them unchanged.
+profile: signing-keys
+consumer: token_validator
+critical: true
+
+fields:
+  "$.valid": {comparator: exact, critical: true}
+  "$.error": {comparator: ignore}
+
+permitted_changes: []

@@ -1,0 +1,19 @@
+# I11 contract for abuse-blocks (Cloudflare R2, 6 Feb 2025). SIMULATED.
+# Plausibility: high. Abuse blocks are routine, so they are pre-authorized, but
+# bounded: one remediation should not take more than a small share of traffic.
+# The 2% bound is our choice for the toy; a real team would size it from data.
+profile: abuse-blocks
+consumer: r2_gateway
+critical: true
+
+fields:
+  "$.served": {comparator: exact, critical: true}
+  "$.block":  {comparator: ignore}
+
+permitted_changes:
+  - id: abuse-remediation
+    field: "$.served"
+    transitions: [[true, false]]
+    authorized: true
+    authorization: "trust-and-safety standing authorization"
+    max_share: 0.02

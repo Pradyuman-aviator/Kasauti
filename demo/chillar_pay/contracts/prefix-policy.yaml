@@ -1,0 +1,20 @@
+# I03 contract for prefix-policy (Cloudflare, 21 Jun 2022). SIMULATED.
+# Plausibility: high for the exact field (a policy change that is "only adding
+# communities" must not change which prefixes are advertised); medium for the
+# invariant, which names the site-local class explicitly.
+profile: prefix-policy
+consumer: policy_evaluator
+critical: true
+
+fields:
+  "$.advertised":  {comparator: exact, critical: true}
+  "$.term":        {comparator: ignore}
+  "$.communities": {comparator: ignore}      # informational communities may change
+
+invariants:
+  - id: site-local-prefixes-always-advertised
+    rule: "prefix_class == 'site-local' implies advertised"
+    category: availability
+    overridable: false
+
+permitted_changes: []

@@ -22,6 +22,7 @@ Labels: **MEASURED** (our own runs) · **ESTIMATED** (extrapolated, assumptions 
 | Mixed old/new versions during rollout break `fee charged == fee quoted`; each version alone is consistent | MEASURED | `demo N20` |
 | A kill switch that works on code v17 is BROKEN on v18; activating it is BLOCKED | MEASURED | `demo N21` |
 | An expiring certificate and an unsupported API version are BLOCKED; a throttled lookup is INCONCLUSIVE | MEASURED with fixtures | `demo N23` |
+| Toy reproductions of 18 public config-change incidents: 15 BLOCKED as expected (2 of them partial catches), 3 documented misses (I16-I18) that PASS | MEASURED on SIMULATED services and traffic; incident facts RESEARCH-BACKED (postmortem links) | `demo I01`..`demo I18`; `docs/incidents.md`; `tests/integration/test_incident_catalogue.py` |
 
 ## Enforcement
 
