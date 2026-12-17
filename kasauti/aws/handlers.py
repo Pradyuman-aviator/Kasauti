@@ -17,6 +17,7 @@ import base64
 import hashlib
 import json
 import os
+import uuid
 from datetime import timedelta
 from pathlib import Path
 from typing import Any
@@ -27,6 +28,7 @@ from kasauti.attest.verifier import load_public_key
 from kasauti.broker.broker import Broker, BrokerRefusal, strategy_digest
 from kasauti.compare.contract import Contract
 from kasauti.enforce.extension import enforce
+from kasauti.rules.risk_features import StaticValidationError, validate_risk_features
 from kasauti.verify.engine import VerifyInput, verify
 
 CONTRACT_DIR = Path(__file__).resolve().parents[2] / "demo" / "chillar_pay" / "contracts"
@@ -78,14 +80,29 @@ def _inputs(event: dict[str, Any]) -> tuple[VerifyInput, bytes, Any]:
 
 def verify_handler(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
     inp, cand, base_v = _inputs(event)
-    res = verify(inp)
-    record = {**res.record, "corpus": "SIMULATED demo traffic", "input": {k: event[k] for k in
+    static_blocked = False
+    try:
+        if inp.profile == "risk-features":
+            validate_risk_features(cand)
+    except StaticValidationError as error:
+        static_blocked = True
+        result = {
+            "run_id": f"run_{uuid.uuid4().hex[:12]}",
+            "stage": "pre-deploy",
+            "verdict": "BLOCKED",
+            "versions": {"candidate": inp.candidate_version, "baseline": inp.baseline_version},
+            "reasons": [{"kind": "static", "id": "risk-features-structure", "why": str(error), "effect": "BLOCKED"}],
+        }
+    else:
+        result = verify(inp).record
+    record = {**result, "corpus": "SIMULATED demo traffic", "input": {k: event[k] for k in
               ("app", "env", "profile", "profile_name", "version")}}
     run_id = _deps().put_run(record)
-    return {**event, "run_id": run_id, "verdict": res.verdict, "baseline_version": base_v,
+    return {**event, "run_id": run_id, "verdict": result["verdict"], "baseline_version": base_v,
+            "static_blocked": static_blocked,
             "content_sha256": hashlib.sha256(cand).hexdigest(),
             "reasons": [{k: r.get(k) for k in ("kind", "id", "field", "from", "to", "count", "requests", "effect")}
-                        for r in res.reasons][:10]}
+                        for r in result["reasons"]][:10]}
 
 
 def repair_handler(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
