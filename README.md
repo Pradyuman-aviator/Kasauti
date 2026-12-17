@@ -37,7 +37,7 @@ The same story, end to end, against real AppConfig, Step Functions, KMS and Lamb
 4. A tampered version deployed directly by an admin: **refused** by Stage 2 (`No attestation for sha256:...` in CloudWatch; AppConfig shows `Unhandled error` and fails closed).
 5. The attested version with `AllAtOnce`: **refused** by the broker.
 6. A developer role trying the same direct deploy: **AccessDenied** by IAM before AppConfig is even reached.
-7. The reconciler checks every 5 minutes that the gate is still attached (`GATE_PRESENT`) and alerts if it is removed.
+7. The reconciler checks every 5 minutes that the gate is still attached (`GATE_PRESENT`) and alerts if it is removed; a CloudTrail-driven alert fires within about a minute when anyone changes the gate's extension, Lambda, signing key or strategies.
 8. Runtime scope guard: the cleanup job can't write the inventory (`AccessDenied`). When the Cloudflare-shaped empty plan reaches it anyway, **0 of 149** cancellations go through. The verified plan cancels exactly its 9 remaining targets; a re-enabled target is skipped, a new match is refused, a second run stops at the shared budget, and a revoked grant is refused ([evidence](docs/aws-evidence/scope-guard-20261217.md)).
 
 Details: [docs/aws-evidence/iam-gate-and-stage2-20261217.md](docs/aws-evidence/iam-gate-and-stage2-20261217.md).
@@ -91,7 +91,7 @@ The stress suites found 13 engine and 30 gate failure paths (crashes, wrong allo
 | Outage reproductions, SIMULATED toy scale (S1, S2, S3, S7, S8, N3, N4, N5, N10, N11), replay under every live code version, budget comparator | Implemented, tested locally |
 | Replay sandbox (VPC with DNS off and no egress, fork per request) | Implemented; runs in AWS, 18/18 replays identical to local ([evidence](docs/validation/sandbox-families.md)) |
 | Capture layer (wrapper, recorder, clock/uuid/random tape, pseudonymizer, boto3 calls taped via botocore event hooks) | Implemented and tested locally; replayed AWS calls never reach the network. Raw urllib3 traffic is not taped, and captures are of SIMULATED traffic |
-| Gate integrity: IAM deny for non-broker roles, `GATE_REMOVED` alert every 5 min | Implemented; MEASURED in AWS |
+| Gate integrity: IAM deny for non-broker roles, `GATE_REMOVED` alert every 5 min, real-time tamper alerts (CloudTrail → EventBridge → SNS) on the extension, Enforce Lambda, signer key and strategies | Implemented; MEASURED in AWS: a test `DeleteExtensionAssociation` alerted in 31 s ([evidence](docs/aws-evidence/tamper-alert-20261217.md)). IAM changes are not covered (global events arrive only in us-east-1) |
 | Real-incident reproductions I01-I18 ([docs/incidents.md](docs/incidents.md)) | 15 caught (2 partly), 3 documented misses |
 | Stress suites: 13,000 parallel, 1,000 generated, 90 hand-written, 106 gate attacks | See "Stress tested" above |
 | Evidence dashboard | Static dashboard over real local runs |
