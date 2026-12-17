@@ -13,20 +13,19 @@
   backdrop-filter: saturate(1.4) blur(10px);
 }
 .public-nav-inner {
-  width: min(100% - 2rem, 73rem); margin-inline: auto; min-height: var(--ks-nav-h);
-  display: flex; align-items: center; gap: 1rem;
+  width: min(100% - 1.5rem, 73rem); margin-inline: auto; min-height: var(--ks-nav-h);
+  display: flex; align-items: center; gap: .5rem;
 }
-.public-nav-links { margin-inline: auto; }
-.public-nav-list { display: none; align-items: center; gap: .25rem; font-size: .875rem; }
+.public-nav-inner > .public-brand { margin-right: .75rem; }
+.public-nav-list { display: none; align-items: center; gap: .125rem; font-size: .875rem; }
 .public-nav-list a {
-  display: inline-flex; align-items: center; min-height: 2.25rem; padding-inline: .75rem;
-  border-radius: var(--radius-md, .375rem); color: var(--ks-quiet);
+  display: inline-flex; align-items: center; min-height: 2.25rem; padding-inline: .625rem;
+  border-radius: var(--radius-md, .375rem); color: var(--ks-quiet); white-space: nowrap;
   transition: color .15s ease-out, background-color .15s ease-out;
 }
 .public-nav-list a:hover { color: var(--ks-ink); background: var(--ks-tint); }
 .public-nav-list a[aria-current="page"] { color: var(--ks-ink); background: var(--ks-tint); font-weight: 600; }
-.public-nav-actions { display: flex; align-items: center; gap: .5rem; margin-left: auto; }
-.public-nav-links + .public-nav-actions { margin-left: 0; }
+.public-nav-actions { display: flex; align-items: center; gap: .375rem; margin-left: auto; }
 .public-nav-icon {
   display: inline-grid; place-items: center; width: 2.25rem; height: 2.25rem;
   border: 1px solid var(--ks-line); border-radius: var(--radius-md, .375rem);
@@ -51,12 +50,18 @@
 .public-nav-sheet-footer .public-nav-cta { display: inline-flex; justify-content: center; min-height: 2.75rem; }
 .public-nav-sheet-source { display: inline-flex; align-items: center; gap: .375rem; color: var(--ks-quiet); }
 .public-nav :is(a, button):focus-visible,.public-nav-sheet :is(a, button):focus-visible { outline: 2px solid var(--ks-blue); outline-offset: 2px; }
+/* < 48rem: brand + GitHub + menu sheet. 48-60rem: links + theme. 60rem+: CTA too. */
 @media (min-width: 48rem) {
   .public-nav-list { display: flex; }
   .public-nav-menu { display: none; }
   .public-nav .theme-switch { display: inline-flex; }
+  .public-nav-actions > a.public-nav-icon { display: none; }
 }
-@media (min-width: 64rem) { .public-nav-cta { display: inline-flex; } }
+@media (min-width: 60rem) {
+  .public-nav-cta { display: inline-flex; }
+  .public-nav-actions > a.public-nav-icon { display: inline-grid; }
+  .public-nav-inner > .public-brand { margin-right: 1.25rem; }
+}
 .public-footer nav { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; font-size: .875rem; }
 .public-footer nav a { display: inline-flex; min-height: 2.75rem; align-items: center; gap: .375rem; }
 .public-brand { display: inline-flex; align-items: center; gap: .5rem; font-weight: 700; }
