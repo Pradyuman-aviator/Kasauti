@@ -104,8 +104,10 @@ def verify(inp: VerifyInput) -> Result:
             changed_ids.add(rid)
             if res == "stricter":
                 stricter[(f.path, old, new)] += 1
-            elif f.critical:
+            elif f.critical and f.comparator in ("monotonic", "exact"):
                 transitions[(f.path, _j(old), _j(new), cls)].append(rid)
+            elif f.critical:  # numeric, set, pattern...: group by field, not by value
+                transitions[(f.path, "changed", "changed", cls)].append(rid)
             else:
                 noncritical[f.path].append(rid)
 

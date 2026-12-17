@@ -15,6 +15,9 @@ Every component is labelled honestly. Nothing is **Implemented** without a test 
 | Behaviour comparison, contracts, invariants | Implemented, local engine (tests) |
 | Local replay and verdicts | Implemented, in-process replay; AWS sandbox not yet (tests) |
 | Corrective repair (ddmin conflicts + minimum-weight hitting set + full re-verify) | Implemented, local (tests): N1 keeps 153 of 154 |
+| Scenario N2: pricing unit slip | Implemented, local (tests) |
+| Scope analysis: intent vs effect, cascades, attested target set (S6, N8) | Implemented, local (tests) |
+| Runtime scope guard logic (N16) | Implemented, local logic (tests); AWS wiring not yet |
 | Capture layer, replay sandbox | Designed, not implemented |
 | Stage 1 Verify (Step Functions) | Designed, not implemented |
 | Attestations (KMS, in-toto/DSSE) | Designed, not implemented |

@@ -1,0 +1,18 @@
+# Contract for the pricing profile, read by price_quote (design doc §10.4). SIMULATED.
+profile: pricing
+consumer: price_quote
+critical: true
+
+fields:
+  "$.fee":      {comparator: numeric, abs_tol: 0.01, critical: true}
+  "$.mdr_rate": {comparator: numeric, abs_tol: 0.0}
+  "$.quote_id": {comparator: ignore}
+
+invariants:
+  - id: fee-at-most-3-percent
+    rule: "fee <= 0.03 * amount"
+    category: financial
+    overridable: false
+    blocks_on_generated: true
+
+permitted_changes: []

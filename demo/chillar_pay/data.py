@@ -78,5 +78,20 @@ def traffic(n: int = 2000, seed: int = 42) -> list[dict[str, Any]]:
     return out
 
 
+def pricing_v1() -> dict[str, Any]:
+    rng = random.Random(11)
+    return {
+        "default": {"mdr_rate": 0.02},
+        "categories": {n: {"mdr_rate": round(rng.uniform(0.008, 0.022), 4)} for n in category_names()},
+    }
+
+
+def pricing_v2_unit_slip(v1: dict[str, Any] | None = None) -> dict[str, Any]:
+    """N2: one category's rate entered in percent instead of a fraction (0.018 -> 1.8)."""
+    v2 = copy.deepcopy(v1 or pricing_v1())
+    v2["categories"]["5411"]["mdr_rate"] = 1.8
+    return v2
+
+
 def request_class(req: dict[str, Any]) -> str:
     return f"score_payment:{req['channel']}"
