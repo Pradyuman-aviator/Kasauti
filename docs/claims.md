@@ -32,6 +32,9 @@ Labels: **MEASURED** (our own runs) · **ESTIMATED** (extrapolated, assumptions 
 | Ambiguous `StartDeployment` responses are reconciled by action token: 0 duplicate deployments in the N26 tests | MEASURED locally | `tests/integration/test_gate.py::test_n26_*` |
 | In real AWS AppConfig, Stage 2 refuses a tampered deployment and the deployment fails closed when the extension refuses | MEASURED in AWS (ap-south-1) | `docs/aws-evidence/` run files; CloudWatch log of the enforce Lambda |
 | In real AWS, the broker refuses `AllAtOnce` for an attestation bound to the linear strategy | MEASURED in AWS | `docs/aws-evidence/` |
+| In real AWS: baseline v13 verified in Step Functions, KMS-signed, deployed through the broker and accepted by Stage 2 (deployment 1 COMPLETE) | MEASURED in AWS (ap-south-1) | `docs/aws-evidence/run-20261217-124159.json` |
+| In real AWS: the generator's 154-edit v43 is BLOCKED against the live baseline, with the 153-of-154 repair | MEASURED in AWS on SIMULATED traffic | `docs/aws-evidence/run-20261217-125626.json` |
+| In real AWS: the repaired version passes, is signed, deployed through the broker, accepted by Stage 2 (deployment 2 COMPLETE) | MEASURED in AWS | same |
 
 ## Benchmark (development set)
 

@@ -24,6 +24,16 @@ $ python -m kasauti.cli demo N1
 
 Then the repaired version is signed with KMS, deployed through the broker, and **AppConfig refuses anything that wasn't verified**: a one-byte tamper, a staging attestation used for prod, an `AllAtOnce` rollout the attestation didn't cover, or a direct `StartDeployment` that skips the broker.
 
+## Proven on real AWS (ap-south-1)
+
+The same story, end to end, against real AppConfig, Step Functions, KMS and Lambda ([evidence](docs/aws-evidence/)):
+
+1. Baseline v13: verified in Step Functions → signed by KMS → deployed through the broker → accepted by the Stage 2 extension → **COMPLETE**.
+2. The generator's 154-edit v43: **BLOCKED** against the live baseline; repair keeps **153 of 154**.
+3. The repaired version: **PASS** → signed → broker → Stage 2 → **COMPLETE**.
+4. A tampered version deployed directly: **refused** by Stage 2, and AppConfig fails closed.
+5. The attested version with `AllAtOnce`: **refused** by the broker.
+
 ## How it works
 
 ```
