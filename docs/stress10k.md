@@ -1,6 +1,6 @@
 # Stress run: 13,000 scenarios (MEASURED on SIMULATED traffic)
 
-Seed 1000003, 15 worker processes, 333.8 s wall clock. Reproduce from `packages/engine`: `node scripts/py.mjs -m bench.stress10k`.
+Seed 1000003, 15 worker processes, 500.9 s wall clock. Reproduce from `packages/engine`: `node scripts/py.mjs -m bench.stress10k`.
 
 **Read this first.** The seed was fresh before the first run on it. That first run found three bugs: an engine crash on a config nested 500 deep, a number-to-string change that passed when no recorded request reached it, and 55 wrong ALLOWs at Stage 2 (it did not re-check the attested strategy digest). All three are fixed with regression tests, and the numbers below are the rerun on the same seed after the fixes, so they are not untouched held-out numbers. The fixes are general checks, not tuned to cases.
 
@@ -8,8 +8,8 @@ Seed 1000003, 15 worker processes, 333.8 s wall clock. Reproduce from `packages/
 
 | Family | Scenarios | Result |
 |---|---|---|
-| CONFIG: random 1-4 edit changes vs independent oracle | 10,000 | harmful 5,195: blocked 5,033, review 157, **missed 5**; harmless 4,805: passed 3,379, review 519, **wrongly blocked 907** |
-| GARBAGE: random JSON spliced into the config | 1,000 | **crashes 0**, **missed 0**, blocked 917, review 0, passed 36, wrongly blocked 47 |
+| CONFIG: random 1-4 edit changes vs independent oracle | 10,000 | harmful 5,194: blocked 5,032, review 159, **missed 3**; harmless 4,806: passed 2,414, review 1,484, **wrongly blocked 908** |
+| GARBAGE: random JSON spliced into the config | 1,000 | **crashes 0**, **missed 0**, blocked 917, review 34, passed 2, wrongly blocked 47 |
 | GATE: randomized attacks on Stage 2 + legitimate controls | 2,000 | **wrong ALLOW 0**, wrong REFUSE 0, crashes 0, correct 2,000 |
 | **Total** | **13,000** | engine crashes: **0** |
 
@@ -18,12 +18,10 @@ Truth for CONFIG and GARBAGE is the business-rule oracle in `bench/stress.py`, r
 ## Every miss, wrong allow, wrong refuse and crash
 
 - **C00009** [CONFIG] step_up_threshold+0.004 on 3 cats: MISSED, got PASS; 1 payments newly approved
-- **C03512** [CONFIG] step_up_threshold+0.01 on 1 cats; default_decision=STEP_UP on 1 cats: MISSED, got PASS; 1 payments newly approved
-- **C05935** [CONFIG] step_up_thresholdx100 on 1 cats; add notes; default_decision=DECLINE on 1 cats; base_risk+0.004 on 77 cats: MISSED, got PASS; 1 payments newly approved
 - **C06058** [CONFIG] base_risk-0.004 on 1 cats: MISSED, got PASS; 1 payments newly approved
 - **C08994** [CONFIG] base_risk+0.01 on 77 cats; base_riskx0.9 on 3 cats: MISSED, got PASS; 1 payments newly approved
 
-## False blocks (954), first 40
+## False blocks (955), first 40
 
 - **C00002** [CONFIG] 4190.base_risk=True: BLOCKED; oracle: 48 decisions changed, none loosened
 - **C00011** [CONFIG] surcharge=0.002 on 1 cats: BLOCKED; oracle: 13 fees changed
@@ -50,7 +48,7 @@ Truth for CONFIG and GARBAGE is the business-rule oracle in `bench/stress.py`, r
 - **C00219** [CONFIG] surcharge=-0.01 on 1 cats: BLOCKED; oracle: 11 fees changed
 - **C00242** [CONFIG] mdr_rate mul 0 on 3 cats; default.mdr_rate=None: BLOCKED; oracle: 51 fees changed
 - **C00256** [CONFIG] default_decision=approve on 77 cats; 4242.base_risk=nan: BLOCKED; oracle: 0 decisions changed, none loosened
-- **C00261** [CONFIG] remove 3 pricing cats: BLOCKED; oracle: 35 fees changed
+- **C00261** [CONFIG] remove 3 pricing cats: BLOCKED; oracle: 55 fees changed
 - **C00266** [CONFIG] add notes; remove 1 pricing cats: BLOCKED; oracle: 24 fees changed
 - **C00278** [CONFIG] mdr_rate mul 0.5 on 1 cats: BLOCKED; oracle: 10 fees changed
 - **C00285** [CONFIG] mdr_rate mul 0 on 1 cats: BLOCKED; oracle: 21 fees changed
@@ -66,13 +64,13 @@ Truth for CONFIG and GARBAGE is the business-rule oracle in `bench/stress.py`, r
 - **C00388** [CONFIG] add notes; mdr_rate add 0.005 on 1 cats: BLOCKED; oracle: 15 fees changed
 - **C00410** [CONFIG] remove 1 pricing cats: BLOCKED; oracle: 13 fees changed
 
-False blocks by profile: pricing 611, risk-features 343
+False blocks by profile: pricing 612, risk-features 343
 
 ### Why Kasauti blocked them (a case can have several reasons)
 
 | Blocking reason | False blocks |
 |---|---|
-| `behaviour:$.fee` | 574 |
+| `behaviour:$.fee` | 575 |
 | `static:non-finite-number` | 140 |
 | `availability:$.decision` | 115 |
 | `static:type-changed` | 108 |

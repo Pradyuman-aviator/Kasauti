@@ -64,7 +64,7 @@ Labels: **MEASURED** (our own runs) · **ESTIMATED** (extrapolated, assumptions 
 
 | Claim | Label | Evidence |
 |---|---|---|
-| On 13,000 parallel scenarios (seed 1000003, rerun after fixing the 3 bugs the first run found): 5 of 5,195 harmful config changes missed, 907 of 4,805 harmless wrongly blocked, 0 of 2,000 gate attacks wrongly allowed, 0 engine crashes | MEASURED, SIMULATED traffic, independent oracle; same seed before and after fixes | `docs/stress10k.md`, `python -m bench.stress10k` |
+| On 13,000 parallel scenarios (seed 1000003, rerun after fixing the 3 bugs the first run found): 3 of 5,194 harmful config changes missed, 908 of 4,806 harmless wrongly blocked and 1,484 sent to a human (after `19231e6`, which sends unread changes to a human; before: 5 missed, 519 to a human), 0 of 2,000 gate attacks wrongly allowed, 0 engine crashes | MEASURED, SIMULATED traffic, independent oracle; same seed before and after fixes | `docs/stress10k.md`, `python -m bench.stress10k` |
 | On 1,000 generated scenarios made after all fixes (seed 4242), Kasauti stops 531 of 532 harmful changes (1 missed), wrongly blocks 75 of 468 harmless ones, and never crashes | MEASURED, SIMULATED traffic, independent oracle | `docs/fuzz1000.md`, `python -m bench.fuzz1000 --seed 4242` |
 | A test `DeleteExtensionAssociation` raised a `GATE_TAMPER` alert 31 s after the call (second run; the first, 2 min after the trail was created, produced none) | MEASURED in AWS | `docs/aws-evidence/tamper-alert-20261217.md`, `python -m demo.aws_tamper` |
 | 106 of 106 gate attacks handled (0 wrong ALLOW, 0 crashes) after 6 fixes; before them 5 wrong ALLOWs and 25 crashes | MEASURED locally | `bench/stress_gate.py`, `tests/integration/test_stress_gate.py` |

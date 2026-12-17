@@ -52,7 +52,7 @@ Ground truth comes from an independent business-rule oracle on different, larger
 
 | Suite | Result |
 |---|---|
-| [13,000-scenario parallel run](docs/stress10k.md): 10,000 random config changes, 1,000 garbage-JSON configs, 2,000 randomized gate attacks (rerun after the 3 bugs its first run found were fixed) | 5,190 of 5,195 harmful stopped, **5 missed** (each 1 payment in 1,500); 907 of 4,805 harmless wrongly blocked (deliberate policy, broken down in the report); gate **2,000/2,000, 0 wrong ALLOW**; **0 engine crashes** |
+| [13,000-scenario parallel run](docs/stress10k.md): 10,000 random config changes, 1,000 garbage-JSON configs, 2,000 randomized gate attacks (rerun after the 3 bugs its first run found were fixed) | 5,191 of 5,194 harmful stopped (159 of them by sending to a human), **3 missed**; of 4,806 harmless, 908 wrongly blocked (deliberate policy, broken down in the report) and 1,484 sent to a human, mostly settings no replayed request reads (since `19231e6`; before it: 5 missed, 519 sent to a human); gate **2,000/2,000, 0 wrong ALLOW**; **0 engine crashes** |
 | [1,000 generated scenarios](docs/fuzz1000.md) (seed 4242, made after every fix, never used for tuning) | 531 of 532 harmful stopped (506 blocked, 25 to review), **1 missed**; 75 of 468 harmless wrongly blocked; **0 engine crashes** |
 | [90 hand-written scenarios](docs/stress.md): behaviour, malformed configs, engine edge cases | 47/47 harmful blocked, 0 crashes, 15/15 engine cases as specified (development set: these drove the fixes) |
 | 106 attacks on the gate (`python -m bench.stress_gate`): forged/tampered signatures, statement binding, intent replay and races, storage, AWS errors | 106/106: 0 wrong ALLOW, 0 crashes |
