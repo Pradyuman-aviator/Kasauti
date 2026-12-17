@@ -1,6 +1,7 @@
-import { lazy, Suspense, useSyncExternalStore, type ReactNode } from "react";
-import { IconActivity as Activity, IconChartBar as BarChart3, IconCloud as Cloud, IconFingerprint as Fingerprint, IconFlask as FlaskConical, IconLayoutDashboard as LayoutDashboard, IconShieldCheck as ShieldCheck, IconBook as Book } from "@tabler/icons-react";
+import { lazy, Suspense, useState, useSyncExternalStore, type ReactNode } from "react";
+import { IconActivity as Activity, IconChartBar as BarChart3, IconCloud as Cloud, IconFingerprint as Fingerprint, IconFlask as FlaskConical, IconLayoutDashboard as LayoutDashboard, IconShieldCheck as ShieldCheck, IconBook as Book, IconLayoutSidebarLeftCollapse, IconLayoutSidebarLeftExpand } from "@tabler/icons-react";
 import { ThemeSwitch } from "@/components/landing/interactions";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/dashboard-ui/skeleton";
 
 const MobileNavigation = lazy(() => import("./MobileNavigation"));
@@ -29,9 +30,9 @@ function DashboardNavigation({ active }: { active: string }) {
   return (
     <nav aria-label="Dashboard" className="dashboard-nav">
       {navigation.map(({ id, href, label, icon: Icon }) => (
-        <a key={id} href={href} aria-current={active === id ? "page" : undefined}>
+        <a key={id} href={href} aria-current={active === id ? "page" : undefined} aria-label={label} title={label}>
           <Icon size={17} aria-hidden="true" />
-          {label}
+          <span>{label}</span>
         </a>
       ))}
     </nav>
@@ -40,17 +41,20 @@ function DashboardNavigation({ active }: { active: string }) {
 
 function Brand() {
   return (
-    <a className="dashboard-brand" href="/">
+    <a className="dashboard-brand" href="/" aria-label="Kasauti home">
       <span><ShieldCheck size={19} aria-hidden="true" /></span>
-      Kasauti
+      <strong>Kasauti</strong>
     </a>
   );
 }
 
 export function DashboardShell({ active, children }: { active: string; children: ReactNode }) {
   const mobile = useSyncExternalStore(subscribeToViewport, isMobileViewport);
+  const [collapsed, setCollapsed] = useState(false);
+  const activeLabel = navigation.find(({ id }) => id === active)?.label ?? "Overview";
+  const RailIcon = collapsed ? IconLayoutSidebarLeftExpand : IconLayoutSidebarLeftCollapse;
   return (
-    <div className="dashboard-shell">
+    <div className="dashboard-shell" data-collapsed={collapsed || undefined}>
       <a className="dashboard-skip" href="#dashboard-main">Skip to content</a>
       <header className="dashboard-mobile">
         <Brand />
@@ -63,11 +67,17 @@ export function DashboardShell({ active, children }: { active: string; children:
           </Suspense>
         )}
       </header>
-      <aside className="dashboard-sidebar">
+      <aside id="desktop-dashboard-navigation" className="dashboard-sidebar">
         <Brand />
         <DashboardNavigation active={active} />
-        <div className="px-6"><ThemeSwitch /></div>
       </aside>
+      <header className="dashboard-topbar">
+        <Button variant="ghost" size="icon" aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} aria-expanded={!collapsed} aria-controls="desktop-dashboard-navigation" onClick={() => setCollapsed(!collapsed)}>
+          <RailIcon size={18} aria-hidden="true" />
+        </Button>
+        <span className="dashboard-crumb">Dashboard <span aria-hidden="true">/</span> <strong>{activeLabel}</strong></span>
+        <ThemeSwitch />
+      </header>
       <main id="dashboard-main" className="dashboard-main" tabIndex={-1}>
         {children}
       </main>

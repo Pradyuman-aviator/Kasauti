@@ -6,11 +6,11 @@ import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, Tabl
 
 const source = "https://github.com/Pradyuman-aviator/Kasauti/blob/b0f4be52/docs";
 const gates = [
-  ["Kasauti", "42 / 42", "8 / 98"],
-  ["JSON Schema", "10 / 42", "20 / 98"],
-  ["Spec-only unit tests", "20 / 42", "20 / 98"],
-  ["Historical invariants", "42 / 42", "28 / 98"],
-  ["Crash-only replay", "10 / 42", "0 / 98"],
+  { name: "Kasauti", harmful: 42, harmless: 8 },
+  { name: "JSON Schema", harmful: 10, harmless: 20 },
+  { name: "Spec-only unit tests", harmful: 20, harmless: 20 },
+  { name: "Historical invariants", harmful: 42, harmless: 28 },
+  { name: "Crash-only replay", harmful: 10, harmless: 0 },
 ];
 
 export default function Benchmarks() {
@@ -24,7 +24,16 @@ export default function Benchmarks() {
           <EvidenceBadges simulated />
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          <Table>
+          <div className="benchmark-bars" aria-hidden="true">
+            <div className="benchmark-legend"><span>Harmful blocked / 42</span><span>Harmless blocked / 98</span></div>
+            {gates.map(({name, harmful, harmless}) => (
+              <div className="benchmark-series" key={name}>
+                <span>{name}</span>
+                <div><i style={{width: `${harmful / 42 * 100}%`}} /><i style={{width: `${harmless / 98 * 100}%`}} /></div>
+              </div>
+            ))}
+          </div>
+          <Table scrollLabel="Replay benchmark results">
             <TableCaption>140 generated config mutations</TableCaption>
             <TableHeader><TableRow>
               <TableHead scope="col">Gate</TableHead>
@@ -32,11 +41,11 @@ export default function Benchmarks() {
               <TableHead scope="col" className="text-right">Harmless blocked</TableHead>
             </TableRow></TableHeader>
             <TableBody>
-              {gates.map(([name, harmful, harmless]) => (
+              {gates.map(({name, harmful, harmless}) => (
                 <TableRow key={name}>
                   <th scope="row" className="p-2 text-left font-medium">{name}</th>
-                  <TableCell className="text-right tabular-nums">{harmful}</TableCell>
-                  <TableCell className="text-right tabular-nums">{harmless}</TableCell>
+                  <TableCell className="text-right tabular-nums">{harmful} / 42</TableCell>
+                  <TableCell className="text-right tabular-nums">{harmless} / 98</TableCell>
                 </TableRow>
               ))}
             </TableBody>

@@ -2,7 +2,15 @@ import { ArrowRight, FlaskConical, GitPullRequest, LockKeyhole, ShieldCheck } fr
 import { EvidenceBadges, VerdictBadge } from "@/dashboard/components/dashboard/EvidenceUi";
 import { MetricCard } from "@/dashboard/components/dashboard/MetricCard";
 import { PageHeader } from "@/dashboard/components/dashboard/PageHeader";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/dashboard-ui/table";
+import { gates, GATE_META } from "@/dashboard/features/evidence/scenarios";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/dashboard-ui/card";
+
+import n1 from "@/public/data/n1.json";
+import n2 from "@/public/data/n2.json";
+import s6 from "@/public/data/s6.json";
+
+const verdicts = { N1: n1.verify.verdict, N2: n2.verify.verdict, S6: s6.bad.verdict };
 
 const stages = [
   { title: "Verify", detail: "Replay requests against the baseline and candidate.", icon: FlaskConical },
@@ -15,10 +23,15 @@ export default function Overview() {
   return (
     <>
       <PageHeader title="Overview" description="See what a configuration change would do before it reaches production." />
+      <div className="metric-grid">
+        <MetricCard label="Candidate verdict" value={verdicts.N1} detail="N1 · Baseline v42 → candidate v43" />
+        <MetricCard label="Replay impact" value="37 / 2,000" detail="Payments changed from decline to approve" />
+        <MetricCard label="Changes kept after repair" value="153 / 154" detail="Passing re-verification after one edit was reverted" />
+      </div>
       <Card className="flagship">
         <CardHeader>
           <div className="flex flex-wrap items-center gap-2">
-            <VerdictBadge verdict="BLOCKED" />
+            <VerdictBadge verdict={verdicts.N1} />
             <EvidenceBadges simulated />
           </div>
           <CardTitle className="text-xl">Risky payment approvals</CardTitle>
@@ -30,11 +43,30 @@ export default function Overview() {
         </CardContent>
       </Card>
 
-      <div className="metric-grid">
-        <MetricCard label="Replay impact" value="37 / 2,000" detail="Payments changed from decline to approve" />
-        <MetricCard label="Interacting edits" value="2" detail="One velocity rule and one fallback rule" />
-        <MetricCard label="Changes kept after repair" value="153 / 154" detail="Passing re-verification after one edit was reverted" />
-      </div>
+
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Recorded scenarios</CardTitle>
+          <CardDescription>Measured results on simulated payments and inventory.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Table scrollLabel="Recorded scenarios">
+            <TableHeader><TableRow>
+              <TableHead scope="col">Scenario</TableHead>
+              <TableHead scope="col">Candidate verdict</TableHead>
+              <TableHead scope="col">Evidence</TableHead>
+            </TableRow></TableHeader>
+            <TableBody>{gates.map((gate) => (
+              <TableRow key={gate}>
+                <th scope="row" className="p-2 text-left font-medium">{gate} · {GATE_META[gate].title}</th>
+                <TableCell><VerdictBadge verdict={verdicts[gate]} /></TableCell>
+                <TableCell><a className="source-link" href={`/evidence/?scenario=${gate}`} aria-label={`Inspect ${gate} evidence`}>Inspect <ArrowRight size={14} aria-hidden="true" /></a></TableCell>
+              </TableRow>
+            ))}</TableBody>
+          </Table>
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader><CardTitle>How Kasauti works</CardTitle></CardHeader>

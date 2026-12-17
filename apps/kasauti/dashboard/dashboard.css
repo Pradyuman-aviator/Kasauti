@@ -192,3 +192,32 @@
 }
 
 .dashboard-shell * { --radius: 0px; }
+
+.dashboard-topbar { display: none; }
+.dashboard-brand strong { font: inherit; }
+.dashboard-crumb { display: flex; align-items: center; gap: .5rem; color: var(--ks-quiet); font-size: .875rem; }
+.dashboard-crumb strong { color: var(--ks-ink); }
+.dashboard-topbar .theme-switch { margin-inline-start: auto; }
+.dashboard-action { color: #081630; }
+.dashboard-main .source-link { color: var(--ks-blue); }
+.dashboard-main [data-slot="card"] { border-radius: 0; background: var(--ks-panel); color: var(--ks-ink); }
+.dashboard-main .flagship { border-inline-start-width: 1px; }
+@media (min-width: 48rem) {
+  .dashboard-shell { grid-template-rows: auto 1fr; }
+  .dashboard-sidebar { grid-row: 1 / 3; }
+  .dashboard-topbar { display: flex; align-items: center; gap: .75rem; min-height: 3.5rem; padding-inline: 1rem; background: var(--ks-panel); border-bottom: 1px solid var(--ks-line); }
+  .dashboard-shell[data-collapsed] { grid-template-columns: 4.25rem minmax(0,1fr); }
+  .dashboard-shell[data-collapsed] .dashboard-sidebar .dashboard-brand { margin-inline: 1.1rem; }
+  .dashboard-shell[data-collapsed] .dashboard-sidebar .dashboard-brand strong,
+  .dashboard-shell[data-collapsed] .dashboard-sidebar .dashboard-nav a span { display: none; }
+  .dashboard-shell[data-collapsed] .dashboard-sidebar .dashboard-nav a { justify-content: center; }
+}
+
+.benchmark-bars { display: grid; gap: .65rem; padding: 1rem; border: 1px solid var(--ks-line); }
+.benchmark-legend { display: flex; flex-wrap: wrap; gap: .5rem 1rem; font-size: .8rem; color: var(--ks-quiet); }
+.benchmark-legend span::before { content: ""; display: inline-block; width: .65rem; height: .55rem; margin-inline-end: .35rem; background: var(--ks-blue); }
+.benchmark-legend span:nth-child(2)::before,
+.benchmark-series i:nth-child(2) { background: var(--ks-review); }
+.benchmark-series { display: grid; grid-template-columns: minmax(6rem, 9rem) minmax(0, 1fr); align-items: center; gap: .65rem; font-size: .8rem; }
+.benchmark-series > div { display: grid; gap: .2rem; background: var(--ks-tint); }
+.benchmark-series i { display: block; height: .4rem; background: var(--ks-blue); }
