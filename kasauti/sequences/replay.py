@@ -8,7 +8,7 @@ and check the resilience contract (attempts, time to outcome, fail-safe).
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -18,6 +18,18 @@ from kasauti.faults.plan import FaultPlan
 from kasauti.sequences.store import Store, Table, Unsupported
 
 Handler = Callable[[dict[str, Any], Any], dict[str, Any]]
+Step = tuple[str, dict[str, Any]]
+
+
+def reconstruct_sequences(events: Iterable[Step], correlation_key: str) -> list[list[Step]]:
+    """Group chronological events by their explicit correlation key."""
+    by_key: dict[str, list[Step]] = {}
+    for service, request in events:
+        key = request.get(correlation_key)
+        if not isinstance(key, str) or not key:
+            raise Unsupported(f"missing or invalid sequence correlation key: {correlation_key}")
+        by_key.setdefault(key, []).append((service, request))
+    return list(by_key.values())
 
 
 @dataclass
@@ -75,11 +87,11 @@ def verify_sequences(sequences: list[list[tuple[str, dict[str, Any]]]], handlers
         if [r["body"] for r in single_b.responses] != [r["body"] for r in single_c.responses]:
             single_diff += 1
         for inv in invariants:
-            if inv.violations(c.store) and not inv.violations(b.store):
+            if set(inv.violations(c.store)) - set(inv.violations(b.store)):
                 viol[inv.id] = viol.get(inv.id, 0) + 1
     for iid, n in viol.items():
         reasons.append({"kind": "state_invariant", "id": iid, "sequences": n, "of": len(sequences), "effect": "BLOCKED"})
-    verdict = "BLOCKED" if reasons else ("INCONCLUSIVE" if unsupported == len(sequences) else "PASS")
+    verdict = "BLOCKED" if reasons else ("INCONCLUSIVE" if unsupported or not sequences else "PASS")
     return {"verdict": verdict, "reasons": reasons, "unsupported": unsupported,
             "single_request_differences": single_diff, "sequences": len(sequences)}
 
