@@ -18,6 +18,7 @@ from typing import Any
 
 from kasauti.compare.contract import MISSING, Contract, get_path
 from kasauti.verify.local_replay import Behaviour, Handler, run_one, snapshot
+from kasauti.verify.reads import changed_existing, read_paths
 
 ORDER = {"PASS": 0, "REVIEW_REQUIRED": 1, "INCONCLUSIVE": 2, "BLOCKED": 3}
 MAX_CONFIG_DEPTH = 64  # deeper than any real config; deeper input is refused before anything recurses
@@ -71,6 +72,9 @@ def verify(inp: VerifyInput, *, baseline_replays: Sequence[Behaviour] | None = N
         res.record = {"verdict": "BLOCKED", "reasons": [reason], "candidate_version": str(inp.candidate_version)}
         return res
     contract = inp.contract.with_intents(inp.change_request)
+    base_leaves, cand_leaves = _leaves(inp.baseline), _leaves(inp.candidate)
+    edited = sorted(set(changed_existing(base_leaves, cand_leaves))
+                    | {p for p, _ in cand_leaves} - {p for p, _ in base_leaves})
     base_snap = snapshot(inp.profile, inp.baseline, inp.baseline_version)
     cand_snap = snapshot(inp.profile, inp.candidate, inp.candidate_version)
 
@@ -216,7 +220,7 @@ def verify(inp: VerifyInput, *, baseline_replays: Sequence[Behaviour] | None = N
     for (fld, before, after), per_cls in sorted(by_t.items(), key=lambda kv: -sum(map(len, kv[1].values()))):
         old, new = json.loads(before), json.loads(after)
         ids = [i for v in per_cls.values() for i in v]
-        effect, why = _judge(contract, fld, old, new, per_cls, class_size)
+        effect, why = _judge(contract, fld, old, new, per_cls, class_size, edited)
         entry = {"kind": "behaviour", "field": fld, "from": old, "to": new, "count": len(ids), "of": n,
                  "examples": ids[:5], "effect": effect, "why": why}
         (notes if effect == "PASS" else reasons).append(entry)
@@ -248,6 +252,22 @@ def verify(inp: VerifyInput, *, baseline_replays: Sequence[Behaviour] | None = N
                                    "a human should confirm whether such requests occur"})
         if found["findings"]:
             verdict = "REVIEW_REQUIRED"
+    if verdict == "PASS" and n:
+        # A setting nobody reads replays as "no difference". That is not evidence it is safe:
+        # hand it to a person instead of passing it.
+        changed = changed_existing(base_leaves, cand_leaves)
+        if changed:
+            reads = read_paths(inp.handler, inp.profile, (inp.baseline, inp.candidate), inp.corpus)
+            # Edits inside an authorized standing permission's scope were approved in advance by people.
+            scoped = [p for p in contract.permissions if p.authorized and p.source == "standing" and p.config_paths]
+            unread = [p for p in changed if not reads.exercised(p)
+                      and not any(not s.outside_scope([p]) for s in scoped)]
+            if unread:
+                reasons.append({"kind": "coverage", "id": "unexercised-change", "paths": unread[:10],
+                                "count": len(unread), "effect": "REVIEW_REQUIRED",
+                                "why": "these settings changed but no replayed request read them, so replay "
+                                       "cannot show their effect; a human should confirm"})
+                verdict = "REVIEW_REQUIRED"
 
     res = Result(verdict, reasons, notes, uncertainty, sorted(failing), sorted(changed_ids), n)
     res.record = _record(inp, res, class_size)
@@ -335,7 +355,7 @@ def _transition_key(value: Any) -> str:
 
 
 def _judge(contract: Contract, fld: str, old: Any, new: Any, per_cls: dict[str, list[str]],
-           class_size: Counter[str]) -> tuple[str, str]:
+           class_size: Counter[str], edited: list[str] | None = None) -> tuple[str, str]:
     for p in contract.permissions:
         if not p.covers(fld, old, new):
             continue
@@ -343,6 +363,11 @@ def _judge(contract: Contract, fld: str, old: Any, new: Any, per_cls: dict[str, 
             return ("REVIEW_REQUIRED",
                     f"declared intended change {p.id} on a critical field awaits an independent authorizer")
         worst = max(len(ids) / class_size[c] for c, ids in per_cls.items())
+        outside = p.outside_scope(edited or [])
+        if worst <= p.max_share and outside:
+            return ("REVIEW_REQUIRED",
+                    f"{p.authorization or p.id} permits this change only for edits to "
+                    f"{', '.join(p.config_paths or [])}; this change also edits {', '.join(outside[:3])}")
         if worst <= p.max_share:
             return "PASS", f"permitted by {p.authorization or p.id} (max {worst:.1%} of a class <= {p.max_share:.0%})"
         return "BLOCKED", f"{p.id} permits at most {p.max_share:.0%} of a class; observed {worst:.1%}"

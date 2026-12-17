@@ -159,10 +159,14 @@ def test_i15_invariant_does_the_work():
     assert not any(r["kind"] == "behaviour" for r in res.reasons)    # the field change was authorized
 
 
-def test_i16_i17_limitations_replay_identically():
-    for name in ("I16", "I17"):
-        res = verify(cat.make_input(cat.CATALOGUE[name].module))
-        assert res.verdict == "PASS" and res.changed_ids == []
+def test_i16_unread_audit_switch_goes_to_a_human_i17_still_missed():
+    # Both replay identically. I16 also switches off capacity_assessment, a setting no replayed
+    # request reads: replay cannot vouch for it, so a human must. I17 changes nothing replay can't see.
+    res16 = verify(cat.make_input(cat.CATALOGUE["I16"].module))
+    assert res16.verdict == "REVIEW_REQUIRED" and res16.changed_ids == []
+    assert [(r["id"], r["paths"]) for r in res16.reasons] == [("unexercised-change", ["capacity_assessment.enabled"])]
+    res17 = verify(cat.make_input(cat.CATALOGUE["I17"].module))
+    assert res17.verdict == "PASS" and res17.changed_ids == []
 
 
 def test_i18_expiry_outside_horizon_passes_inside_blocks():

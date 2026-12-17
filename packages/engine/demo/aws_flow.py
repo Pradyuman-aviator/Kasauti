@@ -4,7 +4,7 @@
 
 1. Bootstrap: publish risk-features v42 as a hosted version, verify, attest, deploy via the broker.
 2. Publish v43 (the generator's refresh): Stage 1 BLOCKS it and offers repairs.
-3. Publish the repaired v43 (153 of 154 edits): PASS -> attested -> deployed through the broker.
+3. Publish the repaired v43 (152 of 154 edits, both device edits reverted): PASS -> attested -> deployed through the broker.
 4. Publish a tampered copy and call StartDeployment directly: Stage 2 refuses it.
 5. Ask the broker for AllAtOnce on the attested repair: refused.
 Evidence (execution ARNs, deployment numbers, refusal messages) goes to docs/aws-evidence/run-<ts>.json.
@@ -74,7 +74,7 @@ def _rest(ac, o, app, prod, prof, v42, ev, step) -> dict[str, Any]:
     n43 = publish(ac, app, prof, data.risk_features_v43(v42), "v43 daily refresh by the generator (154 edits)")
     step(f"verify v{n43} (generator refresh)", cli_aws.verify("prod", "risk-features", n43, None))
 
-    n43r = publish(ac, app, prof, repaired_v43(), "v43 repaired: fallback edit reverted (153 of 154)")
+    n43r = publish(ac, app, prof, repaired_v43(), "v43 repaired: device edits reverted (152 of 154)")
     step(f"verify v{n43r} (repair option 1)", cli_aws.verify("prod", "risk-features", n43r, None))
     d = step(f"deploy v{n43r} through the broker", cli_aws.deploy("prod", "risk-features", n43r, None))
     num = (d.get("body") or {}).get("deployment")

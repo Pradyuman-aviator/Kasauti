@@ -7,6 +7,7 @@ behaviour changes are pre-authorized (standing authorizations, §7.7).
 
 from __future__ import annotations
 
+import fnmatch
 import math
 import re
 from dataclasses import dataclass, field
@@ -117,9 +118,16 @@ class Permission:
     source: str = "standing"        # "standing" | "intent"
     path: str | None = None         # config path the intent is about, if any
     authorization: str | None = None
+    config_paths: list[str] | None = None  # glob patterns of config edits this permission is for
 
     def covers(self, fld: str, old: Any, new: Any) -> bool:
         return fld == self.field and (old, new) in self.transitions
+
+    def outside_scope(self, changed: list[str]) -> list[str]:
+        """Changed config paths this permission was not granted for (none when it is unscoped)."""
+        if not self.config_paths:
+            return []
+        return [c for c in changed if not any(fnmatch.fnmatchcase(c, g) for g in self.config_paths)]
 
 
 @dataclass
@@ -168,4 +176,5 @@ def _perm(p: dict[str, Any], source: str) -> Permission:
         transitions=[tuple(t) for t in p["transitions"]],  # type: ignore[misc]
         authorized=bool(p.get("authorized", False)), max_share=float(p.get("max_share", 1.0)),
         source=source, path=p.get("path"), authorization=p.get("authorization"),
+        config_paths=list(p["config_paths"]) if p.get("config_paths") else None,
     )

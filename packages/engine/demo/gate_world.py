@@ -33,9 +33,13 @@ def as_bytes(cfg: dict[str, Any]) -> bytes:
 
 
 def repaired_v43() -> dict[str, Any]:
-    """v43 with the fallback edit reverted: repair option 1 (153 of 154 edits)."""
+    """v43 with both device-rule edits reverted: the repair that passes without a human (152 of 154 edits).
+
+    Reverting only the fallback keeps the undeclared velocity edit, which IA-12 does not cover, so that
+    option needs a human."""
     v42 = data.risk_features_v42()
-    units = [u for u in diff(v42, data.risk_features_v43(v42)) if u.id != "device_rules.new_device.fallback"]
+    device = {"device_rules.new_device.fallback", "device_rules.new_device.velocity_limit_per_hour"}
+    units = [u for u in diff(v42, data.risk_features_v43(v42)) if u.id not in device]
     return apply_units(v42, units)
 
 

@@ -31,8 +31,11 @@ def test_both_edits_blocked_by_invariant(inp):
     assert any(r["kind"] == "contract" and r["id"] == "no-new-risky-approvals" for r in res.reasons)
 
 
-def test_velocity_edit_alone_passes(inp):
-    assert verify(_with(inp, "device_rules.new_device.velocity_limit_per_hour")).verdict == "PASS"
+def test_velocity_edit_alone_needs_review(inp):
+    # Undeclared, and IA-12 covers only category risk settings: a human must look, even under 5%.
+    res = verify(_with(inp, "device_rules.new_device.velocity_limit_per_hour"))
+    assert res.verdict == "REVIEW_REQUIRED"
+    assert any("only for edits to" in (r.get("why") or "") for r in res.reasons)
 
 
 def test_fallback_edit_alone_needs_review(inp):
@@ -51,10 +54,11 @@ def test_unverified_kyc_is_declined_before_device_rules():
     assert decide(req, rf)["decision"] == "DECLINE"
 
 
-def test_repair_offers_two_153_of_154_options(inp):
+def test_repair_offers_152_pass_then_two_153_for_review(inp):
     rep = repair(inp)
     assert rep.conflicts == [["device_rules.new_device.fallback", "device_rules.new_device.velocity_limit_per_hour"]]
     assert [(o.revert, o.kept, o.verdict) for o in rep.options] == [
-        (["device_rules.new_device.fallback"], 153, "PASS"),
+        (["device_rules.new_device.fallback", "device_rules.new_device.velocity_limit_per_hour"], 152, "PASS"),
+        (["device_rules.new_device.fallback"], 153, "REVIEW_REQUIRED"),
         (["device_rules.new_device.velocity_limit_per_hour"], 153, "REVIEW_REQUIRED"),
     ]

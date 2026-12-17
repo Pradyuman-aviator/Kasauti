@@ -48,7 +48,9 @@ def test_number_to_bool_list_or_object_is_blocked():
 def test_int_float_null_and_removal_are_left_to_replay():
     for cand in ({"ttl": 300.5}, {"ttl": None}, {}):
         res = verify(_inp({"ttl": 300}, cand))
-        assert res.verdict == "PASS" and _static(res) == []
+        # not a static block; the handler never reads ttl, so replay hands it to a human
+        assert _static(res) == [] and res.verdict == "REVIEW_REQUIRED"
+        assert [r["id"] for r in res.reasons] == ["unexercised-change"]
 
 
 def test_non_finite_paths_are_reported_without_recursion():

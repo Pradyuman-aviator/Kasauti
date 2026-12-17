@@ -1,6 +1,6 @@
 from kasauti.compare.contract import MISSING, Contract, FieldRule
 from kasauti.configaccess import get_config
-from kasauti.verify.engine import VerifyInput
+from kasauti.verify.engine import VerifyInput, verify
 from kasauti.verify.versions import verify_code_versions
 
 
@@ -38,15 +38,16 @@ def _inp():
 
 def test_matrix_keeps_worst_verdict_and_tags_reasons():
     res = verify_code_versions(_inp(), {"v1": _v1, "v2": _v2})
-    assert res.verdicts == {"v1": "PASS", "v2": "BLOCKED"}
+    # v1 never reads extra.n, so replay cannot vouch for it: review; v2 reads it and crashes.
+    assert res.verdicts == {"v1": "REVIEW_REQUIRED", "v2": "BLOCKED"}
     assert res.verdict == "BLOCKED" and res.blocking
-    assert {r["code_version"] for r in res.reasons} == {"v2"}
-    assert res.reasons[0]["kind"] == "crash"
+    assert {r["code_version"] for r in res.reasons if r["effect"] == "BLOCKED"} == {"v2"}
+    assert any(r["kind"] == "crash" for r in res.reasons)
     assert res.record["differs_by_code_version"] is True
 
 
 def test_matrix_single_version_matches_plain_verify():
-    assert verify_code_versions(_inp(), {"v1": _v1}).verdict == "PASS"
+    assert verify_code_versions(_inp(), {"v1": _v1}).verdict == verify(_inp()).verdict == "REVIEW_REQUIRED"
 
 
 def test_matrix_requires_a_version():

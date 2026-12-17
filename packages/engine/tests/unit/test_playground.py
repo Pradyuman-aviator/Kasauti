@@ -43,21 +43,29 @@ def test_presets_list_the_five_starting_points():
     assert ids == ["N1", "N2", "S6", "TAMPER", "ALLATONCE"]
 
 
-def test_flagship_preset_blocks_with_two_153_of_154_repairs():
+def test_flagship_preset_blocks_then_152_passes_and_153s_need_review():
     body = run_preset("N1")
     assert body["verdict"] == "BLOCKED"
     assert body["corpus"]["requests"] == 600
-    assert [(r["kept"], r["of"]) for r in body["repairs"]] == [(153, 154), (153, 154)]
-    assert {tuple(r["revert"]) for r in body["repairs"]} == {
+    assert [(r["kept"], r["of"], r["verdict"]) for r in body["repairs"]] == [
+        (152, 154, "PASS"), (153, 154, "REVIEW_REQUIRED"), (153, 154, "REVIEW_REQUIRED")]
+    assert {tuple(r["revert"]) for r in body["repairs"][1:]} == {
         ("device_rules.new_device.fallback",), ("device_rules.new_device.velocity_limit_per_hour",)}
-    assert body["repairs"][0]["verdict"] == "PASS"
     assert body["verify"]["verdict"] == "BLOCKED" and "options" in body["repair"]   # cli demo --json shape
     assert "SIMULATED" in body["simulated"]
 
 
-def test_judge_edit_reverting_the_fallback_passes_and_deploys():
+def test_judge_edit_reverting_only_the_fallback_goes_to_a_human():
     cand = preset("N1")["payload"]["candidate"]
     cand["device_rules"]["new_device"]["fallback"] = "step_up"
+    v = handle({"action": "verify", "profile": "risk-features", "candidate": cand}, limits=lim())["body"]
+    assert v["verdict"] == "REVIEW_REQUIRED"
+
+
+def test_judge_edit_reverting_both_device_edits_passes_and_deploys():
+    cand = preset("N1")["payload"]["candidate"]
+    cand["device_rules"]["new_device"]["fallback"] = "step_up"
+    cand["device_rules"]["new_device"]["velocity_limit_per_hour"] = 6
     limits = lim()
     v = handle({"action": "verify", "profile": "risk-features", "candidate": cand}, limits=limits)["body"]
     assert v["verdict"] == "PASS" and v["repairs"] == []

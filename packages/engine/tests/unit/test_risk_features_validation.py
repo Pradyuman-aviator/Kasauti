@@ -107,7 +107,9 @@ def test_stage1_reviews_drift_mined_from_distinct_trusted_deployments(monkeypatc
     assert result["verdict"] == "REVIEW_REQUIRED"
     assert result["static_blocked"] is False
     assert [c.args[2] for c in client.get_content.call_args_list] == [43, 42, 41]
-    findings = deps.put_run.call_args.args[0]["reasons"]
+    reasons = deps.put_run.call_args.args[0]["reasons"]
+    assert any(r.get("id") == "unexercised-change" and "release" in r["paths"] for r in reasons)
+    findings = [r for r in reasons if "tier" in r]
     assert [(f["tier"], f["field"], f["observed"], f["observations"]) for f in findings] == [
         ("T1", "release", "missing", 2)
     ]
