@@ -16,4 +16,4 @@ demo:            # make demo SCENARIO=N1
 	$(PY) -m kasauti.cli demo $(or $(SCENARIO),N1)
 
 bench:
-	$(PY) -m kasauti.cli bench
+	$(PY) -m bench.harness 70

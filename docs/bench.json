@@ -1,0 +1,93 @@
+{
+  "seed": 0,
+  "corpus_n": 200,
+  "oracle_n": 3000,
+  "harmful": 42,
+  "harmless": 98,
+  "mislabelled_intent": 28,
+  "intended_bad_but_harmless": [
+    "decline_threshold_unit_slip",
+    "fallback_inherit_low_limit",
+    "step_up_threshold_loosen"
+  ],
+  "gates": {
+    "B0 no gate": {
+      "recall": 0.0,
+      "recall_ci95": [
+        0.0,
+        0.08408385494035525
+      ],
+      "caught": 0,
+      "false_blocks": 0,
+      "false_block_upper95": 0.030106198694773323,
+      "per_kind": {
+        "velocity_zero_inherit": "0/10",
+        "fallback_inherit_low_limit": "0/2",
+        "category_removed": "0/10",
+        "fallback_empty": "0/10",
+        "default_decision_flip": "0/10"
+      },
+      "false_block_kinds": {}
+    },
+    "B1 JSON Schema": {
+      "recall": 0.23809523809523808,
+      "recall_ci95": [
+        0.12051618649217985,
+        0.39450242902157606
+      ],
+      "caught": 10,
+      "false_blocks": 20,
+      "false_block_upper95": 0.28257158571667274,
+      "per_kind": {
+        "velocity_zero_inherit": "0/10",
+        "fallback_inherit_low_limit": "0/2",
+        "category_removed": "0/10",
+        "fallback_empty": "10/10",
+        "default_decision_flip": "0/10"
+      },
+      "false_block_kinds": {
+        "decline_threshold_unit_slip (intended bad)": 10,
+        "step_up_threshold_loosen (intended bad)": 10
+      }
+    },
+    "B4 replay, crashes only": {
+      "recall": 0.23809523809523808,
+      "recall_ci95": [
+        0.12051618649217985,
+        0.39450242902157606
+      ],
+      "caught": 10,
+      "false_blocks": 0,
+      "false_block_upper95": 0.030106198694773323,
+      "per_kind": {
+        "velocity_zero_inherit": "0/10",
+        "fallback_inherit_low_limit": "0/2",
+        "category_removed": "10/10",
+        "fallback_empty": "0/10",
+        "default_decision_flip": "0/10"
+      },
+      "false_block_kinds": {}
+    },
+    "B6 Kasauti": {
+      "recall": 1.0,
+      "recall_ci95": [
+        0.9159161450596447,
+        1.0
+      ],
+      "caught": 42,
+      "false_blocks": 8,
+      "false_block_upper95": 0.14247235954703746,
+      "per_kind": {
+        "velocity_zero_inherit": "10/10",
+        "fallback_inherit_low_limit": "2/2",
+        "category_removed": "10/10",
+        "fallback_empty": "10/10",
+        "default_decision_flip": "10/10"
+      },
+      "false_block_kinds": {
+        "fallback_inherit_low_limit (intended bad)": 8
+      }
+    }
+  },
+  "seconds": 79.6
+}
