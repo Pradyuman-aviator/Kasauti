@@ -83,7 +83,7 @@ const Checkbox = forwardRef<HTMLElement, CheckboxProps>(
           "data-checked:border-transparent data-indeterminate:border-transparent",
           "hover:data-checked:border-foreground/40 group-hover/field:not-data-disabled:data-checked:border-foreground/40",
           "aria-invalid:not-data-checked:border-destructive/50",
-          "focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]",
+          "focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring)]",
           "data-disabled:pointer-events-none data-disabled:opacity-50",
           compact ? "size-[14px]" : "size-4",
           sharp ? "rounded-none" : compact ? "rounded-[4px]" : "rounded-[5px]",

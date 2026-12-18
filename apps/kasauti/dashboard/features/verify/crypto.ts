@@ -3,7 +3,7 @@ const STATEMENT_TYPE = "https://in-toto.io/Statement/v1"
 const PREDICATE_TYPE =
   "https://github.com/Pradyuman-aviator/Kasauti/spec/predicate/config-verification/v0.1"
 
-function decodeBase64(input: string) {
+export function decodeBase64(input: string) {
   const cleaned = String(input || "")
     .replace(/\s+/g, "")
     .replace(/-/g, "+")
@@ -28,7 +28,7 @@ export function bytesToHex(bytes: Uint8Array) {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("")
 }
 
-function buildDssePae(payloadType: string, payloadBytes: Uint8Array) {
+export function buildDssePae(payloadType: string, payloadBytes: Uint8Array) {
   const encoder = new TextEncoder()
   const typeBytes = encoder.encode(payloadType)
   const head = encoder.encode(`DSSEv1 ${typeBytes.byteLength} `)
@@ -94,7 +94,7 @@ function readDerInteger(bytes: Uint8Array, offset: number) {
   return { value: unsigned, next: end }
 }
 
-function derToP1363(der: Uint8Array) {
+export function derToP1363(der: Uint8Array) {
   if (!(der instanceof Uint8Array) || der.length < 8 || der[0] !== 0x30) {
     throw new Error("Expected ASN.1 SEQUENCE (0x30) for DER signature")
   }
@@ -114,7 +114,7 @@ function derToP1363(der: Uint8Array) {
   return out
 }
 
-async function importSpkiPem(pemText: string) {
+export async function importSpkiPem(pemText: string) {
   const match = pemText.match(
     /-----BEGIN PUBLIC KEY-----([\s\S]*?)-----END PUBLIC KEY-----/
   )

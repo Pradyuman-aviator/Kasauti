@@ -668,7 +668,7 @@ function TimeField({
         segmentClass,
         // Icon-to-text gap matches Button's, at both sizes.
         compact ? "gap-1" : "gap-1.5",
-        "cursor-text has-[input:focus-visible]:ring-1 has-[input:focus-visible]:ring-[color:var(--focus-ring,#6B97FF)]",
+        "cursor-text has-[input:focus-visible]:ring-1 has-[input:focus-visible]:ring-[color:var(--focus-ring)]",
         sizeClasses.field
       )}
       onClick={() => inputRef.current?.focus()}
@@ -974,7 +974,7 @@ function PresetRow({
       className={cn(
         "relative z-10 flex shrink-0 cursor-pointer items-center text-left whitespace-nowrap outline-none",
         shape.bg,
-        "focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]",
+        "focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring)]",
         sizeClasses.control,
         sizeClasses.itemPx,
         sizeClasses.text,
@@ -1339,7 +1339,7 @@ function DatePickerCore(props: DatePickerProps & { Popover: ComponentType<DatePi
   const segmentClass = cn(
     "relative z-[1] inline-flex h-full items-center outline-none",
     "transition-[color] duration-80",
-    "focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]",
+    "focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring)]",
     // Two rows take the compact inset, so the time row still fits a phone
     // inside the roomier field padding.
     compact || twoRows ? "px-1.5" : "px-2",
@@ -1433,7 +1433,7 @@ function DatePickerCore(props: DatePickerProps & { Popover: ComponentType<DatePi
         segmentClass,
         compact ? "gap-1" : "gap-1.5",
         "cursor-text whitespace-nowrap",
-        "data-[typing]:ring-1 data-[typing]:ring-[color:var(--focus-ring,#6B97FF)]",
+        "data-[typing]:ring-1 data-[typing]:ring-[color:var(--focus-ring)]",
         field && !hasTime && !hasTimeRange && "flex-1",
         hasValue || typed ? "text-foreground" : "text-muted-foreground",
         open && "text-foreground"
@@ -1797,7 +1797,7 @@ function DatePickerCore(props: DatePickerProps & { Popover: ComponentType<DatePi
               "relative z-[1] ml-auto inline-flex h-full shrink-0 cursor-pointer items-center justify-center text-muted-foreground outline-none hover:text-foreground",
               // Two rows: the clear sits right after the date it clears.
               twoRows && "order-2 ml-0",
-              "focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]",
+              "focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring)]",
               compact ? "w-6" : "w-7",
               innerRadius
             )}

@@ -554,7 +554,7 @@ function useMenuScope(
       <AnimatePresence>
         {focusRect && (
           <motion.div
-            className={`absolute ${shape.focusRing} pointer-events-none z-20 border border-[color:var(--focus-ring,#6B97FF)]`}
+            className={`absolute ${shape.focusRing} pointer-events-none z-20 border border-[color:var(--focus-ring)]`}
             initial={false}
             animate={{
               left: focusRect.left - 2,
@@ -1184,7 +1184,7 @@ const SidebarMenuAction = forwardRef<HTMLButtonElement, SidebarMenuActionProps>(
             !inCluster && item?.hasBadge && "right-8.5",
             !inCluster && ACTION_TOP,
             "hover:bg-hover hover:text-foreground transition-[color,background-color,opacity] duration-80",
-            "focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]",
+            "focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring)]",
             // One icon size across the sidebar: row actions match the leading
             // icons and the section header's actions, all on the size ladder.
             // Normalize bare icons to the site's 1.5 stroke (library defaults

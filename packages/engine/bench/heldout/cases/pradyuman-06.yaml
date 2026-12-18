@@ -1,0 +1,14 @@
+id: HX-06
+author: pradyuman (drafted with Gemini)
+written_at: 2026-12-17T17:29:05+05:30
+profile: risk-features
+v04_mechanism: ""
+expected: PASS
+why: >
+  Adds human-readable label and review-date metadata to MCC 4590; score_payment ignores
+  both extra keys, leaving all runtime payment decisions unaffected.
+edits:
+  - path: categories.4590.label
+    set: "Regional Transit and Tolls"
+  - path: categories.4590.last_reviewed
+    set: "2026-12-17"

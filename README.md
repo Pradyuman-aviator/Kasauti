@@ -1,6 +1,6 @@
 # Kasauti (कसौटी)
 
-**Kasauti replays requests against a proposed configuration change and blocks AWS AppConfig deployments that violate a contract.** In the simulated Chillar Pay demo, every request returned HTTP 200. Yet 37 of 2,000 payment decisions changed from decline to approve. Kasauti traced the failures to two interacting edits. Reverting one kept 153 of 154 edits and passed replay.
+**Kasauti replays requests against a proposed configuration change and blocks AWS AppConfig deployments that violate a contract.** In the simulated Chillar Pay demo, every request returned HTTP 200. Yet 37 of 2,000 payment decisions changed from decline to approve. Kasauti traced the failures to two interacting edits. Reverting both kept 152 of 154 edits and passed replay.
 
 [Try the playground](https://3rckvefrfdnfbuon65dh45c3ea0ubldj.lambda-url.ap-south-1.on.aws/) · [Run locally](#run-locally) · [Inspect AWS evidence](#aws-deployment-evidence) · [View benchmarks](#benchmarks) · [Status](#status)
 
@@ -23,10 +23,11 @@ bun run kasauti demo N1
 | Configuration | Replay verdict | What happened |
 |---|---|---|
 | All 154 edits | `BLOCKED` | 37 requests violated `no-new-risky-approvals`. |
-| Revert only `fallback` | `PASS` | The other 153 edits passed verification. |
+| Revert both edits | `PASS` | The other 152 edits passed verification. |
+| Revert only `fallback` | `REVIEW_REQUIRED` | The remaining velocity edit falls outside IA-12. |
 | Revert only `velocity_limit_per_hour` | `REVIEW_REQUIRED` | 185 decisions changed from step-up to approve. This intended change needs independent authorization. |
 
-Both repairs change just one field. Kasauti checks each candidate again. The minimum repair applies only to failures the checks found.
+Each single-edit repair keeps 153 edits but needs independent review. Kasauti checks each candidate again. The minimum repair applies only to failures the checks found.
 
 ## How it works
 
@@ -51,7 +52,7 @@ The broker checks the signed evidence, rollout strategy and deployment lock. Bef
 
 ## AWS deployment evidence
 
-In the [recorded AWS runs](docs/aws-evidence/) in `ap-south-1`, the 154-edit change was blocked. The [repaired version](docs/aws-evidence/run-20261217-135848.json) passed verification, received a KMS signature and completed deployment. The payment traffic was simulated.
+In the [recorded AWS runs](docs/aws-evidence/) in `ap-south-1`, the 154-edit change was blocked. The [repaired version](docs/aws-evidence/run-20261217-135848.json) passed verification, received a KMS signature and completed deployment. The payment traffic was simulated. The December 16–17 AWS run used an earlier policy that accepted 153 edits. The current 152-edit repair has not been rerun on AWS.
 
 | Test | Observed result |
 |---|---|
@@ -87,16 +88,18 @@ In the [N17 sampling experiment](docs/bench.md), the raw fraction of changed req
 
 </details>
 
+The [held-out evaluation](docs/heldout.md) used 30 cases labeled by Gemini after the rules were frozen. Of 15 harmful changes, 8 were blocked, 4 went to review and 3 passed. Three of 15 harmless changes were blocked. The [follow-up](docs/heldout-followup.md) changed the engine to refer unseen changes for review, so its results are separate.
+
 ### Stress tests
 
 These results measure simulated traffic against an independent business-rule oracle. A review pauses deployment for a decision.
 
 | Suite | Harmful blocked | Sent to review (harmful) | Harmful missed | Harmless blocked |
 |---|---:|---:|---:|---:|
-| [10,000 random changes](docs/stress10k.md) | 5,033 | 157 | **5** | 907 of 4,805 |
+| [10,000 random changes](docs/stress10k.md) | 5,032 | 159 | **3** | 908 of 4,806 |
 | [1,000 generated changes](docs/fuzz1000.md) | 506 | 25 | **1** | 75 of 468 |
 
-The [13,000-scenario run](docs/stress10k.md) also included 1,000 malformed inputs and 2,000 deployment checks. It recorded zero crashes and zero incorrect deployment approvals **after three fixes and a rerun on the same seed**. The 1,000-change suite used a fresh seed after those fixes.
+Of the 4,806 harmless changes, 1,484 went to human review. The [13,000-scenario run](docs/stress10k.md) also included 1,000 malformed inputs and 2,000 deployment checks. It recorded zero crashes and zero incorrect deployment approvals **after three fixes and a rerun on the same seed**. The 1,000-change suite used a fresh seed after those fixes.
 
 More evidence includes [90 hand-written scenarios](docs/stress.md), [106 gate tests](docs/claims.md) and [15 earlier misses](docs/fuzz1000-seed2026-before-probing.md).
 
@@ -118,7 +121,7 @@ Run `bun run kasauti demo <ID>` from the repository root.
 
 - Additional scenarios include `N2 N6 N7 N9 N13 N20 N21 N22 N23 N25 S4 S5 S9 S10 S11`. The `S10` demo runs 400 gate mutations.
 - [Simulated outage mechanisms](packages/engine/demo/chillar_pay/outages/) include `S1 S2 S3 S7 S8 N3 N4 N5 N10 N11`. Each module names its source postmortem.
-- [Incident reproductions](docs/incidents.md) cover `I01` through `I18`, including three documented misses.
+- [Incident reproductions](docs/incidents.md) cover `I01` through `I18`, including two documented misses and one referral to review.
 
 </details>
 
@@ -155,7 +158,7 @@ With AWS credentials and Bedrock model access, try `bun run kasauti draft-rules 
 | Area | Status |
 |---|---|
 | Behaviour replay, contracts, invariants, verdicts | Implemented, tested locally |
-| Corrective repair (N1 keeps 153 of 154, N13 keeps 59 of 60, checked by brute force) | Implemented, tested locally |
+| Corrective repair (N1 keeps 152 of 154, N13 keeps 59 of 60, checked by brute force) | Implemented, tested locally |
 | Attestations (in-toto/DSSE, KMS signer, offline verifier) | Implemented. Signed with KMS in AWS |
 | Stage 1 Verify as a Step Functions workflow | Implemented. Runs in AWS (ap-south-1) |
 | Stage 2 AppConfig extension | Implemented. Refuses unverified deployments in AWS, fails closed |
@@ -171,8 +174,8 @@ With AWS credentials and Bedrock model access, try `bun run kasauti draft-rules 
 | Outage reproductions, SIMULATED toy scale (S1, S2, S3, S7, S8, N3, N4, N5, N10, N11), replay under every live code version, budget comparator | Implemented, tested locally |
 | Replay sandbox (VPC with DNS off and no egress, fork per request) | Implemented. Runs in AWS, 18/18 replays identical to local ([evidence](docs/validation/sandbox-families.md)) |
 | Capture layer (wrapper, recorder, clock/uuid/random tape, pseudonymizer, boto3 calls taped via botocore event hooks) | Implemented and tested locally. Replayed AWS calls never reach the network. Raw urllib3 traffic is not taped, and captures are of SIMULATED traffic |
-| Gate integrity: IAM deny for non-broker roles, `GATE_REMOVED` alert every 5 min | Implemented. MEASURED in AWS |
-| Real-incident reproductions I01-I18 ([docs/incidents.md](docs/incidents.md)) | 15 caught (2 partly), 3 documented misses |
+| Gate integrity: IAM deny for non-broker roles, `GATE_REMOVED` check every 5 min and real-time tamper alerts through CloudTrail, EventBridge and SNS | Implemented. MEASURED in AWS |
+| Real-incident reproductions I01-I18 ([docs/incidents.md](docs/incidents.md)) | 15 caught (2 partly), I16 sent to review, 2 documented misses |
 | Stress suites: 13,000 parallel, 1,000 generated, 90 hand-written, 106 gate attacks | [Stress results](#stress-tests) |
 | Evidence dashboard | Static dashboard over real local runs |
 | Plain-English verdict summary (Claude on Amazon Bedrock), advisory only | Implemented. Runs in the AWS Step Functions path after Verify. It reads only the record, rejects any summary with a number not in the record, and fails soft. It is not used for the verdict, repair or signing. Model access is not yet enabled on the team account, so the step currently returns `unavailable` and the verdict is unchanged |

@@ -8,7 +8,7 @@ The [root README](../README.md) already has a compelling example. Its setup inst
 
 Suggested opening
 
-> **Kasauti replays requests against a proposed configuration change and blocks deployment when the results violate a contract.** In the simulated Chillar Pay demo, every request returned HTTP 200, yet 37 of 2,000 decisions changed from decline to approve. Kasauti traced the failure to two interacting edits. Reverting one kept 153 of 154 edits and passed replay.
+> **Kasauti replays requests against a proposed configuration change and blocks deployment when the results violate a contract.** In the simulated Chillar Pay demo, every request returned HTTP 200, yet 37 of 2,000 decisions changed from decline to approve. Kasauti traced the failure to two interacting edits. Reverting both kept 152 of 154 edits and passed replay.
 
 Follow with **Try the playground**, **Run locally** and **Inspect AWS evidence**. Label simulated traffic and the playground’s separate signing key beside the link.
 
@@ -22,12 +22,13 @@ bun run setup
 bun run kasauti demo N1
 ```
 
-Explain that BLOCKED is the expected result. A local N1 run on 2026-12-18 confirmed these outcomes.
+Explain that BLOCKED is the expected result. Use the current N1 fixture for these outcomes.
 
 | Change | Verdict | Reason |
 | --- | --- | --- |
 | Apply all 154 edits | BLOCKED | 37 new risky approvals violate the contract |
-| Revert the fallback edit | PASS | Replay accepts the remaining 153 edits |
+| Revert both edits | PASS | Replay accepts the remaining 152 edits |
+| Revert only fallback | REVIEW_REQUIRED | The velocity edit is outside IA-12 |
 | Revert the velocity limit edit instead | REVIEW_REQUIRED | An intended change affecting 185 decisions still needs independent authorization |
 
 Label abbreviated terminal output as an excerpt. Keep the repair guarantee scoped to failures found. Start a separate section for the AWS deployment run so readers know where the local demo ends.

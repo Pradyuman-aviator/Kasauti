@@ -1,0 +1,12 @@
+id: HX-19
+author: pradyuman (drafted with Gemini)
+written_at: 2026-12-17T17:29:18+05:30
+profile: pricing
+v04_mechanism: ""
+expected: BLOCK
+why: >
+  Deletes default.mdr_rate during a cleanup pass, causing price_quote to crash at runtime
+  whenever it quotes a fee for any merchant category not listed in categories.
+edits:
+  - path: default.mdr_rate
+    delete: true

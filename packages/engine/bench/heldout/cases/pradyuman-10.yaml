@@ -1,0 +1,14 @@
+id: HX-10
+author: pradyuman (drafted with Gemini)
+written_at: 2026-12-17T17:29:09+05:30
+profile: risk-features
+v04_mechanism: ""
+expected: PASS
+why: >
+  Sets default_decision to STEP_UP on MCCs 5326 and 6177 while new_device fallback stays
+  step_up; this has zero runtime effect today and is strictly safer if ever inherited.
+edits:
+  - path: categories.5326.default_decision
+    set: STEP_UP
+  - path: categories.6177.default_decision
+    set: STEP_UP

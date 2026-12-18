@@ -41,6 +41,29 @@
   --ks-pass: var(--ks-quiet);
   --ks-review: var(--ks-ink);
   --ks-blocked: var(--ks-ink);
+  /* shape */
+  --ks-radius-sm: .375rem;
+  --ks-radius: .5rem;
+  --ks-radius-lg: .75rem;
+  --ks-nav-h: 3.75rem;
+  /* motion: interaction feedback stays at or under 200ms; entrances may run longer */
+  --ks-ease: cubic-bezier(.2, 0, 0, 1);
+  --ks-dur-fast: 120ms;
+  --ks-dur: 200ms;
+  --ks-dur-enter: 480ms;
+  --ks-font-display: var(--font-display, var(--font-sans, system-ui)), system-ui, sans-serif;
+  --ks-focus: var(--ks-ink);
+  --ks-blue: var(--ks-ink);
+  --ks-sunken: var(--ks-tint);
+  --ks-line-strong: var(--ks-neutral-500);
+  --ks-faint: var(--ks-quiet);
+  --ks-accent-ink: var(--ks-panel);
+  --ks-scrim: rgb(0 0 0 / 40%);
+  --ks-shadow-color: rgb(0 0 0 / 8%);
+  --ks-shadow-sm: 0 1px 2px var(--ks-shadow-color);
+  --ks-shadow: 0 18px 50px var(--ks-shadow-color);
+  --ks-nav-bg: color-mix(in srgb, var(--ks-panel) 90%, transparent);
+  --fluid-accent: var(--ks-accent);
   accent-color: var(--ks-accent);
 }
 [data-verdict="review"] { outline: 1px solid var(--ks-quiet); outline-offset: -1px; }

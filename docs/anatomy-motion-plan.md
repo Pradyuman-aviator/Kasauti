@@ -11,7 +11,7 @@ All code paths below start in [apps/kasauti](../apps/kasauti/). Use [the recorde
 | Priority | Surface | Current behavior | Proposed change |
 | --- | --- | --- | --- |
 | P0 | Homepage hero in `components/landing/flow-diagram.tsx` | Carriage, needle, pin and stamp start together with 500–700 ms transitions. The stamp rises on Verify. | Make the carriage lead. Lift the selected pin when the carriage reaches repair. Engage the stamp after arrival and only for the passing recheck. |
-| P0 | Homepage and developer guide in `replay-diff-panel.tsx` | Both repairs pass the same boolean to `instrument.tsx`. Switching options leaves the same pin raised. | Map each reverted field to a distinct pin. Revert fallback shows PASS. Revert velocity limit shows REVIEW_REQUIRED. Both retain 153 of 154 edits. Reset reseats both pins and restores BLOCKED. |
+| P0 | Homepage and developer guide in `replay-diff-panel.tsx` | All repairs pass the same boolean to `instrument.tsx`. Switching options leaves the same pin raised. | Map each reverted field to a distinct pin. Reverting both edits lifts both pins and shows PASS with 152 edits retained. Either single edit shows REVIEW_REQUIRED with 153 edits retained. Reset reseats both pins and restores BLOCKED. |
 | P1 | Request comparison in `request-trace-table.tsx` | Needle and carriage move independently. | Link needle deflection to the selected outcome. Label 37 declines changed to approvals as BLOCKED and 185 step-ups changed to approvals as REVIEW_REQUIRED. The dial indicates the verdict category. |
 | P1 | Deployment latch in `stage2-gate-panel.tsx` | Both refusal controls share a 500 ms latch transition. | Close quickly on either violation. Keep the latch closed when the reason changes. Reopen only when both controls are clear. |
 | P2 | 404 drawer in `components/iso/missing-file.tsx` | A 500 ms drawer toggle. | Shorten the slide, preserve its runner direction and leave the recovery links stationary. Ship separately. |
@@ -26,7 +26,7 @@ Each row starts at the indicated offset from its own user action. Show the selec
 | --- | --- | ---: | ---: | --- |
 | Replay → Repair, carriage | Lead | 0 ms | 240 ms | Travel down the rail toward the repair station. |
 | Dial needle | Support | 60 ms | 160 ms | Rotate around its spindle as the carriage approaches. |
-| Fallback pin | Result | 175 ms | 135 ms | Clear the guide vertically while retained pins stay seated. |
+| Both repair pins | Result | 175 ms | 135 ms | Clear the guide vertically while retained pins stay seated. |
 | Repair → Verify, carriage | Lead | 0 ms | 230 ms | Move to the verification station with the pin still raised. |
 | Stamp | Result | 210 ms | 110 ms | Descend onto the pad and hold. Switch the indicator on at contact. |
 | Verify → Repair, stamp | Lead | 0 ms | 90 ms | Release before the carriage leaves. Remove the indicator immediately. |
@@ -62,9 +62,9 @@ Use these in order. Pass the changed paths, observed results and unresolved issu
 
 - [ ] Exercise all six directed hero transitions. Rapidly select Replay → Verify → Repair within 150 ms. The final caption and pin must show Repair, with no delayed pass light.
 - [ ] Scrub the last frames of the stamp descent. Check for a floating gap, overlap, premature light or a shaft crossing the gantry. Scrub a repair swap to confirm the two pins are visually distinguishable.
-- [ ] Check both repairs and Reset on the homepage and in the guide. Test all four combinations of the refusal toggles. Keep the latch closed when either violation remains.
+- [ ] Check all three repairs and Reset on the homepage and in the guide. Test all four combinations of the refusal toggles. Keep the latch closed when either violation remains.
 - [ ] Test mouse, touch and keyboard at 320, 390, 768 and 1440 px in both themes. With reduced motion enabled, verify the final pose immediately and no lingering animations.
 - [ ] Capture a performance trace with CPU throttling. Check for layout shifts, repeated paints outside the SVG and React commits on every frame. Inspect a small screen at normal speed to confirm each action remains legible.
 - [ ] Run pose tests, targeted ESLint, `bun run --cwd apps/kasauti typecheck` and `bun run --cwd apps/kasauti build`. Repeat the interaction checks on the static export.
 
-**First delivery** — Review the hero and two repair choices together before tuning the secondary figures. The key test is whether a viewer can tell which edit was reverted and why only one repair earns a passing check.
+**First delivery** — Review the hero and three repair choices together before tuning the secondary figures. The key test is whether a viewer can tell which edits were reverted and why only one repair earns a passing check.

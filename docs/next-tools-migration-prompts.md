@@ -16,7 +16,7 @@ A visitor opening either bookmark gets the dashboard sidebar, mobile navigation,
 - **Routing.** Keep [static export and trailing slashes](../apps/kasauti/next.config.ts). Use the [dashboard layout](../apps/kasauti/app/%28dashboard%29/layout.tsx) and server page metadata. Put interactive islands in client components. Wrap query readers in Suspense. Move each old public index in the same change that adds its page to prevent competing output files.
 - **Local development.** Run the Python playground service on 127.0.0.1:8787. In the development phase only, use Next rewrites for the two explicit index paths and for `/api/playground/:path*`. Keep the query intact. If necessary, enable export only for production builds to avoid incompatible dev configuration. Confirm the browser sends its session cookie on the second request. Keep all rewrites out of the production export.
 - **Production.** [Lambda](../packages/engine/kasauti/playground/site.py) serves the exported directory indexes and handles the API on the same origin. Verify both URL forms load the same app including chunks, route data, config and samples. No production Next server is required.
-- **Compatibility.** The [Python static root](../packages/engine/kasauti/paths.py) and existing web tests use the separate Vite workspace. Leave that app intact. Preserve offline verification as a downloadable archive outside the two routes. Share verification helpers between the archive and React. Keep sample bytes unchanged.
+- **Compatibility.** The [Python static root](../packages/engine/kasauti/paths.py) uses the Next.js export when available. Leave that app intact. Preserve offline verification as a downloadable archive outside the two routes. Share verification helpers between the archive and React. Keep sample bytes unchanged.
 - **Scope.** Change these two routes, their shared navigation, supporting tests and docs. Leave the engine verdict rules, signed formats, AWS resources and unrelated pages alone.
 
 ## Implementation prompts
@@ -63,7 +63,7 @@ bun run --cwd apps/kasauti dev
 | Slow response, edit or Back | Late results cannot overwrite the newer draft or selection. |
 | Invalid JSON, 400, 429, 503 or offline | Keep the draft, explain recovery and respect any retry countdown. |
 
-**Exit check.** Test all four verdicts. A fresh deterministic N1 run blocks 37 of 2,000 requests. The fallback repair keeps 153 edits and passes another check. Never hardcode these numbers in the UI.
+**Exit check.** Test all four verdicts. A fresh deterministic N1 run blocks 37 of 2,000 requests. Reverting both device edits keeps 152 edits and passes another check. Never hardcode these numbers in the UI.
 
 ### 5. Verify navigation and the shipped artifact
 

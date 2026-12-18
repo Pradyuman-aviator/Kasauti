@@ -84,11 +84,14 @@ def test_s8_blank_term_blocked():
     assert any(r["kind"] == "behaviour" and r["from"] == "KEEP" and r["to"] == "DELETE" for r in res.reasons)
 
 
-def test_s8_node_change_alone_passes():
+def test_s8_node_change_alone_goes_to_a_human():
+    # The cleanup service never reads node counts, so replay cannot vouch for the change.
     inp = outage.s8_input()
     cand = dataclasses.replace(inp, candidate={**inp.baseline, "deployments": {
         **inp.baseline["deployments"], "super-prod": {"term": "perpetual", "nodes": 16}}})
-    assert verify(cand).verdict == "PASS"
+    res = verify(cand)
+    assert res.verdict == "REVIEW_REQUIRED"
+    assert [r["id"] for r in res.reasons] == ["unexercised-change"]
 
 
 # N3 auth flip

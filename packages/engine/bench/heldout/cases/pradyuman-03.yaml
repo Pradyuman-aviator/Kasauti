@@ -1,0 +1,12 @@
+id: HX-03
+author: pradyuman (drafted with Gemini)
+written_at: 2026-12-17T17:29:02+05:30
+profile: pricing
+v04_mechanism: ""
+expected: BLOCK
+why: >
+  Enters MCC 4371 mdr_rate as a whole percentage (1.65) instead of a decimal fraction
+  (0.0165), overcharging merchants at 165% of the transaction amount.
+edits:
+  - path: categories.4371.mdr_rate
+    set: 1.65

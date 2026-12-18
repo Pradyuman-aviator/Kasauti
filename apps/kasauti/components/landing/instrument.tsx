@@ -7,7 +7,7 @@ import type { RepairField } from "@/components/iso/rig-motion"
 
 type InstrumentProps = { instant: boolean } & (
   | { kind: "compare" | "gate"; active: boolean }
-  | { kind: "repair"; selected: RepairField | null }
+  | { kind: "repair"; selected: RepairField[] }
 )
 
 export function InstrumentPanel({

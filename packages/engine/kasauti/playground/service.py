@@ -447,8 +447,11 @@ def presets() -> dict[str, Any]:
     return {"presets": [
         {"id": "N1", "title": "Flagship: risk-features v42 -> v43 (154 edits, two interact)", "action": "verify",
          "payload": {"profile": "risk-features", "candidate": v43},
-         "expect": "BLOCKED, then two repairs that keep 153 of 154 edits",
-         "hint": "Set device_rules.new_device.fallback back to \"step_up\" and verify again."},
+         "expect": "BLOCKED; repair 1 reverts both device edits (152 of 154) and passes, "
+                   "repairs 2-3 keep 153 of 154 but need a human",
+         "hint": "Set device_rules.new_device.fallback back to \"step_up\" and velocity_limit_per_hour back "
+                 "to 6, then verify again. Reverting only the fallback goes to a human: the velocity edit "
+                 "was never declared and IA-12 does not cover device rules."},
         {"id": "N2", "title": "Pricing unit slip: mdr_rate 0.018 -> 1.8 for category 5411", "action": "verify",
          "payload": {"profile": "pricing", "candidate": data.pricing_v2_unit_slip(baseline("pricing"))},
          "expect": "BLOCKED by the fee-at-most-3-percent invariant"},

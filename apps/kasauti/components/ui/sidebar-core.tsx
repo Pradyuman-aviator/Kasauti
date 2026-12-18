@@ -1236,7 +1236,7 @@ const SidebarInput = forwardRef<HTMLInputElement, SidebarInputProps>(
           "ring-1 ring-transparent transition-[background-color,box-shadow] duration-80",
           "hover:bg-muted/50 hover:ring-border",
           "focus:bg-card focus:ring-border",
-          "focus-visible:ring-[color:var(--focus-ring,#6B97FF)]",
+          "focus-visible:ring-[color:var(--focus-ring)]",
           size.variant === "compact" ? "h-7" : "h-8",
           size.field,
           shape.input,
@@ -1545,7 +1545,7 @@ const SidebarGroupLabel = forwardRef<HTMLDivElement, SidebarGroupLabelProps>(
               "flex h-8 w-full shrink-0 cursor-pointer select-none items-center gap-2 px-2 text-left text-muted-foreground outline-none",
               "transition-colors duration-80 hover:text-muted-foreground",
               group.actionsCount > 0 && "pr-[var(--group-actions-pad)]",
-              "focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]",
+              "focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring)]",
               shape.item,
               typeClass("caption", sizeVariant),
               className
@@ -1653,7 +1653,7 @@ const SidebarGroupAction = forwardRef<HTMLButtonElement, SidebarGroupActionProps
               // the rows' badges and actions already sit on.
               : "absolute right-3.5 top-3 flex size-6 items-center justify-center text-muted-foreground outline-none",
             "hover:bg-hover hover:text-foreground transition-colors duration-80",
-            "focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]",
+            "focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring)]",
             // Normalize bare icons to the site's 1.5 stroke (library defaults
             // vary), thickening to 2 on hover — the same treatment Button's
             // icon-only span applies.

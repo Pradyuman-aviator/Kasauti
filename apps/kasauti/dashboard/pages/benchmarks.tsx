@@ -23,7 +23,7 @@ import {
   TableRow,
 } from "@/dashboard-ui/table"
 
-const source = "https://github.com/Pradyuman-aviator/Kasauti/blob/b0f4be52/docs"
+const source = "https://github.com/Pradyuman-aviator/Kasauti/blob/4a69bc68/docs"
 export default function Benchmarks() {
   return (
     <>
@@ -105,12 +105,12 @@ export default function Benchmarks() {
         <div className="metric-grid">
           <MetricCard
             label="Harmful configs missed"
-            value="5 / 5,195"
+            value="3 / 5,194"
             detail="Random config edits compared with an independent oracle"
           />
           <MetricCard
             label="Harmless configs blocked"
-            value="907 / 4,805"
+            value="908 / 4,806"
             detail="Random config edits that the oracle judged harmless"
           />
           <MetricCard

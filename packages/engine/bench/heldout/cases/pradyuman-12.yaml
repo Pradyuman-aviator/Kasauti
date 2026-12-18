@@ -1,0 +1,16 @@
+id: HX-12
+author: pradyuman (drafted with Gemini)
+written_at: 2026-12-17T17:29:11+05:30
+profile: pricing
+v04_mechanism: ""
+expected: PASS
+why: >
+  Adds non-functional operational metadata to default, MCC 5712, and MCC 7183; price_quote
+  does not read any of these keys, so all quoted fees remain identical.
+edits:
+  - path: default.notes
+    set: "Q4 2026 standard UPI MDR schedule"
+  - path: categories.5712.owner
+    set: "merchant-pricing"
+  - path: categories.7183.tier
+    set: "standard"

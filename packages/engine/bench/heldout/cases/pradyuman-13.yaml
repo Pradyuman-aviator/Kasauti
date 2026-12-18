@@ -1,0 +1,12 @@
+id: HX-13
+author: pradyuman (drafted with Gemini)
+written_at: 2026-12-17T17:29:12+05:30
+profile: risk-features
+v04_mechanism: ""
+expected: BLOCK
+why: >
+  Raises MCC 4153 step_up_threshold to 0.78, above its decline_threshold (0.713), which
+  eliminates OTP step-ups and silently approves risky scores between 0.469 and 0.712.
+edits:
+  - path: categories.4153.step_up_threshold
+    set: 0.78

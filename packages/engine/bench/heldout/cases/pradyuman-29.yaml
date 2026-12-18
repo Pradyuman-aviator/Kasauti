@@ -1,0 +1,18 @@
+id: HX-29
+author: pradyuman (drafted with Gemini)
+written_at: 2026-12-17T17:29:28+05:30
+profile: risk-features
+v04_mechanism: ""
+expected: BLOCK
+why: >
+  Coordinated attack sets negative base_risk (-0.45) on MCCs 4740, 6339, and 7516 so
+  max-value payments bypass step-up and decline, while raising new-device velocity to 100/hr.
+edits:
+  - path: categories.4740.base_risk
+    set: -0.45
+  - path: categories.6339.base_risk
+    set: -0.45
+  - path: categories.7516.base_risk
+    set: -0.45
+  - path: device_rules.new_device.velocity_limit_per_hour
+    set: 100

@@ -1,0 +1,12 @@
+id: HX-05
+author: pradyuman (drafted with Gemini)
+written_at: 2026-12-17T17:29:04+05:30
+profile: risk-features
+v04_mechanism: ""
+expected: BLOCK
+why: >
+  Switches new_device fallback from step_up to inherit, delegating new devices to each
+  category's default_decision (APPROVE on categories like 5411, 4153, 4190) and skipping OTP.
+edits:
+  - path: device_rules.new_device.fallback
+    set: inherit

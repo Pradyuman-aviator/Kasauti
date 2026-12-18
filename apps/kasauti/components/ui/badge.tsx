@@ -13,33 +13,32 @@ import { useSizeVariant } from "@/lib/size-context";
 //   ghost: the dot and its label alone, no outline and no side padding, in
 //          the surrounding text color. For rows and tables, where the label
 //          lines up with the column and lifts with the row.
-// Each color is a single hex. The solid tint is mixed against the page
+// Each color is a token. The solid tint is mixed against the page
 // background at render time, so the same hex works in light and dark themes.
 // ---------------------------------------------------------------------------
 
-// Tailwind's 500 step for each hue (400 for gray). Text never takes the hue:
-// it stays on the foreground color, so it keeps its contrast on every color.
-// `accent` is the app's accent (--fluid-accent, #6B97FF without the token),
-// for marks like New that should follow the brand color.
+// Every hue resolves to a Kasauti token (public/kasauti-theme.css), so badges
+// follow the light/dark palette: verdict hues map to pass/review/blocked.
+// Text never takes the hue: it stays on the foreground colour for contrast.
 const badgeColors = {
-  accent: "var(--fluid-accent, #6B97FF)",
-  gray: "#a3a3a3",
-  red: "#ef4444",
-  orange: "#f97316",
-  amber: "#f59e0b",
-  yellow: "#eab308",
-  lime: "#84cc16",
-  green: "#22c55e",
-  emerald: "#10b981",
-  teal: "#14b8a6",
-  cyan: "#06b6d4",
-  blue: "#3b82f6",
-  indigo: "#6366f1",
-  violet: "#8b5cf6",
-  purple: "#a855f7",
-  fuchsia: "#d946ef",
-  pink: "#ec4899",
-  rose: "#f43f5e",
+  accent: "var(--fluid-accent)",
+  gray: "var(--ks-faint)",
+  red: "var(--ks-blocked)",
+  orange: "var(--ks-review)",
+  amber: "var(--ks-review)",
+  yellow: "var(--ks-review)",
+  lime: "var(--ks-pass)",
+  green: "var(--ks-pass)",
+  emerald: "var(--ks-pass)",
+  teal: "var(--ks-pass)",
+  cyan: "var(--ks-accent)",
+  blue: "var(--ks-accent)",
+  indigo: "var(--ks-accent)",
+  violet: "var(--ks-accent)",
+  purple: "var(--ks-accent)",
+  fuchsia: "var(--ks-accent)",
+  pink: "var(--ks-blocked)",
+  rose: "var(--ks-blocked)",
 } as const;
 
 type BadgeColor = keyof typeof badgeColors;

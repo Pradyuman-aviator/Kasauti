@@ -626,7 +626,7 @@ function SaturationSquare({ h, s, v, onChange }: SaturationSquareProps) {
       style={{
         height: SQUARE_HEIGHT,
         borderRadius: radius,
-        boxShadow: focused ? "0 0 0 2px var(--focus-ring, #6B97FF)" : undefined,
+        boxShadow: focused ? "0 0 0 2px var(--focus-ring)" : undefined,
       }}
     >
       {/* Black rising from the bottom over white → pure hue: exactly the HSV
@@ -980,7 +980,7 @@ function FormatDropdown({
         ref={triggerRef}
         onPointerDown={releaseFocus}
         className={cn(
-          "flex items-center justify-between bg-transparent hover:bg-hover hover:text-foreground transition-colors duration-80 outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)] cursor-pointer",
+          "flex items-center justify-between bg-transparent hover:bg-hover hover:text-foreground transition-colors duration-80 outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring)] cursor-pointer",
           sizeClasses.gap,
           sizeClasses.control,
           sizeClasses.px,
@@ -1124,7 +1124,7 @@ function FormatDropdown({
                 <AnimatePresence>
                   {focusRect && (
                     <motion.div
-                      className={`absolute ${menuShape.focusRing} pointer-events-none z-20 border border-[color:var(--focus-ring,#6B97FF)]`}
+                      className={`absolute ${menuShape.focusRing} pointer-events-none z-20 border border-[color:var(--focus-ring)]`}
                       initial={false}
                       animate={{
                         left: focusRect.left - 2,
@@ -1268,7 +1268,7 @@ const TextColorInput = forwardRef<HTMLInputElement, ColorInputProps>(
         className={cn(
           // The inset halves on touch screens, as on the channel fields: an
           // 8-digit hex in 16px digits needs the room.
-          "flex items-center px-2 pointer-coarse:px-1 bg-transparent hover:bg-hover active:bg-active transition-colors duration-80 focus-within:ring-1 focus-within:ring-[color:var(--focus-ring,#6B97FF)] select-none",
+          "flex items-center px-2 pointer-coarse:px-1 bg-transparent hover:bg-hover active:bg-active transition-colors duration-80 focus-within:ring-1 focus-within:ring-[color:var(--focus-ring)] select-none",
           sizeClasses.control,
           shape.input,
           className
@@ -1467,7 +1467,7 @@ const ScrubColorInput = forwardRef<HTMLInputElement, ColorInputProps>(
         largeStep={nudgeShiftStep ?? 10}
         format={format}
         className={cn(
-          "flex items-center bg-transparent hover:bg-hover active:bg-active transition-colors duration-80 focus-within:ring-1 focus-within:ring-[color:var(--focus-ring,#6B97FF)] select-none",
+          "flex items-center bg-transparent hover:bg-hover active:bg-active transition-colors duration-80 focus-within:ring-1 focus-within:ring-[color:var(--focus-ring)] select-none",
           sizeClasses.control,
           shape.input,
           className
@@ -1632,7 +1632,7 @@ function EyeDropperButton({ onPick }: { onPick: (hex: string) => void }) {
       onClick={handleClick}
       aria-label="Pick color from screen"
       className={cn(
-        "flex items-center justify-center text-muted-foreground bg-transparent hover:bg-hover hover:text-foreground active:bg-active transition-colors duration-80 outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)] cursor-pointer",
+        "flex items-center justify-center text-muted-foreground bg-transparent hover:bg-hover hover:text-foreground active:bg-active transition-colors duration-80 outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring)] cursor-pointer",
         sizeClasses.control,
         sizeClasses.px,
         shape.input
@@ -1690,7 +1690,7 @@ const ColorSwatch = forwardRef<HTMLButtonElement, ColorSwatchProps>(
     // page background, then a 2px outer ring (accent blue when selected,
     // 40% gray on hover). The gap keeps the ring readable on any swatch color.
     const ring = selected
-      ? "inset 0 0 0 1px rgba(127,127,127,0.25), 0 0 0 2px var(--background), 0 0 0 4px var(--fluid-accent, #6B97FF)"
+      ? "inset 0 0 0 1px rgba(127,127,127,0.25), 0 0 0 2px var(--background), 0 0 0 4px var(--fluid-accent)"
       : hovered
         ? "inset 0 0 0 1px rgba(127,127,127,0.25), 0 0 0 2px var(--background), 0 0 0 4px rgba(127,127,127,0.4)"
         : "inset 0 0 0 1px rgba(127,127,127,0.25)";
@@ -1773,7 +1773,7 @@ const SwatchCell = forwardRef<HTMLButtonElement, SwatchCellProps>(
         aria-label={label ?? `Select color ${color}`}
         aria-pressed={selected}
         className={cn(
-          "relative z-10 shrink-0 cursor-pointer p-1 outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]",
+          "relative z-10 shrink-0 cursor-pointer p-1 outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring)]",
           shape.container,
           className
         )}
@@ -2538,7 +2538,7 @@ const ColorPickerPopover = forwardRef<HTMLDivElement, ColorPickerPopoverProps>(
               <Popover.Trigger
                 ref={triggerSegmentRef}
                 className={cn(
-                  "relative z-[1] flex h-full items-center outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)] cursor-pointer",
+                  "relative z-[1] flex h-full items-center outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring)] cursor-pointer",
                   sizeClasses.gap,
                   // 2px field padding + this keeps the content where the
                   // single-segment trigger has it.
@@ -2555,7 +2555,7 @@ const ColorPickerPopover = forwardRef<HTMLDivElement, ColorPickerPopoverProps>(
                 aria-label="Remove color"
                 onClick={() => onTriggerRemove?.()}
                 className={cn(
-                  "relative z-[1] inline-flex h-full shrink-0 cursor-pointer items-center justify-center text-muted-foreground outline-none hover:text-foreground focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]",
+                  "relative z-[1] inline-flex h-full shrink-0 cursor-pointer items-center justify-center text-muted-foreground outline-none hover:text-foreground focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring)]",
                   compact ? "w-6" : "w-7",
                   innerRadius
                 )}
@@ -2566,7 +2566,7 @@ const ColorPickerPopover = forwardRef<HTMLDivElement, ColorPickerPopoverProps>(
           ) : (
             <Popover.Trigger
               className={cn(
-                "flex items-center border border-border bg-transparent hover:bg-hover data-[popup-open]:bg-active transition-colors duration-80 outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)] cursor-pointer",
+                "flex items-center border border-border bg-transparent hover:bg-hover data-[popup-open]:bg-active transition-colors duration-80 outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring)] cursor-pointer",
                 sizeClasses.gap,
                 sizeClasses.control,
                 compact ? "px-1.5" : "px-2",

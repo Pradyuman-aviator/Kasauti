@@ -1,6 +1,6 @@
 {
   "verify": {
-    "run_id": "run_6f65112f8c40",
+    "run_id": "run_c52868fddd9b",
     "stage": "pre-deploy",
     "verdict": "BLOCKED",
     "reasons": [
@@ -58,6 +58,15 @@
       "candidate": 43,
       "baseline": 42
     },
+    "coverage": {
+      "requests": 2000,
+      "requests_by_class": {
+        "score_payment:card": 219,
+        "score_payment:upi_collect": 1223,
+        "score_payment:upi_intent": 558
+      },
+      "label": "MEASURED"
+    },
     "uncertainty": [],
     "blast": {
       "found": "74 of 2000 replayed (targeted, not a rate)",
@@ -75,17 +84,48 @@
       {
         "option": 1,
         "revert": [
+          "device_rules.new_device.fallback",
+          "device_rules.new_device.velocity_limit_per_hour"
+        ],
+        "kept": 152,
+        "of": 154,
+        "weight": 2.0,
+        "exact": false,
+        "verdict": "PASS",
+        "reasons": []
+      },
+      {
+        "option": 2,
+        "revert": [
           "device_rules.new_device.fallback"
         ],
         "kept": 153,
         "of": 154,
         "weight": 1.0,
         "exact": true,
-        "verdict": "PASS",
-        "reasons": []
+        "verdict": "REVIEW_REQUIRED",
+        "reasons": [
+          {
+            "kind": "behaviour",
+            "field": "$.decision",
+            "from": "DECLINE",
+            "to": "STEP_UP",
+            "count": 37,
+            "of": 2000,
+            "examples": [
+              "p_42_00013",
+              "p_42_00334",
+              "p_42_00396",
+              "p_42_00439",
+              "p_42_00745"
+            ],
+            "effect": "REVIEW_REQUIRED",
+            "why": "IA-12 permits this change only for edits to categories.*.base_risk, categories.*.step_up_threshold, categories.*.decline_threshold; this change also edits device_rules.new_device.velocity_limit_per_hour"
+          }
+        ]
       },
       {
-        "option": 2,
+        "option": 3,
         "revert": [
           "device_rules.new_device.velocity_limit_per_hour"
         ],
@@ -117,7 +157,7 @@
     ],
     "guarantee": "minimum among repairs consistent with the failures found",
     "tests_run": 26,
-    "seconds": 7.2,
+    "seconds": 18.06,
     "note": ""
   }
 }

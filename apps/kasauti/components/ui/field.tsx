@@ -239,7 +239,7 @@ const FieldLabel = forwardRef<HTMLLabelElement, LabelHTMLAttributes<HTMLLabelEle
           "has-[[data-state=checked]]:border-foreground/40 has-[[data-checked]]:border-foreground/40",
           // Keyboard focus on the control inside rings the whole card, and
           // the control's own ring steps aside.
-          "has-[>[data-slot=field]]:has-focus-visible:ring-1 has-[>[data-slot=field]]:has-focus-visible:ring-[color:var(--focus-ring,#6B97FF)]",
+          "has-[>[data-slot=field]]:has-focus-visible:ring-1 has-[>[data-slot=field]]:has-focus-visible:ring-[color:var(--focus-ring)]",
           "has-[>[data-slot=field]]:[&_[data-slot=checkbox]:focus-visible]:ring-0",
           className
         )}

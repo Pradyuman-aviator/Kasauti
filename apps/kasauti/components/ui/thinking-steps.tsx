@@ -86,7 +86,7 @@ const TriggerRow = forwardRef<HTMLButtonElement, TriggerRowProps>(
             `relative z-10 flex items-center gap-2.5 ${shape.item} ${sizeClasses.px} ${
               sizeClasses.variant === "compact" ? "py-1.5" : "py-2"
             } cursor-pointer outline-none select-none`,
-            "focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)] focus-visible:ring-offset-0",
+            "focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring)] focus-visible:ring-offset-0",
             className
           )}
           {...(props as React.ButtonHTMLAttributes<HTMLButtonElement>)}
@@ -519,7 +519,7 @@ function ThinkingStep({
                     className={cn(
                       labelClass,
                       "min-w-0 rounded-sm underline-offset-2 outline-none hover:underline",
-                      "focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]"
+                      "focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring)]"
                     )}
                     style={labelStyle}
                   >

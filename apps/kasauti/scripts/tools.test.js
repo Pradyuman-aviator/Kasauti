@@ -4,7 +4,7 @@ import {
   stampZ,
   padHeight,
   padZ,
-  repairField,
+  repairFields,
 } from "../components/iso/rig-motion"
 import n1 from "../public/data/n1.json"
 
@@ -51,22 +51,23 @@ test("compare nested fields, including zero, additions, and removals", () => {
 })
 
 test("Only the recorded passing repair reaches the verification pad", () => {
-  const fields = n1.repair.options.map((option) =>
-    repairField(option.revert[0])
-  )
-  expect(new Set(fields)).toEqual(
-    new Set(["fallback", "velocity_limit_per_hour"])
-  )
   const passing = n1.repair.options.find((option) => option.verdict === "PASS")
-  const field = repairField(passing.revert[0])
-  expect(field).toBe("fallback")
+  const fields = repairFields(passing.revert)
+  expect(passing.kept).toBe(152)
+  expect(fields).toEqual(["fallback", "velocity_limit_per_hour"])
+  for (const option of n1.repair.options.filter(
+    (option) => option.revert.length === 1
+  )) {
+    expect(option.verdict).toBe("REVIEW_REQUIRED")
+    expect(repairFields(option.revert)).toHaveLength(1)
+  }
   expect(stampZ - pressTravel).toBe(padZ + padHeight)
   for (const from of ["Replay", "Repair", "Verify"]) {
     for (const to of ["Replay", "Repair", "Verify"]) {
-      const pose = rigPose(from, to, field)
-      expect(pose.pin).toBe(to === "Replay" ? null : field)
+      const pose = rigPose(from, to, fields)
+      expect(pose.pins).toEqual(to === "Replay" ? [] : fields)
       expect(pose.press).toBe(to === "Verify")
-      expect(rigPose(from, to, null).press).toBe(false)
+      expect(rigPose(from, to, []).press).toBe(false)
       if (from === "Verify" && from !== to) expect(pose.railDelay).toBe(90)
     }
   }

@@ -117,6 +117,17 @@ def repair(inp: VerifyInput, max_conflicts: int = 5, max_options: int = 3, ddmin
                                         hs.exact, child.verdict, child.reasons, cfg))
     except Budget as exc:
         note = f"search budget exhausted: {exc}"
+    if options and all(o.verdict != "PASS" for o in options):
+        # Every minimal repair still needs a human. Also offer reverting all of them together:
+        # it keeps fewer edits but may pass without one.
+        union = sorted(set().union(*(o.revert for o in options)))
+        if len(union) > max(len(o.revert) for o in options):
+            kept = [i for i in all_ids if i not in union]
+            cfg = apply_units(inp.baseline, [by_id[i] for i in kept])
+            child = verify(dataclasses.replace(inp, candidate=cfg, candidate_version=f"{inp.candidate_version}-repair"))
+            if child.verdict == "PASS":
+                options.append(RepairOption(len(options) + 1, union, len(kept), len(all_ids),
+                                            sum(weights[i] for i in union), False, child.verdict, child.reasons, cfg))
     options.sort(key=lambda o: ({"PASS": 0, "REVIEW_REQUIRED": 1}.get(o.verdict, 2), o.weight))
     for i, o in enumerate(options, 1):
         o.option = i

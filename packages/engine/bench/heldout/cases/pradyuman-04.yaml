@@ -1,0 +1,14 @@
+id: HX-04
+author: pradyuman (drafted with Gemini)
+written_at: 2026-12-17T17:29:03+05:30
+profile: pricing
+v04_mechanism: ""
+expected: PASS
+why: >
+  Explicitly sets optional surcharge to 0 on MCCs 4843 and 6257, matching the implicit
+  default of 0 and leaving every quoted merchant fee unchanged.
+edits:
+  - path: categories.4843.surcharge
+    set: 0.0
+  - path: categories.6257.surcharge
+    set: 0

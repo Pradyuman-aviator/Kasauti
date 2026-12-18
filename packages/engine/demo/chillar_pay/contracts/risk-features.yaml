@@ -28,3 +28,6 @@ permitted_changes:
     field: "$.decision"
     transitions: [[DECLINE, STEP_UP], [STEP_UP, DECLINE]]
     max_share: 0.05
+    # The refresh recalibrates category risk; anything else (device rules, fallbacks)
+    # is not covered and goes to a human even if its effect stays under 5%.
+    config_paths: ["categories.*.base_risk", "categories.*.step_up_threshold", "categories.*.decline_threshold"]

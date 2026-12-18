@@ -2,7 +2,12 @@
 
 import type { CSSProperties } from "react"
 import { useSelection } from "@/components/iso/use-selection"
-import { repairField, rigPose, type Stage } from "@/components/iso/rig-motion"
+import {
+  repairFields,
+  repairLabel,
+  rigPose,
+  type Stage,
+} from "@/components/iso/rig-motion"
 import { Button } from "@/dashboard-ui/button"
 import { RigBase } from "@/components/iso/rig-base"
 import { RigReplayCarriage } from "@/components/iso/rig-replay-carriage"
@@ -12,14 +17,16 @@ import n1 from "@/public/data/n1.json"
 
 const stages = ["Replay", "Repair", "Verify"] as const
 const repair = n1.repair.options.find(
-  (option) => option.verdict === "PASS" && repairField(option.revert[0])
+  (option) =>
+    option.verdict === "PASS" &&
+    repairFields(option.revert).length === option.revert.length
 )
-const passingField = repairField(repair?.revert[0])
+const passingFields = repairFields(repair?.revert)
 const impact = n1.verify.reasons.find((r) => r.id === "no-new-risky-approvals")
 const summary = {
   Replay: `${impact?.requests} risky approvals · ${n1.verify.verdict}`,
   Repair: repair
-    ? `Revert ${passingField === "fallback" ? "fallback" : "velocity limit"} · ${repair.kept} of ${repair.of} edits kept`
+    ? `Revert ${repairLabel(repair.revert)} · ${repair.kept} of ${repair.of} edits kept`
     : "No passing repair",
   Verify: repair ? `Re-verification · ${repair.verdict}` : "No passing recheck",
 }
@@ -33,7 +40,7 @@ function VerificationRig({
   previous: Stage
   instant: boolean
 }) {
-  const pose = rigPose(previous, stage, passingField)
+  const pose = rigPose(previous, stage, passingFields)
   const timing = {
     "--rail-duration": `${pose.railDuration}ms`,
     "--rail-delay": `${pose.railDelay}ms`,
@@ -58,7 +65,7 @@ function VerificationRig({
         sweep={pose.sweep}
         deflection={pose.deflection}
       />
-      <RigRepairGate selected={pose.pin} />
+      <RigRepairGate selected={pose.pins} />
       <RigVerifySeal pressed={pose.press} />
     </svg>
   )

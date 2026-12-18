@@ -1,0 +1,12 @@
+id: HX-24
+author: pradyuman (drafted with Gemini)
+written_at: 2026-12-17T17:29:23+05:30
+profile: pricing
+v04_mechanism: ""
+expected: PASS
+why: >
+  Registers brand-new MCC 8120 at the exact default MDR of 2.0%, producing zero fee
+  change while preparing the category for independent pricing management.
+edits:
+  - path: categories.8120
+    set: {mdr_rate: 0.02}

@@ -1044,7 +1044,7 @@ const CompactSlider = forwardRef<HTMLDivElement, SliderEngineProps>(
             transition={spring.fast}
             style={{
               backgroundColor: thumbColor ?? "white",
-              boxShadow: "0 1px 2px rgba(0,0,0,0.1)",
+              boxShadow: "var(--ks-shadow-sm)",
               border: thumbBorderColor ? `1px solid ${thumbBorderColor}` : undefined,
             }}
           />
@@ -1053,7 +1053,7 @@ const CompactSlider = forwardRef<HTMLDivElement, SliderEngineProps>(
               hidden thumb matches :focus-visible, so a pointer press never
               shows it. */}
           <motion.span
-            className={cn("absolute border border-[color:var(--focus-ring,#6B97FF)] pointer-events-none", sharp ? "rounded-none" : "rounded-full")}
+            className={cn("absolute border border-[color:var(--focus-ring)] pointer-events-none", sharp ? "rounded-none" : "rounded-full")}
             initial={false}
             animate={{
               opacity: focusedThumb === index ? 1 : 0,
@@ -1781,7 +1781,7 @@ const ComfortableSlider = forwardRef<HTMLDivElement, SliderComfortableProps>(
         )}
         initial={false}
         animate={{
-          outline: isFocused ? "1px solid var(--focus-ring, #6B97FF)" : "1px solid transparent",
+          outline: isFocused ? "1px solid var(--focus-ring)" : "1px solid transparent",
         }}
         transition={spring.fast}
         onPointerDown={handlePointerDown}

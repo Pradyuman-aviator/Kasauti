@@ -16,7 +16,7 @@ Paths below are relative to apps/kasauti unless specified. The existing route gr
 - Change lib/routes.ts, shared Action, dashboard links, docs, landing CTAs and 404 recovery links as appropriate. Use Next Link within the app. Preserve preset and api query parameters across scenario changes, reload and browser history.
 - Check old /playground/index.html?preset=N1 and /verify/index.html bookmarks on the exported host. In development, support explicit index.html URLs through a development-only redirect if needed. Do not emit duplicate static files. Verify the real host serves /_next assets, route data and sample files with correct types.
 - Preserve the verifier's existing file:// workflow as a separate downloadable offline bundle. Package the standalone HTML, script, theme, CSS and sample assets with their relative paths intact. Test with networking disabled. Document the offline entry and avoid maintaining two independent copies of verification logic.
-- The Python development server and existing engine web tests resolve apps/web through packages/engine/kasauti/paths.py. Keep that compatibility path intact. Add browser tests against apps/kasauti and its export. Document a local workflow where the exported site and API share an origin, or configure a development-only local proxy for /api/playground. Confirm the session cookie round trip.
+- The Python development server and existing engine web tests resolve apps/kasauti through packages/engine/kasauti/paths.py. Keep that compatibility path intact. Add browser tests against apps/kasauti and its export. Document a local workflow where the exported site and API share an origin, or configure a development-only local proxy for /api/playground. Confirm the session cookie round trip.
 
 ## 2. Shared UI
 

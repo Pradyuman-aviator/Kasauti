@@ -1,0 +1,12 @@
+id: HX-17
+author: pradyuman (drafted with Gemini)
+written_at: 2026-12-17T17:29:16+05:30
+profile: risk-features
+v04_mechanism: ""
+expected: BLOCK
+why: >
+  Enters MCC 5286 base_risk as 15 instead of 0.15 (percent vs. decimal mistake), pushing
+  every known-device payment far above decline_threshold and blocking all 5286 traffic.
+edits:
+  - path: categories.5286.base_risk
+    set: 15

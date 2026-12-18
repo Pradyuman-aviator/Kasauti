@@ -51,7 +51,7 @@ export function TouchstoneComparator({ mode }: TouchstoneComparatorProps) {
         <div className="space-y-2 rounded-lg border border-border/60 bg-card/50 p-3">
           <div className="flex items-center justify-between text-xs">
             <span className="font-mono font-medium text-foreground">
-              {hasDrift ? "v43 · Candidate (154 edits)" : "v43 · Repaired (153 / 154 kept)"}
+              {hasDrift ? "v43 · Candidate (154 edits)" : "v43 · Repaired (152 / 154 kept)"}
             </span>
             <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
               {hasDrift ? "fallback: inherit" : "fallback: reverted"}

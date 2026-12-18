@@ -1,0 +1,12 @@
+id: HX-11
+author: pradyuman (drafted with Gemini)
+written_at: 2026-12-17T17:29:10+05:30
+profile: pricing
+v04_mechanism: ""
+expected: BLOCK
+why: >
+  Deletes MCC 5411 from pricing categories, causing price_quote to silently fall back to
+  default.mdr_rate (2.0%) and impose an unrequested +57 bps (+40%) fee hike.
+edits:
+  - path: categories.5411
+    delete: true

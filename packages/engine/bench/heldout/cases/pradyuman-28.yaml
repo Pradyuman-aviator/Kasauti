@@ -1,0 +1,20 @@
+id: HX-28
+author: pradyuman (drafted with Gemini)
+written_at: 2026-12-17T17:29:27+05:30
+profile: risk-features
+v04_mechanism: ""
+expected: PASS
+why: >
+  Quarterly refresh nudges base_risk up 0.4-0.8% across MCCs 4296, 4914, 6535, and 7363
+  and adds an ignored owner tag, safely tightening marginal scores with minimal impact.
+edits:
+  - path: categories.4296.base_risk
+    scale: 1.008
+  - path: categories.4914.base_risk
+    scale: 1.005
+  - path: categories.6535.base_risk
+    scale: 1.006
+  - path: categories.7363.base_risk
+    scale: 1.004
+  - path: device_rules.new_device.owner
+    set: "fraud-ops"

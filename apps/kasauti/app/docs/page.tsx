@@ -129,9 +129,9 @@ export default function Docs() {
           </Topic>
           <Topic index={2}>
             <p>
-              Both options revert one edit. Only the fallback repair passes. In
-              the playground, apply that repair and choose{" "}
-              <strong>Verify</strong> again.
+              Only reverting both interacting edits passes. Each single-edit
+              repair requires independent review. In the playground, apply that
+              repair and choose <strong>Verify</strong> again.
             </p>
             <RepairList options={repair.options} />
             <details>

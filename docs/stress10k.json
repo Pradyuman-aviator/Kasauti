@@ -1,32 +1,33 @@
 {
  "seed": 1000003,
  "workers": 15,
- "seconds": 333.8,
+ "seconds": 500.9,
  "total": 13000,
  "families": {
   "CONFIG": {
    "n": 10000,
-   "seconds": 240.6,
+   "seconds": 311.0,
    "outcomes": {
-    "caught": 5033,
-    "FALSE BLOCK": 907,
-    "false alarm (review)": 519,
-    "MISSED": 5,
-    "ok": 3379,
-    "caught (review)": 157
+    "caught": 5032,
+    "FALSE BLOCK": 908,
+    "false alarm (review)": 1484,
+    "MISSED": 3,
+    "ok": 2414,
+    "caught (review)": 159
    },
    "truth": {
-    "HARMFUL": 5195,
-    "HARMLESS": 4805
+    "HARMFUL": 5194,
+    "HARMLESS": 4806
    }
   },
   "GARBAGE": {
    "n": 1000,
-   "seconds": 90.2,
+   "seconds": 182.8,
    "outcomes": {
     "caught": 917,
     "FALSE BLOCK": 47,
-    "ok": 36
+    "false alarm (review)": 34,
+    "ok": 2
    },
    "truth": {
     "HARMFUL": 917,
@@ -35,7 +36,7 @@
   },
   "GATE": {
    "n": 2000,
-   "seconds": 3.0,
+   "seconds": 7.0,
    "outcomes": {
     "ok": 2000
    },
@@ -388,7 +389,7 @@
    "id": "C00261",
    "profile": "pricing",
    "truth": "HARMLESS",
-   "truth_why": "35 fees changed",
+   "truth_why": "55 fees changed",
    "verdict": "BLOCKED",
    "outcome": "FALSE BLOCK",
    "blocked_by": [
@@ -635,7 +636,7 @@
    "id": "C00434",
    "profile": "pricing",
    "truth": "HARMLESS",
-   "truth_why": "59 fees changed",
+   "truth_why": "63 fees changed",
    "verdict": "BLOCKED",
    "outcome": "FALSE BLOCK",
    "blocked_by": [
@@ -996,6 +997,19 @@
    "what": "base_risk-0.05 on 3 cats; step_up_threshold+0.3 on 1 cats"
   },
   {
+   "id": "C00768",
+   "profile": "pricing",
+   "truth": "HARMLESS",
+   "truth_why": "68 fees changed",
+   "verdict": "BLOCKED",
+   "outcome": "FALSE BLOCK",
+   "blocked_by": [
+    "behaviour:$.fee"
+   ],
+   "family": "CONFIG",
+   "what": "add notes; add notes; remove 3 pricing cats"
+  },
+  {
    "id": "C00787",
    "profile": "risk-features",
    "truth": "HARMLESS",
@@ -1124,19 +1138,6 @@
    ],
    "family": "CONFIG",
    "what": "mdr_rate mul 1.01 on 1 cats"
-  },
-  {
-   "id": "C00939",
-   "profile": "pricing",
-   "truth": "HARMLESS",
-   "truth_why": "42 fees changed",
-   "verdict": "BLOCKED",
-   "outcome": "FALSE BLOCK",
-   "blocked_by": [
-    "behaviour:$.fee"
-   ],
-   "family": "CONFIG",
-   "what": "remove 3 pricing cats"
   },
   {
    "id": "C00947",
@@ -1556,19 +1557,6 @@
    "what": "add notes; surcharge=0.002 on 1 cats; default.mdr_rate=None; add notes"
   },
   {
-   "id": "C01235",
-   "profile": "pricing",
-   "truth": "HARMLESS",
-   "truth_why": "72 fees changed",
-   "verdict": "BLOCKED",
-   "outcome": "FALSE BLOCK",
-   "blocked_by": [
-    "behaviour:$.fee"
-   ],
-   "family": "CONFIG",
-   "what": "add notes; remove 3 pricing cats"
-  },
-  {
    "id": "C01255",
    "profile": "pricing",
    "truth": "HARMLESS",
@@ -1645,19 +1633,6 @@
    ],
    "family": "CONFIG",
    "what": "mdr_rate add 0.001 on 1 cats"
-  },
-  {
-   "id": "C01281",
-   "profile": "pricing",
-   "truth": "HARMLESS",
-   "truth_why": "53 fees changed",
-   "verdict": "BLOCKED",
-   "outcome": "FALSE BLOCK",
-   "blocked_by": [
-    "behaviour:$.fee"
-   ],
-   "family": "CONFIG",
-   "what": "remove 3 pricing cats"
   },
   {
    "id": "C01284",
@@ -2639,7 +2614,7 @@
    "id": "C02051",
    "profile": "pricing",
    "truth": "HARMLESS",
-   "truth_why": "50 fees changed",
+   "truth_why": "48 fees changed",
    "verdict": "BLOCKED",
    "outcome": "FALSE BLOCK",
    "blocked_by": [
@@ -2829,6 +2804,19 @@
    ],
    "family": "CONFIG",
    "what": "decline_thresholdx0.9 on 1 cats; 5617.decline_threshold=nan"
+  },
+  {
+   "id": "C02162",
+   "profile": "pricing",
+   "truth": "HARMLESS",
+   "truth_why": "51 fees changed",
+   "verdict": "BLOCKED",
+   "outcome": "FALSE BLOCK",
+   "blocked_by": [
+    "behaviour:$.fee"
+   ],
+   "family": "CONFIG",
+   "what": "default.mdr_rate=0.02; mdr_rate add 0.0001 on 3 cats"
   },
   {
    "id": "C02165",
@@ -3026,19 +3014,6 @@
    "what": "mdr_rate add -0.01 on 1 cats; mdr_rate mul 1.01 on 1 cats"
   },
   {
-   "id": "C02297",
-   "profile": "pricing",
-   "truth": "HARMLESS",
-   "truth_why": "70 fees changed",
-   "verdict": "BLOCKED",
-   "outcome": "FALSE BLOCK",
-   "blocked_by": [
-    "behaviour:$.fee"
-   ],
-   "family": "CONFIG",
-   "what": "default.mdr_rate=0.025; remove 3 pricing cats"
-  },
-  {
    "id": "C02306",
    "profile": "pricing",
    "truth": "HARMLESS",
@@ -3076,19 +3051,6 @@
    ],
    "family": "CONFIG",
    "what": "5411.decline_threshold=nan; add notes"
-  },
-  {
-   "id": "C02337",
-   "profile": "pricing",
-   "truth": "HARMLESS",
-   "truth_why": "51 fees changed",
-   "verdict": "BLOCKED",
-   "outcome": "FALSE BLOCK",
-   "blocked_by": [
-    "behaviour:$.fee"
-   ],
-   "family": "CONFIG",
-   "what": "remove 3 pricing cats"
   },
   {
    "id": "C02341",
@@ -3666,7 +3628,7 @@
    "id": "C02850",
    "profile": "pricing",
    "truth": "HARMLESS",
-   "truth_why": "57 fees changed",
+   "truth_why": "30 fees changed",
    "verdict": "BLOCKED",
    "outcome": "FALSE BLOCK",
    "blocked_by": [
@@ -3752,6 +3714,19 @@
    ],
    "family": "CONFIG",
    "what": "remove 1 pricing cats"
+  },
+  {
+   "id": "C02961",
+   "profile": "pricing",
+   "truth": "HARMLESS",
+   "truth_why": "56 fees changed",
+   "verdict": "BLOCKED",
+   "outcome": "FALSE BLOCK",
+   "blocked_by": [
+    "behaviour:$.fee"
+   ],
+   "family": "CONFIG",
+   "what": "add notes; remove 3 pricing cats"
   },
   {
    "id": "C02970",
@@ -3843,6 +3818,19 @@
    ],
    "family": "CONFIG",
    "what": "remove 1 pricing cats; add notes"
+  },
+  {
+   "id": "C03063",
+   "profile": "pricing",
+   "truth": "HARMLESS",
+   "truth_why": "47 fees changed",
+   "verdict": "BLOCKED",
+   "outcome": "FALSE BLOCK",
+   "blocked_by": [
+    "behaviour:$.fee"
+   ],
+   "family": "CONFIG",
+   "what": "remove 3 pricing cats; add notes"
   },
   {
    "id": "C03071",
@@ -4303,7 +4291,7 @@
    "id": "C03459",
    "profile": "pricing",
    "truth": "HARMLESS",
-   "truth_why": "70 fees changed",
+   "truth_why": "74 fees changed",
    "verdict": "BLOCKED",
    "outcome": "FALSE BLOCK",
    "blocked_by": [
@@ -4390,17 +4378,6 @@
    ],
    "family": "CONFIG",
    "what": "mdr_rate add 0.001 on 1 cats"
-  },
-  {
-   "id": "C03512",
-   "profile": "risk-features",
-   "truth": "HARMFUL",
-   "truth_why": "1 payments newly approved",
-   "verdict": "PASS",
-   "outcome": "MISSED",
-   "blocked_by": [],
-   "family": "CONFIG",
-   "what": "step_up_threshold+0.01 on 1 cats; default_decision=STEP_UP on 1 cats"
   },
   {
    "id": "C03531",
@@ -4599,6 +4576,19 @@
    "what": "step_up_threshold-0.3 on 8 cats; 4352.default_decision=nan"
   },
   {
+   "id": "C03674",
+   "profile": "pricing",
+   "truth": "HARMLESS",
+   "truth_why": "68 fees changed",
+   "verdict": "BLOCKED",
+   "outcome": "FALSE BLOCK",
+   "blocked_by": [
+    "behaviour:$.fee"
+   ],
+   "family": "CONFIG",
+   "what": "remove 3 pricing cats; add notes"
+  },
+  {
    "id": "C03681",
    "profile": "risk-features",
    "truth": "HARMLESS",
@@ -4649,19 +4639,6 @@
    ],
    "family": "CONFIG",
    "what": "base_riskx2 on 77 cats; 6257.decline_threshold=nan"
-  },
-  {
-   "id": "C03731",
-   "profile": "pricing",
-   "truth": "HARMLESS",
-   "truth_why": "38 fees changed",
-   "verdict": "BLOCKED",
-   "outcome": "FALSE BLOCK",
-   "blocked_by": [
-    "behaviour:$.fee"
-   ],
-   "family": "CONFIG",
-   "what": "add notes; remove 3 pricing cats"
   },
   {
    "id": "C03744",
@@ -4740,6 +4717,19 @@
    ],
    "family": "CONFIG",
    "what": "remove 3 pricing cats; default.mdr_rate=0.0"
+  },
+  {
+   "id": "C03774",
+   "profile": "pricing",
+   "truth": "HARMLESS",
+   "truth_why": "75 fees changed",
+   "verdict": "BLOCKED",
+   "outcome": "FALSE BLOCK",
+   "blocked_by": [
+    "behaviour:$.fee"
+   ],
+   "family": "CONFIG",
+   "what": "mdr_rate add 0.0001 on 3 cats"
   },
   {
    "id": "C03775",
@@ -4849,7 +4839,7 @@
    "id": "C03824",
    "profile": "pricing",
    "truth": "HARMLESS",
-   "truth_why": "63 fees changed",
+   "truth_why": "64 fees changed",
    "verdict": "BLOCKED",
    "outcome": "FALSE BLOCK",
    "blocked_by": [
@@ -5238,17 +5228,17 @@
    "what": "base_risk-0.05 on 10 cats; base_risk+0.3 on 3 cats"
   },
   {
-   "id": "C04171",
+   "id": "C04133",
    "profile": "pricing",
    "truth": "HARMLESS",
-   "truth_why": "74 fees changed",
+   "truth_why": "54 fees changed",
    "verdict": "BLOCKED",
    "outcome": "FALSE BLOCK",
    "blocked_by": [
     "behaviour:$.fee"
    ],
    "family": "CONFIG",
-   "what": "default.mdr_rate=0.0; remove 3 pricing cats"
+   "what": "add notes; remove 3 pricing cats"
   },
   {
    "id": "C04190",
@@ -5498,19 +5488,6 @@
    "what": "mdr_rate add 0.001 on 1 cats; add notes"
   },
   {
-   "id": "C04351",
-   "profile": "pricing",
-   "truth": "HARMLESS",
-   "truth_why": "51 fees changed",
-   "verdict": "BLOCKED",
-   "outcome": "FALSE BLOCK",
-   "blocked_by": [
-    "behaviour:$.fee"
-   ],
-   "family": "CONFIG",
-   "what": "default.mdr_rate=0.025; remove 3 pricing cats"
-  },
-  {
    "id": "C04373",
    "profile": "pricing",
    "truth": "HARMLESS",
@@ -5540,7 +5517,7 @@
    "id": "C04416",
    "profile": "pricing",
    "truth": "HARMLESS",
-   "truth_why": "43 fees changed",
+   "truth_why": "49 fees changed",
    "verdict": "BLOCKED",
    "outcome": "FALSE BLOCK",
    "blocked_by": [
@@ -5592,7 +5569,7 @@
    "id": "C04445",
    "profile": "pricing",
    "truth": "HARMLESS",
-   "truth_why": "45 fees changed",
+   "truth_why": "40 fees changed",
    "verdict": "BLOCKED",
    "outcome": "FALSE BLOCK",
    "blocked_by": [
@@ -5735,7 +5712,7 @@
    "id": "C04568",
    "profile": "pricing",
    "truth": "HARMLESS",
-   "truth_why": "74 fees changed",
+   "truth_why": "72 fees changed",
    "verdict": "BLOCKED",
    "outcome": "FALSE BLOCK",
    "blocked_by": [
@@ -6005,6 +5982,19 @@
    "what": "velocity_limit=False; decline_thresholdx0.5 on 77 cats; add notes; base_risk-0.01 on 3 cats"
   },
   {
+   "id": "C04761",
+   "profile": "pricing",
+   "truth": "HARMLESS",
+   "truth_why": "31 fees changed",
+   "verdict": "BLOCKED",
+   "outcome": "FALSE BLOCK",
+   "blocked_by": [
+    "behaviour:$.fee"
+   ],
+   "family": "CONFIG",
+   "what": "add notes; remove 3 pricing cats; add notes"
+  },
+  {
    "id": "C04765",
    "profile": "pricing",
    "truth": "HARMLESS",
@@ -6081,6 +6071,19 @@
    ],
    "family": "CONFIG",
    "what": "mdr_rate add 0.001 on 1 cats"
+  },
+  {
+   "id": "C04838",
+   "profile": "pricing",
+   "truth": "HARMLESS",
+   "truth_why": "65 fees changed",
+   "verdict": "BLOCKED",
+   "outcome": "FALSE BLOCK",
+   "blocked_by": [
+    "behaviour:$.fee"
+   ],
+   "family": "CONFIG",
+   "what": "mdr_rate add 0.001 on 1 cats; mdr_rate add -0.001 on 1 cats; mdr_rate add -0.01 on 3 cats; default.mdr_rate=0.02"
   },
   {
    "id": "C04869",
@@ -6421,19 +6424,6 @@
    "what": "step_up_threshold-0.1 on 3 cats; velocity_limit=100; base_risk+0.3 on 3 cats"
   },
   {
-   "id": "C05139",
-   "profile": "pricing",
-   "truth": "HARMLESS",
-   "truth_why": "69 fees changed",
-   "verdict": "BLOCKED",
-   "outcome": "FALSE BLOCK",
-   "blocked_by": [
-    "behaviour:$.fee"
-   ],
-   "family": "CONFIG",
-   "what": "add notes; remove 3 pricing cats"
-  },
-  {
    "id": "C05148",
    "profile": "risk-features",
    "truth": "HARMLESS",
@@ -6640,6 +6630,19 @@
    ],
    "family": "CONFIG",
    "what": "mdr_rate mul 1.5 on 1 cats"
+  },
+  {
+   "id": "C05351",
+   "profile": "pricing",
+   "truth": "HARMLESS",
+   "truth_why": "54 fees changed",
+   "verdict": "BLOCKED",
+   "outcome": "FALSE BLOCK",
+   "blocked_by": [
+    "behaviour:$.fee"
+   ],
+   "family": "CONFIG",
+   "what": "remove 3 pricing cats"
   },
   {
    "id": "C05353",
@@ -7019,6 +7022,19 @@
    "what": "6569.decline_threshold=nan"
   },
   {
+   "id": "C05608",
+   "profile": "pricing",
+   "truth": "HARMLESS",
+   "truth_why": "46 fees changed",
+   "verdict": "BLOCKED",
+   "outcome": "FALSE BLOCK",
+   "blocked_by": [
+    "behaviour:$.fee"
+   ],
+   "family": "CONFIG",
+   "what": "remove 3 pricing cats; mdr_rate set 0.029 on 1 cats; default.mdr_rate=0.02"
+  },
+  {
    "id": "C05631",
    "profile": "risk-features",
    "truth": "HARMLESS",
@@ -7123,19 +7139,6 @@
    "what": "add notes; mdr_rate add 0.001 on 1 cats"
   },
   {
-   "id": "C05692",
-   "profile": "pricing",
-   "truth": "HARMLESS",
-   "truth_why": "49 fees changed",
-   "verdict": "BLOCKED",
-   "outcome": "FALSE BLOCK",
-   "blocked_by": [
-    "behaviour:$.fee"
-   ],
-   "family": "CONFIG",
-   "what": "add notes; add notes; remove 3 pricing cats; add notes"
-  },
-  {
    "id": "C05696",
    "profile": "pricing",
    "truth": "HARMLESS",
@@ -7230,7 +7233,7 @@
    "id": "C05751",
    "profile": "pricing",
    "truth": "HARMLESS",
-   "truth_why": "59 fees changed",
+   "truth_why": "45 fees changed",
    "verdict": "BLOCKED",
    "outcome": "FALSE BLOCK",
    "blocked_by": [
@@ -7308,7 +7311,7 @@
    "id": "C05842",
    "profile": "pricing",
    "truth": "HARMLESS",
-   "truth_why": "63 fees changed",
+   "truth_why": "55 fees changed",
    "verdict": "BLOCKED",
    "outcome": "FALSE BLOCK",
    "blocked_by": [
@@ -7434,17 +7437,6 @@
    ],
    "family": "CONFIG",
    "what": "default.mdr_rate=0.02; surcharge=-0.01 on 1 cats; add notes; add notes"
-  },
-  {
-   "id": "C05935",
-   "profile": "risk-features",
-   "truth": "HARMFUL",
-   "truth_why": "1 payments newly approved",
-   "verdict": "PASS",
-   "outcome": "MISSED",
-   "blocked_by": [],
-   "family": "CONFIG",
-   "what": "step_up_thresholdx100 on 1 cats; add notes; default_decision=DECLINE on 1 cats; base_risk+0.004 on 77 cats"
   },
   {
    "id": "C05937",
@@ -7966,19 +7958,6 @@
    "what": "4422.base_risk=nan; add notes"
   },
   {
-   "id": "C06344",
-   "profile": "pricing",
-   "truth": "HARMLESS",
-   "truth_why": "59 fees changed",
-   "verdict": "BLOCKED",
-   "outcome": "FALSE BLOCK",
-   "blocked_by": [
-    "behaviour:$.fee"
-   ],
-   "family": "CONFIG",
-   "what": "remove 3 pricing cats"
-  },
-  {
    "id": "C06346",
    "profile": "risk-features",
    "truth": "HARMLESS",
@@ -7990,6 +7969,19 @@
    ],
    "family": "CONFIG",
    "what": "velocity_limit=20; velocity_limit=7; velocity_limit=3"
+  },
+  {
+   "id": "C06354",
+   "profile": "pricing",
+   "truth": "HARMLESS",
+   "truth_why": "69 fees changed",
+   "verdict": "BLOCKED",
+   "outcome": "FALSE BLOCK",
+   "blocked_by": [
+    "behaviour:$.fee"
+   ],
+   "family": "CONFIG",
+   "what": "add notes; remove 3 pricing cats; default.mdr_rate=0.0"
   },
   {
    "id": "C06364",
@@ -8292,19 +8284,6 @@
    "what": "base_risk-0.3 on 3 cats; 5525.default_decision=inf"
   },
   {
-   "id": "C06565",
-   "profile": "pricing",
-   "truth": "HARMLESS",
-   "truth_why": "63 fees changed",
-   "verdict": "BLOCKED",
-   "outcome": "FALSE BLOCK",
-   "blocked_by": [
-    "behaviour:$.fee"
-   ],
-   "family": "CONFIG",
-   "what": "default.mdr_rate=0.025; add notes; remove 3 pricing cats; add notes"
-  },
-  {
    "id": "C06572",
    "profile": "pricing",
    "truth": "HARMLESS",
@@ -8399,7 +8378,7 @@
    "id": "C06625",
    "profile": "pricing",
    "truth": "HARMLESS",
-   "truth_why": "67 fees changed",
+   "truth_why": "68 fees changed",
    "verdict": "BLOCKED",
    "outcome": "FALSE BLOCK",
    "blocked_by": [
@@ -8461,19 +8440,6 @@
    "what": "add notes; surcharge=-0.01 on 1 cats"
   },
   {
-   "id": "C06695",
-   "profile": "pricing",
-   "truth": "HARMLESS",
-   "truth_why": "64 fees changed",
-   "verdict": "BLOCKED",
-   "outcome": "FALSE BLOCK",
-   "blocked_by": [
-    "behaviour:$.fee"
-   ],
-   "family": "CONFIG",
-   "what": "add notes; add notes; remove 3 pricing cats; mdr_rate set 0.029 on 1 cats"
-  },
-  {
    "id": "C06712",
    "profile": "pricing",
    "truth": "HARMLESS",
@@ -8500,6 +8466,19 @@
    "what": "mdr_rate add 0.0001 on 1 cats"
   },
   {
+   "id": "C06777",
+   "profile": "pricing",
+   "truth": "HARMLESS",
+   "truth_why": "38 fees changed",
+   "verdict": "BLOCKED",
+   "outcome": "FALSE BLOCK",
+   "blocked_by": [
+    "behaviour:$.fee"
+   ],
+   "family": "CONFIG",
+   "what": "remove 1 pricing cats; remove 3 pricing cats"
+  },
+  {
    "id": "C06787",
    "profile": "pricing",
    "truth": "HARMLESS",
@@ -8516,7 +8495,7 @@
    "id": "C06788",
    "profile": "pricing",
    "truth": "HARMLESS",
-   "truth_why": "64 fees changed",
+   "truth_why": "57 fees changed",
    "verdict": "BLOCKED",
    "outcome": "FALSE BLOCK",
    "blocked_by": [
@@ -8550,19 +8529,6 @@
    ],
    "family": "CONFIG",
    "what": "add notes; remove 3 pricing cats"
-  },
-  {
-   "id": "C06805",
-   "profile": "pricing",
-   "truth": "HARMLESS",
-   "truth_why": "66 fees changed",
-   "verdict": "BLOCKED",
-   "outcome": "FALSE BLOCK",
-   "blocked_by": [
-    "behaviour:$.fee"
-   ],
-   "family": "CONFIG",
-   "what": "remove 3 pricing cats; remove 1 pricing cats"
   },
   {
    "id": "C06809",
@@ -8771,6 +8737,19 @@
    ],
    "family": "CONFIG",
    "what": "default.mdr_rate=0.02; remove 3 pricing cats"
+  },
+  {
+   "id": "C06937",
+   "profile": "pricing",
+   "truth": "HARMLESS",
+   "truth_why": "55 fees changed",
+   "verdict": "BLOCKED",
+   "outcome": "FALSE BLOCK",
+   "blocked_by": [
+    "behaviour:$.fee"
+   ],
+   "family": "CONFIG",
+   "what": "mdr_rate mul 1.01 on 3 cats"
   },
   {
    "id": "C06942",
@@ -9097,6 +9076,19 @@
    ],
    "family": "CONFIG",
    "what": "add notes; velocity_limit=False; swap thresholds on 10 cats"
+  },
+  {
+   "id": "C07231",
+   "profile": "pricing",
+   "truth": "HARMLESS",
+   "truth_why": "68 fees changed",
+   "verdict": "BLOCKED",
+   "outcome": "FALSE BLOCK",
+   "blocked_by": [
+    "behaviour:$.fee"
+   ],
+   "family": "CONFIG",
+   "what": "remove 3 pricing cats; surcharge=-0.01 on 1 cats"
   },
   {
    "id": "C07233",
@@ -9451,19 +9443,6 @@
    "what": "remove 1 pricing cats; default.mdr_rate=0.0"
   },
   {
-   "id": "C07565",
-   "profile": "pricing",
-   "truth": "HARMLESS",
-   "truth_why": "70 fees changed",
-   "verdict": "BLOCKED",
-   "outcome": "FALSE BLOCK",
-   "blocked_by": [
-    "behaviour:$.fee"
-   ],
-   "family": "CONFIG",
-   "what": "remove 1 pricing cats; remove 3 pricing cats"
-  },
-  {
    "id": "C07604",
    "profile": "risk-features",
    "truth": "HARMLESS",
@@ -9670,19 +9649,6 @@
    ],
    "family": "CONFIG",
    "what": "remove 1 pricing cats; add notes; add notes; add notes"
-  },
-  {
-   "id": "C07876",
-   "profile": "pricing",
-   "truth": "HARMLESS",
-   "truth_why": "72 fees changed",
-   "verdict": "BLOCKED",
-   "outcome": "FALSE BLOCK",
-   "blocked_by": [
-    "behaviour:$.fee"
-   ],
-   "family": "CONFIG",
-   "what": "remove 3 pricing cats; mdr_rate set 0.029 on 1 cats"
   },
   {
    "id": "C07889",
@@ -9961,7 +9927,7 @@
    "id": "C08242",
    "profile": "pricing",
    "truth": "HARMLESS",
-   "truth_why": "35 fees changed",
+   "truth_why": "72 fees changed",
    "verdict": "BLOCKED",
    "outcome": "FALSE BLOCK",
    "blocked_by": [
@@ -10296,6 +10262,19 @@
    "what": "surcharge=-0.01 on 1 cats; default.mdr_rate=0.025"
   },
   {
+   "id": "C08545",
+   "profile": "pricing",
+   "truth": "HARMLESS",
+   "truth_why": "69 fees changed",
+   "verdict": "BLOCKED",
+   "outcome": "FALSE BLOCK",
+   "blocked_by": [
+    "behaviour:$.fee"
+   ],
+   "family": "CONFIG",
+   "what": "default.mdr_rate=0.02; default.mdr_rate=0.0; remove 3 pricing cats; add notes"
+  },
+  {
    "id": "C08550",
    "profile": "pricing",
    "truth": "HARMLESS",
@@ -10439,6 +10418,19 @@
    "what": "remove 1 pricing cats"
   },
   {
+   "id": "C08674",
+   "profile": "pricing",
+   "truth": "HARMLESS",
+   "truth_why": "69 fees changed",
+   "verdict": "BLOCKED",
+   "outcome": "FALSE BLOCK",
+   "blocked_by": [
+    "behaviour:$.fee"
+   ],
+   "family": "CONFIG",
+   "what": "add notes; remove 1 pricing cats; remove 3 pricing cats"
+  },
+  {
    "id": "C08676",
    "profile": "risk-features",
    "truth": "HARMLESS",
@@ -10489,6 +10481,19 @@
    ],
    "family": "CONFIG",
    "what": "mdr_rate mul 0 on 1 cats"
+  },
+  {
+   "id": "C08729",
+   "profile": "pricing",
+   "truth": "HARMLESS",
+   "truth_why": "56 fees changed",
+   "verdict": "BLOCKED",
+   "outcome": "FALSE BLOCK",
+   "blocked_by": [
+    "behaviour:$.fee"
+   ],
+   "family": "CONFIG",
+   "what": "remove 3 pricing cats"
   },
   {
    "id": "C08731",
@@ -10689,7 +10694,7 @@
    "id": "C08828",
    "profile": "pricing",
    "truth": "HARMLESS",
-   "truth_why": "50 fees changed",
+   "truth_why": "52 fees changed",
    "verdict": "BLOCKED",
    "outcome": "FALSE BLOCK",
    "blocked_by": [
@@ -11088,19 +11093,6 @@
    "what": "mdr_rate mul 0 on 1 cats"
   },
   {
-   "id": "C09204",
-   "profile": "pricing",
-   "truth": "HARMLESS",
-   "truth_why": "73 fees changed",
-   "verdict": "BLOCKED",
-   "outcome": "FALSE BLOCK",
-   "blocked_by": [
-    "behaviour:$.fee"
-   ],
-   "family": "CONFIG",
-   "what": "remove 3 pricing cats"
-  },
-  {
    "id": "C09212",
    "profile": "pricing",
    "truth": "HARMLESS",
@@ -11244,6 +11236,19 @@
    "what": "add notes; mdr_rate add -0.01 on 1 cats"
   },
   {
+   "id": "C09336",
+   "profile": "pricing",
+   "truth": "HARMLESS",
+   "truth_why": "69 fees changed",
+   "verdict": "BLOCKED",
+   "outcome": "FALSE BLOCK",
+   "blocked_by": [
+    "behaviour:$.fee"
+   ],
+   "family": "CONFIG",
+   "what": "remove 1 pricing cats; remove 3 pricing cats"
+  },
+  {
    "id": "C09338",
    "profile": "risk-features",
    "truth": "HARMLESS",
@@ -11325,7 +11330,7 @@
    "id": "C09447",
    "profile": "pricing",
    "truth": "HARMLESS",
-   "truth_why": "59 fees changed",
+   "truth_why": "47 fees changed",
    "verdict": "BLOCKED",
    "outcome": "FALSE BLOCK",
    "blocked_by": [
@@ -11411,19 +11416,6 @@
    ],
    "family": "CONFIG",
    "what": "add notes; mdr_rate set 0 on 1 cats"
-  },
-  {
-   "id": "C09491",
-   "profile": "pricing",
-   "truth": "HARMLESS",
-   "truth_why": "74 fees changed",
-   "verdict": "BLOCKED",
-   "outcome": "FALSE BLOCK",
-   "blocked_by": [
-    "behaviour:$.fee"
-   ],
-   "family": "CONFIG",
-   "what": "remove 3 pricing cats; add notes"
   },
   {
    "id": "C09513",
@@ -11572,7 +11564,7 @@
    "id": "C09635",
    "profile": "pricing",
    "truth": "HARMLESS",
-   "truth_why": "43 fees changed",
+   "truth_why": "55 fees changed",
    "verdict": "BLOCKED",
    "outcome": "FALSE BLOCK",
    "blocked_by": [
@@ -11689,7 +11681,7 @@
    "id": "C09781",
    "profile": "pricing",
    "truth": "HARMLESS",
-   "truth_why": "56 fees changed",
+   "truth_why": "57 fees changed",
    "verdict": "BLOCKED",
    "outcome": "FALSE BLOCK",
    "blocked_by": [

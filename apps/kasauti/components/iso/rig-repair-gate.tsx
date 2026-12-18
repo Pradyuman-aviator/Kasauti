@@ -3,7 +3,7 @@ import { iso } from "./iso-math"
 
 import type { RepairField } from "./rig-motion"
 
-export function RigRepairGate({ selected }: { selected: RepairField | null }) {
+export function RigRepairGate({ selected }: { selected: RepairField[] }) {
   const gx = 166
   const pins = [
     { dx: 8, dy: 64, field: "velocity_limit_per_hour" },
@@ -23,7 +23,7 @@ export function RigRepairGate({ selected }: { selected: RepairField | null }) {
 
       {/* The stem scales from its socket with exactly the same timing as the pin. */}
       {pins.map(({ dx, dy, field }) => {
-        const raised = field !== null && field === selected
+        const raised = field !== null && selected.includes(field)
         const base = iso(gx + dx + 4, dy + 4, 52)
         const lift = base.y - iso(gx + dx + 4, dy + 4, 74).y
         return (

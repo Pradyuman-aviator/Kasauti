@@ -1,0 +1,30 @@
+{
+ "label": "MEASURED",
+ "test_app": "nh00n0v",
+ "extension": "AWS.AppConfig.DeploymentNotificationsToEventBridge",
+ "function": "kasauti-TamperAlertFunction-Qp4iITsFMclU",
+ "association": "yxuossf",
+ "deleted_at": "2026-12-17T11:39:05+00:00",
+ "result": "ALERTED",
+ "alert": {
+  "log_time": "2026-12-17T11:39:36+00:00",
+  "delay_s": 31.0,
+  "alert": {
+   "kasauti": "ALERT",
+   "state": "GATE_TAMPER",
+   "control": "appconfig extension or deployment strategy",
+   "event": "DeleteExtensionAssociation",
+   "succeeded": true,
+   "error": null,
+   "who": "arn:aws:iam::<account-id>:user/pradyuman",
+   "source_ip": "<masked>",
+   "time": "2026-12-17T11:39:06Z",
+   "region": "ap-south-1",
+   "request": {
+    "extensionAssociationId": "yxuossf"
+   },
+   "event_id": "c999a1a6-dd34-40ca-a40a-81c09184616c"
+  }
+ },
+ "cleanup": "test application deleted"
+}

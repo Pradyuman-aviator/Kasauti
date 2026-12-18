@@ -46,9 +46,9 @@ def test_web_root_prefers_lambda_bundle_then_build_then_public(tmp_path, monkeyp
     monkeypatch.setattr(paths, "ENGINE", engine)
     monkeypatch.setattr(paths, "WEB_APP", web_app)
     assert paths.web_root() == web_app / "public"
-    (web_app / "dist").mkdir()
-    (web_app / "dist" / "index.html").write_text("x", encoding="utf-8")
-    assert paths.web_root() == web_app / "dist"
+    (web_app / "out").mkdir()
+    (web_app / "out" / "index.html").write_text("x", encoding="utf-8")
+    assert paths.web_root() == web_app / "out"
     (engine / "web").mkdir(parents=True)
     assert paths.web_root() == engine / "web"
 

@@ -139,10 +139,11 @@ def test_extract_for_openssl_writes_pae_and_der(tmp_path):
 
 
 def test_verify_page_static_safety():
-    verify_dir = SAMPLE_DIR.parent
-    html = (verify_dir / "index.html").read_text(encoding="utf-8")
-    js = (verify_dir / "verify.js").read_text(encoding="utf-8")
-    css = (verify_dir / "verify.css").read_text(encoding="utf-8")
+    features = WEB_APP / "dashboard" / "features"
+    html = (WEB_APP / "app" / "(dashboard)" / "verify" / "page.tsx").read_text(encoding="utf-8")
+    js = "".join(path.read_text(encoding="utf-8") for path in (features / "verify").glob("*.ts*"))
+    css = (features / "tools.css").read_text(encoding="utf-8")
+    assert "verifyEnvelope" in js and "crypto.subtle.verify" in js
 
     for forbidden in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "new Function"):
         assert forbidden not in js
@@ -150,28 +151,13 @@ def test_verify_page_static_safety():
     assert "@import" not in css
 
 
-@pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
+@pytest.mark.skipif(shutil.which("bun") is None, reason="Bun not installed")
 def test_webcrypto_der_to_p1363_and_sample_verification():
-    verify_js = (SAMPLE_DIR.parent / "verify.js").as_posix()
+    verify_js = (WEB_APP / "dashboard" / "features" / "verify" / "crypto.ts").as_posix()
     sample_dir = SAMPLE_DIR.as_posix()
     script = f"""
 const fs = require("fs");
-const vm = require("vm");
-const noop = () => ({{}});
-const fakeEl = () => ({{
-  value: "", textContent: "", hidden: false, className: "",
-  append: noop, replaceChildren: noop, addEventListener: noop, setAttribute: noop,
-}});
-const sandbox = {{
-  location: {{ protocol: "http:" }},
-  document: {{ getElementById: () => fakeEl(), createElement: () => fakeEl(), createTextNode: (t) => t, head: {{ append: noop }} }},
-  window: {{}},
-  crypto: globalThis.crypto,
-  TextEncoder, TextDecoder, atob, Uint8Array, Array, JSON, Date, Number, Error, Promise,
-}};
-vm.runInNewContext(fs.readFileSync({verify_js!r}, "utf8"), sandbox);
-const api = sandbox.window.kasautiVerify;
-
+const api = require({verify_js!r});
 (async () => {{
   const pem = fs.readFileSync("{sample_dir}/public_key.pem", "utf8");
   const env = JSON.parse(fs.readFileSync("{sample_dir}/envelope.json", "utf8"));
@@ -204,6 +190,6 @@ const api = sandbox.window.kasautiVerify;
   }}
 }})().catch((err) => {{ console.error(err); process.exit(1); }});
 """
-    res = subprocess.run(["node", "-e", script], capture_output=True, text=True)
+    res = subprocess.run(["bun", "-e", script], capture_output=True, text=True)
     assert res.returncode == 0, res.stdout + res.stderr
 

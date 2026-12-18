@@ -109,9 +109,7 @@ function Walkthrough() {
         visual={<ReplayDiffPanel />}
       >
         <p>
-          Both repairs keep {repair.kept} of {repair.of} edits. Restoring the
-          fallback rule passes verification. Restoring the velocity limit leaves
-          decisions that need independent review.
+          Restoring both the fallback and velocity rules keeps {repair.kept} of {repair.of} edits and passes verification. Restoring either rule alone requires independent review.
         </p>
         <Action variant="outline" href={demo}>
           Try the repair

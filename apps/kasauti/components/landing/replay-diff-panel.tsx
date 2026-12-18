@@ -1,7 +1,7 @@
 "use client"
 import { useSelection } from "@/components/iso/use-selection"
 import { Button } from "@/dashboard-ui/button"
-import { repairField } from "@/components/iso/rig-motion"
+import { repairFields, repairLabel } from "@/components/iso/rig-motion"
 import n1 from "@/public/data/n1.json"
 import { InstrumentPanel } from "./instrument"
 
@@ -12,7 +12,7 @@ export function ReplayDiffPanel() {
     <InstrumentPanel
       instant={instant}
       kind="repair"
-      selected={repairField(option?.revert[0])}
+      selected={repairFields(option?.revert)}
       status={
         <>
           {option
@@ -28,8 +28,7 @@ export function ReplayDiffPanel() {
           aria-pressed={selected === i}
           onClick={(event) => select(i, event)}
         >
-          Revert{" "}
-          {revert[0].endsWith(".fallback") ? "fallback" : "velocity limit"}
+          Revert {repairLabel(revert)}
         </Button>
       ))}
       <Button

@@ -104,7 +104,7 @@ On this page           Developer guide
 | --- | --- | --- |
 | first-run | Run N1 | Put the browser demo first. Offer the verified repository command in a copyable shell block. Identify the working directory and prerequisites. Show the expected blocked result below the action. |
 | verdicts | Explain the decision | Show baseline v42, candidate v43 and the decline-to-approve transition. Show 37 of 2,000 requests for that rule. Explain the separate review-required transition. Link directly to N1. |
-| repairs | Choose a repair | Compare fallback and velocity-limit reversions side by side, stacked on phones. Both retain 153 of 154 edits. One passes and the other requires review. Include the re-verification action and a link to the recorded result. |
+| repairs | Choose a repair | Compare fallback and velocity-limit reversions side by side, stacked on phones. Reverting both keeps 152 of 154 edits and passes. Each single revert requires review. Include the re-verification action and a link to the recorded result. |
 | attestation | Check the proof | Show how to load valid and tampered samples. State both expected outcomes. Reuse status components and link to the browser verifier. Keep cryptographic detail expandable. |
 | enforcement | Follow an AWS decision | Describe the broker check and independent AppConfig enforcement. Connect each step to recorded AWS evidence. Finish with the next practical action. |
 
@@ -129,7 +129,7 @@ N1 · Risky payment approvals          Blocked    Inspect evidence
 v42 → v43                              Recorded simulated traffic
 
 Replay impact                         Passing repair
-37 / 2,000 requests                    153 / 154 edits kept
+37 / 2,000 requests                    152 / 154 edits kept
 1.85% declined → approved              1 edit reverted
 
 Recorded scenarios                    Verdict         Evidence
@@ -184,11 +184,11 @@ S6  Empty cleanup selector             Blocked         Inspect
 - [ ] Test 320, 375, 390, 768, 1024, 1280, 1440 and 1920px in both themes. Include 200% zoom, long names and reduced motion.
 - [ ] No page overflow. No sideways reading for primary evidence or scenario comparisons. Deliberate code scrolling remains keyboard accessible.
 - [ ] Verify all docs anchors from a cold load, on scroll and on back navigation. Confirm that copy actions give visible and announced feedback.
-- [ ] Follow the guide through N1, both repair outcomes, valid and tampered verification and AWS records. Check all navigation destinations in development and the exported site.
+- [ ] Follow the guide through N1, all repair options, valid and tampered verification and AWS records. Check all navigation destinations in development and the exported site.
 - [ ] Test all dashboard scenarios, refresh, errors, focus return, collapsed navigation and mobile sheets with keyboard and touch.
 - [ ] Check normal text contrast at 4.5:1 and meaningful graphics and controls at 3:1. Verify status interpretation without color. Run axe and manual focus checks.
 - [ ] Confirm solid glyphs across default, active, hover, pressed, copied, disabled and error states. No icon-only action lacks a name.
-- [ ] Compare displayed counts against fixtures and benchmark sources. Confirm 153/154 renders as 99.4% to one decimal. Preserve simulation labels.
+- [ ] Compare displayed counts against fixtures and benchmark sources. Confirm 152/154 renders as 98.7% to one decimal. Preserve simulation labels.
 - [ ] Run TypeScript, targeted ESLint, production export and browser regression checks. Measure docs and dashboard separately with the same compressed server and profile. Aim for LCP under 2.5s and CLS under 0.1. Report measured results and environment.
 - [ ] Inspect shipped JS. Keep Recharts out of guide routes, import only needed glyphs and avoid continuously running animation loops.
 
