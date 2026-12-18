@@ -79,7 +79,7 @@ Held-out results, written after the rules freeze by people who did not write the
 
 ## AWS services used
 
-AppConfig (environments, profiles, deployment strategies, `PRE_START_DEPLOYMENT` extension), Step Functions, Lambda (including Function URLs for the broker and the public site), KMS (asymmetric signing), DynamoDB (locks, intents, action states), S3 (evidence), EventBridge Scheduler (reconciler), IAM (broker-only deploy policy), CloudFormation, Amazon Bedrock (Claude, advisory verdict summaries only).
+AppConfig (environments, profiles, deployment strategies, `PRE_START_DEPLOYMENT` extension), Step Functions, Lambda (including Function URLs for the broker and the public site), KMS (asymmetric signing), DynamoDB (locks, intents, action states), S3 (evidence), EventBridge Scheduler (reconciler), IAM (broker-only deploy policy), CloudFormation, Amazon Bedrock (Ministral 3B, optional second review and summaries).
 
 ## AI tools used
 
@@ -90,6 +90,8 @@ AppConfig (environments, profiles, deployment strategies, `PRE_START_DEPLOYMENT`
 
 The verdicts are deterministic: no language model makes or influences a block/pass decision.
 
-Inside the product, Claude on Amazon Bedrock writes an optional plain-English summary of a verdict for reviewers. It is labelled "AI summary, not evidence". It sees only the evidence record. Any summary that contains a number not in the record is discarded. A failure leaves the verdict untouched.
+An optional Ministral 3B review can request human approval for a PASS. Code validates the response and its citations before changing the route. An escalation ends at NeedsReview without automatic signing. Other verdicts and repairs stay unchanged. We tested the routing locally with a fake client and ran live Bedrock inference on simulated traffic.
+
+Inside the product, Ministral on Amazon Bedrock selects measured facts for an optional plain-English summary of a verdict for reviewers. It is labelled "AI summary, not evidence". It sees only the evidence record. Any summary that contains a number not in the record is discarded. A failure leaves the verdict untouched.
 
 Claude on Bedrock can also draft candidate contract rules (`kasauti draft-rules`). Each draft is replayed against recorded traffic. It is rejected if any known-good version breaks it, and otherwise scored on how many requests of known-bad versions it catches. A draft never blocks anything by itself: a person must add it to the contract.

@@ -1,6 +1,6 @@
 # Plan: LLM second review after the engine, plus a better summary
 
-**Status:** plan, not implemented. Owner: whoever picks it up. Est. 1 day including tests.
+**Status** Original proposal. See the [implementation notes](llm-review-implementation.md) for current behavior and verification scope.
 
 ## Goal
 

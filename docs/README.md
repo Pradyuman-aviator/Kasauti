@@ -1,5 +1,8 @@
 # docs/
 
+- [Remaining work for the second review and dashboard](remaining-work-plan.md)
+- [Show Bedrock second reviews in the Next.js dashboard](nextjs-review-plan.md)
+- [LLM second review implementation plan](llm-review-implementation.md)
 - [claims.md](claims.md): every claim with its label (MEASURED / ESTIMATED / SIMULATED) and evidence
 - [bench.md](bench.md) / bench.json: benchmark on the development set
 - heldout.md / heldout.json: held-out results, written by `python -m bench.heldout_run` after the rules freeze

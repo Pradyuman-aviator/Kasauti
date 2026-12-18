@@ -148,9 +148,23 @@ Follow the [infrastructure guide](packages/infra/README.md) for AWS credentials,
 
 A passing verdict covers the requests, contracts and tests exercised. Unseen behavior can still fail. All payment traffic and money in the demos are simulated.
 
-Claude on Amazon Bedrock can summarize verdicts and draft candidate rules. A person must adopt a rule before it can affect enforcement. The model has no role in verdicts, repairs or signing.
+Stage 1 uses Ministral 3B through Amazon Bedrock Mantle for second reviews and evidence summaries. Rule drafting remains a separate opt-in CLI command. A person must adopt a rule before it can affect enforcement. An optional second review can send a PASS to a human. The engine retains its original verdict. The reviewer cannot unblock a change, choose a repair or sign anything.
 
 With AWS credentials and Bedrock model access, try `bun run kasauti draft-rules N1 --blind --model <bedrock-model-id>`. The recorded tests used a fake model client.
+
+### Try a second review
+
+See the [remaining work plan](docs/remaining-work-plan.md) for grounding fixes, automatic publication and rollout checks.
+
+Open **Dashboard → Inspect AWS review** to see a recorded staging run. Select **Explore an escalation example** to see the separate simulated PASS escalation. Both views use static data. To review a real local run, use the following commands from `packages/engine` with the AWS extra installed and an accessible Bedrock model in `KASAUTI_REVIEW_MODEL`. The optional `--explain` flag adds a second model call. Both calls can incur charges.
+
+```sh
+export KASAUTI_REVIEW_MODEL=mistral.ministral-3-3b-instruct
+python -m kasauti.cli demo N2 --json > /tmp/kasauti-run.json
+python -m kasauti.cli review /tmp/kasauti-run.json --explain --json > /tmp/kasauti-review.json
+```
+
+Open the review JSON in Evidence. Files stay in the browser. Try the [sanitized live staging export](docs/aws-evidence/ministral-stage1-20261218.json). This run forced human review. Citation and number checks cannot validate every natural-language claim. The review’s reference to rate limits was unsupported. Missing model configuration produces an `unavailable` review and exit code 2. The public playground never invokes this reviewer. See [Stage 1 configuration](packages/infra/README.md#optional-second-review).
 
 <details>
 <summary>Implementation status, local tests and AWS coverage</summary>
@@ -178,7 +192,8 @@ With AWS credentials and Bedrock model access, try `bun run kasauti draft-rules 
 | Real-incident reproductions I01-I18 ([docs/incidents.md](docs/incidents.md)) | 15 caught (2 partly), I16 sent to review, 2 documented misses |
 | Stress suites: 13,000 parallel, 1,000 generated, 90 hand-written, 106 gate attacks | [Stress results](#stress-tests) |
 | Evidence dashboard | Static dashboard over real local runs |
-| Plain-English verdict summary (Claude on Amazon Bedrock), advisory only | Implemented. Runs in the AWS Step Functions path after Verify. It reads only the record, rejects any summary with a number not in the record, and fails soft. It is not used for the verdict, repair or signing. Model access is not yet enabled on the team account, so the step currently returns `unavailable` and the verdict is unchanged |
+| Second review of Stage 1 verdicts | Implemented and tested with a fake model client. A validated concern can escalate PASS to REVIEW_REQUIRED before signing. New stacks default to review off. Live Ministral 3B testing on simulated traffic accepted a PASS review and rejected a BLOCKED review containing an unsupported percentage. |
+| Plain-English verdict summary (Ministral on Amazon Bedrock), advisory only | Implemented. Runs in the AWS Step Functions path after Review. It reads only the record, rejects any summary with a number not in the record, and fails soft. It is not used for the verdict, repair or signing. Ministral selects statements from the replay record. Code supplies the headline and next action. Live synthetic PASS and BLOCKED summaries passed validation. |
 | Contract-rule drafting (Claude on Bedrock, `kasauti draft-rules N1 [--blind]`) | Implemented, tested locally with a fake model client. Each draft must hold on every replay under known-good versions and is scored on known-bad ones. Passing drafts are PROPOSED T3 rules and a contract snippet. A drafted rule cannot be enforced directly: it blocks only after a person adds it to the contract. No run against the real model yet (model access pending) |
 | AWS Config rules, Lambda code signing, break-glass flow, policy compiler conflict checks | Designed, not implemented |
 
