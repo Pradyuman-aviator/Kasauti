@@ -1,0 +1,89 @@
+{
+  "run_id": "run_8213a255633d",
+  "engine_verdict": "REVIEW_REQUIRED",
+  "verdict": "REVIEW_REQUIRED",
+  "review": {
+    "model": "mistral.ministral-3-3b-instruct",
+    "label": "AI second review, not evidence",
+    "status": "ok",
+    "usage": {
+      "input_tokens": 378,
+      "output_tokens": 251
+    },
+    "steps": [
+      {
+        "topic": "change",
+        "text": "No edits were made to the configuration replay, but the policy was weakened after proposal (policy-weakened-after-proposal).",
+        "cites": [
+          "policy-weakened-after-proposal"
+        ]
+      },
+      {
+        "topic": "coverage",
+        "text": "All 60 replayed requests were exercised, though none were targeted for rate limits.",
+        "cites": [
+          "requests"
+        ]
+      },
+      {
+        "topic": "impact",
+        "text": "No violation was reported; the review flag indicates a policy change requiring further assessment.",
+        "cites": [
+          "policy-weakened-after-proposal"
+        ]
+      },
+      {
+        "topic": "evidence",
+        "text": "The verdict is REVIEW_REQUIRED, with no concrete gap or unresolved material concern in the record.",
+        "cites": [
+          "policy-weakened-after-proposal"
+        ]
+      }
+    ],
+    "decision": "agree",
+    "concerns": []
+  },
+  "explanation": {
+    "result": {
+      "label": "AI summary, not evidence: the verdict, reasons and counts in the record are the evidence.",
+      "model": "mistral.ministral-3-3b-instruct",
+      "status": "ok",
+      "usage": {
+        "input_tokens": 279,
+        "output_tokens": 66
+      },
+      "summary": {
+        "what_changed_in_behaviour": "The engine flagged policy-weakened-after-proposal.",
+        "who_is_affected": "No affected request count recorded.",
+        "likely_cause": "Unknown",
+        "headline": "REVIEW_REQUIRED: Obtain human approval before signing.",
+        "suggested_next_step": "Obtain human approval before signing.",
+        "steps": [
+          {
+            "topic": "change",
+            "text": "No edit details recorded."
+          },
+          {
+            "topic": "replay",
+            "text": "The engine flagged policy-weakened-after-proposal."
+          },
+          {
+            "topic": "affected",
+            "text": "No affected request count recorded."
+          },
+          {
+            "topic": "next_action",
+            "text": "Obtain human approval before signing."
+          }
+        ]
+      }
+    }
+  },
+  "smoke_test": {
+    "traffic": "SIMULATED",
+    "requests": 60,
+    "forced_review": true,
+    "attestation_issued": false,
+    "limitation": "The AI coverage text mentions rate limits without evidence. The policy reason was injected by force_review for this staging test."
+  }
+}

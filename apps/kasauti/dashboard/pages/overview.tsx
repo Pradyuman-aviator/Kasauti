@@ -1,3 +1,4 @@
+import { ReviewCard } from "@/dashboard/features/evidence/review-card"
 import Link from "next/link"
 import { ArrowRight } from "@/lib/icons"
 import { Action } from "@/components/shared/navigation"
@@ -70,6 +71,7 @@ export default function Overview() {
           </div>
         </CardContent>
       </Card>
+      <ReviewCard />
       <OverviewChart />
       <Card>
         <CardHeader>

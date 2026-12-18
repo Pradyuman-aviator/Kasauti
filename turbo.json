@@ -16,6 +16,10 @@
                  "$TURBO_ROOT$/apps/web/public/**", "$TURBO_ROOT$/docs/**"],
       "outputs": []
     },
+    "@kasauti/site#test": {
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/docs/aws-evidence/ministral-stage1-20261218.json"],
+      "outputs": []
+    },
     "test": {
       "outputs": []
     },

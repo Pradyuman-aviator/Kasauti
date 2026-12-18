@@ -1,3 +1,4 @@
+import { ReviewCard } from "@/dashboard/features/evidence/review-card"
 import {
   EvidenceBadges,
   VerdictBadge,
@@ -54,6 +55,7 @@ export default function AwsEvidence() {
         title="AWS evidence"
         description="Follow recorded decisions from replay to enforcement on AWS."
       />
+      <ReviewCard />
       <Card>
         <CardHeader>
           <CardTitle>Deployment decisions</CardTitle>

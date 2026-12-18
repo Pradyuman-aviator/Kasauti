@@ -1,4 +1,6 @@
 "use client"
+import { featuredReview } from "../evidence/review-record"
+import { reviewFor } from "@/lib/routes"
 import Script from "next/script"
 import { useSearchParams } from "next/navigation"
 import { useCallback, useEffect, useState, useRef } from "react"
@@ -362,6 +364,17 @@ function Workbench({
                 void run(false, value)
               }}
             />
+          )}
+          {result && (
+            <p>
+              <a
+                className="underline underline-offset-4"
+                href={reviewFor(featuredReview.id)}
+              >
+                See a recorded AWS review
+              </a>{" "}
+              · Separate staging run with simulated traffic
+            </p>
           )}
           {catalog.limits && (
             <p>
