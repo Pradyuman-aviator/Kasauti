@@ -40,3 +40,4 @@ next-env.d.ts
 
 # Public key fixture for the in-browser attestation verifier
 !public/verify/sample/public_key.pem
+/public/verify/offline.html

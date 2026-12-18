@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="512" height="512" role="img" aria-labelledby="title">
+  <title id="title">Kasauti</title>
+  <defs>
+    <linearGradient id="rim" x2=".28" y2="1">
+      <stop stop-color="#bcbcbc"/>
+      <stop offset=".48" stop-color="#595959"/>
+      <stop offset="1" stop-color="#313131"/>
+    </linearGradient>
+    <linearGradient id="face" x2=".4" y2="1">
+      <stop stop-color="#303030"/>
+      <stop offset=".7" stop-color="#191919"/>
+      <stop offset="1" stop-color="#111"/>
+    </linearGradient>
+    <linearGradient id="metal" x2=".2" y2="1">
+      <stop stop-color="white"/>
+      <stop offset=".55" stop-color="#fafafa"/>
+      <stop offset="1" stop-color="#dedede"/>
+    </linearGradient>
+    <path id="mark" d="M31 27H50V58L78 27H102L69 63L103 98H77L50 69V98H31Z"/>
+    <g id="bolt">
+      <circle r="5" fill="#080808" stroke="#555" stroke-width=".7"/>
+      <circle r="3.6" fill="url(#rim)"/>
+      <path d="M-2.6-.7H2.6V.7H-2.6Z" fill="#171717" transform="rotate(-42)"/>
+    </g>
+    <g id="scale" fill="#888">
+      <path d="M36 13h1v5h-1zm6 0h1v3h-1zm6 0h1v3h-1zm6 0h1v3h-1zm6 0h1v3h-1z"/>
+      <path d="M63 12h2v7h-2z" fill="#eee"/>
+      <path d="M67 13h1v3h-1zm6 0h1v3h-1zm6 0h1v3h-1zm6 0h1v3h-1zm6 0h1v5h-1z"/>
+    </g>
+  </defs>
+  <rect x="1" y="1" width="126" height="126" rx="29" fill="url(#rim)" stroke="#777" stroke-width="1.5"/>
+  <rect x="3" y="3" width="122" height="122" rx="27" fill="#080808"/>
+  <rect x="5" y="5" width="118" height="117" rx="25" fill="url(#face)" stroke="#474747"/>
+  <use href="#bolt" x="19" y="19"/>
+  <use href="#bolt" transform="translate(109 19) rotate(85)"/>
+  <use href="#bolt" transform="translate(19 109) rotate(85)"/>
+  <use href="#bolt" x="109" y="109"/>
+  <use href="#scale"/>
+  <use href="#scale" transform="rotate(180 64 64)"/>
+  <use href="#mark" y="5" fill="#080808" stroke="#080808" stroke-width="3" stroke-linejoin="round"/>
+  <use href="#mark" y="4" fill="#7a7a7a"/>
+  <path fill="#999" d="M31 98h19v4H31zm46 0h26v4H77zM102 27v4L69 67v-4z"/>
+  <use href="#mark" fill="url(#metal)" stroke="white" stroke-width=".8" stroke-linejoin="round"/>
+</svg>

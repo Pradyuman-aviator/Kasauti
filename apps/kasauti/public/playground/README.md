@@ -5,18 +5,15 @@ verify it, block it, repair it, sign it and deploy it, or refuse. It calls the r
 through the playground API (`kasauti/playground/`). All payment traffic is SIMULATED; the
 counts the page shows are MEASURED on that traffic.
 
-Plain HTML, CSS and JavaScript: no build step, no frameworks, no CDNs or web fonts.
+## Run the dashboard locally
 
-## Run it locally
-
-After `bun install` and `bun run setup`, from `packages/engine`:
+After `bun install` and `bun run setup`, start the simulated API in one terminal from the repository root.
 
 ```sh
-node scripts/py.mjs -m kasauti.playground.dev
+(cd packages/engine && node scripts/py.mjs -m kasauti.playground.dev)
 ```
 
-Then open <http://127.0.0.1:8787/playground/>. The dev server binds to 127.0.0.1 only and
-serves this page plus the API at `/api/playground/*` on the same origin.
+In a second terminal run `bun run --cwd apps/kasauti dev`. Open [Playground](http://localhost:3000/playground/?preset=N1) in the dashboard. Next.js forwards local API calls to port 8787. The exported Lambda site handles them on the same origin.
 
 ## What a judge does (under 2 minutes)
 
@@ -29,7 +26,7 @@ serves this page plus the API at `/api/playground/*` on the same origin.
    loads the repaired config into the editor.
 4. **Sign & deploy**. The server verifies again, signs an attestation for a PASS, and deploys through
    the broker. The page shows the attestation and each stage (verify, attest, broker, Stage 2, deployed)
-   or the refusal. S6 is a scope check and shows an authorized-versus-effect bar instead.
+   or the refusal. S6 is a scope check and shows an authorized and actual effect bar instead.
 
 ## Pointing it at a hosted API
 
@@ -41,21 +38,6 @@ The API base is resolved in this order:
 
 Requests are sent with credentials, because the API keeps a signed anonymous session cookie for
 rate limiting. For a cross-origin deployment, set `KASAUTI_PLAYGROUND_ORIGIN` on the Lambda to the
-exact origin that serves this page. The page's Content-Security-Policy allows `connect-src` to any
-`https:` origin and to `127.0.0.1` and `localhost`.
+exact origin that serves this page. An external API requires confirmation before loading scenarios. The deployed host must also allow that connection in its content security policy. The default Lambda policy restricts connections to the same origin.
 
-## Errors the page handles
-
-| Response | What the judge sees |
-| --- | --- |
-| invalid JSON in the editor | caught before sending, with line and column |
-| 400 | the server's validation message under the editor |
-| 429 | "Rate limited, try again in N s" with a countdown; buttons re-enable after it |
-| 503 | the kill-switch or daily-cap message |
-| network failure | where the page tried to reach the API, and how to start it locally |
-
-## Safety
-
-Server and user values are only ever written with `textContent` and `createElement`; there is no
-HTML string building and no evaluation of code. `tests/unit/test_playground_web.py` checks this and
-that the dev server serves the page and the presets API.
+Invalid JSON stays in the editor. When the server rate-limits a request, the controls use the retry delay supplied by the API. A deployment test always needs an explicit click.

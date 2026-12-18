@@ -133,86 +133,57 @@
     --color-background: var(--background);
   @keyframes sf-reveal-start {
   from {
-    --sf-start: 1;
-        }
+    --sf-start: 1;}
   to {
-    --sf-start: 0;
-        }
-    }
+    --sf-start: 0;}}
   @keyframes sf-reveal-end {
   from {
-    --sf-end: 0;
-        }
+    --sf-end: 0;}
   to {
-    --sf-end: 1;
-        }
-    }
+    --sf-end: 1;}}
   @keyframes sf-divider-start {
   from {
-    opacity: 0;
-        }
+    opacity: 0;}
   to {
-    opacity: 1;
-        }
-    }
+    opacity: 1;}}
   @keyframes sf-divider-end {
   from {
-    opacity: 1;
-        }
+    opacity: 1;}
   to {
-    opacity: 0;
-        }
-    }
+    opacity: 0;}}
   @keyframes reveal-preset {
   from {
     opacity: 0;
-    transform: translateY(var(--reveal-distance, 0px)) scale(var(--reveal-scale, 1));
-        }
-    }
+    transform: translateY(var(--reveal-distance, 0px)) scale(var(--reveal-scale, 1));}}
   @keyframes reveal-out {
   to {
-    opacity: 0;
-        }
-    }
+    opacity: 0;}}
   @keyframes reveal-skeleton-in {
   from {
-    opacity: 0;
-        }
-    }
+    opacity: 0;}}
   @keyframes reveal-pulse {
   50% {
-    opacity: 0.5;
-        }
-    }
+    opacity: 0.5;}}
   @keyframes reveal-leave {
   to {
     opacity: 0;
-    transform: translateY(calc(var(--reveal-distance, 0px) * -1)) scale(var(--reveal-scale, 1));
-        }
-    }
+    transform: translateY(calc(var(--reveal-distance, 0px) * -1)) scale(var(--reveal-scale, 1));}}
   @keyframes shimmer {
   0% {
-    background-position: 0% 0;
-        }
+    background-position: 0% 0;}
   100% {
-    background-position: 100% 0;
-        }
-    }
+    background-position: 100% 0;}}
   @keyframes spinner-turn {
   to {
-    transform: rotate(360deg);
-        }
-    }
+    transform: rotate(360deg);}}
   @keyframes spinner-breathe {
   0%, 100% {
     stroke-dasharray: 0.01 49.99;
-    stroke-dashoffset: -25;
-        }
+    stroke-dashoffset: -25;}
   50% {
     stroke-dasharray: 26 24;
-    stroke-dashoffset: -12;
-        }
-    }
+    stroke-dashoffset: -12;}}
+  --color-line: color-mix(in oklab, var(--border) 64%, var(--background))
 }
 
 :root {
@@ -231,10 +202,10 @@
     --muted-foreground: oklch(0.556 0 0);
     --accent: oklch(0.97 0 0);
     --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
+    --destructive: var(--ks-blocked);
     --border: oklch(0.922 0 0);
     --input: oklch(0.922 0 0);
-    --ring: oklch(0.708 0 0);
+    --ring: var(--ks-quiet);
     --chart-1: oklch(0.87 0 0);
     --chart-2: oklch(0.556 0 0);
     --chart-3: oklch(0.439 0 0);
@@ -242,8 +213,8 @@
     --chart-5: oklch(0.269 0 0);
     --sidebar: oklch(0.985 0 0);
     --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
+    --sidebar-primary: var(--ks-ink);
+    --sidebar-primary-foreground: var(--ks-panel);
     --sidebar-accent: oklch(0.97 0 0);
     --sidebar-accent-foreground: oklch(0.205 0 0);
     --sidebar-border: oklch(0.922 0 0);
@@ -268,9 +239,9 @@
     --hover: rgb(0 0 0 / 0.04);
     --active: rgb(0 0 0 / 0.07);
     --selected: #D4D4D4;
-    --destructive-light: #FEF2F2;
+    --destructive-light: var(--ks-blocked-bg);
     --overlay: 0 0 0;
-    --fluid-accent: #6B97FF;
+    --fluid-accent: var(--ks-accent);
     --focus-ring: var(--fluid-accent);
     --tint: rgb(0 0 0 / 0.08);
     --tint-hover: rgb(0 0 0 / 0.065);
@@ -303,9 +274,9 @@
     --lh-micro: 14px;
     --fs-micro-compact: 10px;
     --lh-micro-compact: 12px;
-    --info: #3B82F6;
-    --success: #22C55E;
-    --warning: #F59E0B;
+    --info: var(--ks-ink);
+    --success: var(--ks-pass);
+    --warning: var(--ks-review);
     --checker-a: #bbbbbb;
     --checker-b: #ffffff;
 }
@@ -325,10 +296,10 @@
     --muted-foreground: oklch(0.708 0 0);
     --accent: oklch(0.269 0 0);
     --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
+    --destructive: var(--ks-blocked);
     --border: oklch(1 0 0 / 10%);
     --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
+    --ring: var(--ks-quiet);
     --chart-1: oklch(0.87 0 0);
     --chart-2: oklch(0.556 0 0);
     --chart-3: oklch(0.439 0 0);
@@ -336,8 +307,8 @@
     --chart-5: oklch(0.269 0 0);
     --sidebar: oklch(0.205 0 0);
     --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
+    --sidebar-primary: var(--ks-ink);
+    --sidebar-primary-foreground: var(--ks-panel);
     --sidebar-accent: oklch(0.269 0 0);
     --sidebar-accent-foreground: oklch(0.985 0 0);
     --sidebar-border: oklch(1 0 0 / 10%);
@@ -369,26 +340,26 @@
     --hover: rgb(255 255 255 / 0.06);
     --active: rgb(255 255 255 / 0.1);
     --selected: #525252;
-    --destructive-light: #450A0A;
+    --destructive-light: var(--ks-blocked-bg);
     --overlay: 255 255 255;
     --tint: rgb(255 255 255 / 0.25);
     --tint-hover: rgb(255 255 255 / 0.2);
-    --info: #93C5FD;
-    --success: #86EFAC;
-    --warning: #FCD34D;
+    --info: var(--ks-ink);
+    --success: var(--ks-pass);
+    --warning: var(--ks-review);
     --checker-a: #1f1f1f;
     --checker-b: #2a2a2a;
 }
 
 @layer base {
   ::selection {
-    background-color: color-mix(in oklab, var(--fluid-accent, #6B97FF) 25%, transparent);
+    background-color: color-mix(in oklab, var(--fluid-accent) 25%, transparent);
     }
   .dark ::selection {
-    background-color: color-mix(in oklab, var(--fluid-accent, #6B97FF) 40%, transparent);
+    background-color: color-mix(in oklab, var(--fluid-accent) 25%, transparent);
     }
   :focus-visible {
-    outline: 1px solid var(--focus-ring, #6B97FF);
+    outline: 1px solid var(--focus-ring);
     outline-offset: 2px;
     border-radius: var(--shape-input-radius, 8px);
     }
@@ -995,3 +966,17 @@
   .scrollbar-hide::-webkit-scrollbar {
     display: none;
 }
+
+@utility screen-line-top {
+    @apply relative before:absolute before:top-0 before:left-[-100vw] before:-z-1 before:h-px before:w-[200vw] before:bg-line;}
+
+@utility screen-line-bottom {
+    @apply relative after:absolute after:bottom-0 after:left-[-100vw] after:-z-1 after:h-px after:w-[200vw] after:bg-line;}
+  @property --sf-start {
+    syntax: "<number>";
+    inherits: false;
+    initial-value: 1;}
+  @property --sf-end {
+    syntax: "<number>";
+    inherits: false;
+    initial-value: 1;}

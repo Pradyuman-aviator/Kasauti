@@ -1,7 +1,10 @@
+import { site, pages } from "@/lib/seo";
 import type { Metadata } from "next";
 import { Inter, Geist_Mono } from "next/font/google";
 
 import "./globals.css";
+import "@/components/iso/rig-motion.css";
+import "../public/kasauti-theme.css";
 import "@/components/landing/landing.css";
 import { Providers } from "@/components/providers";
 
@@ -12,8 +15,9 @@ const inter = Inter({ subsets: ["latin"], axes: ["opsz"], variable: "--font-sans
 const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono" });
 
 export const metadata: Metadata = {
-  title: { default: "Kasauti — Verify config changes before deployment", template: "%s · Kasauti" },
-  description: "Replay a proposed configuration change, inspect its impact, and verify a repair before AWS AppConfig deployment.",
+  metadataBase: site,
+  title: { default: pages.home[1], template: "%s · Kasauti" },
+  description: pages.home[2],
 };
 
 export default function RootLayout({
@@ -26,11 +30,7 @@ export default function RootLayout({
       lang="en"
       suppressHydrationWarning
       className={`${inter.variable} ${mono.variable} font-sans antialiased`}
-      // The accent (Blue): focus rings, the switch track and every other
-      // accented detail read --fluid-accent. Change it here.
-      style={{ "--fluid-accent": "#6B97FF" } as React.CSSProperties}
     >
-      <head><link rel="stylesheet" href="/kasauti-theme.css" /></head>
       <body>
         <Providers>{children}</Providers>
       </body>

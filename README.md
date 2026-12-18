@@ -1,110 +1,75 @@
 # Kasauti (कसौटी)
 
-**Kasauti tests what a configuration change will *do* before it reaches production, proposes the smallest correction when it fails, signs the evidence, and refuses AWS AppConfig deployments that lack it.**
+**Kasauti replays requests against a proposed configuration change and blocks AWS AppConfig deployments that violate a contract.** In the simulated Chillar Pay demo, every request returned HTTP 200. Yet 37 of 2,000 payment decisions changed from decline to approve. Kasauti traced the failures to two interacting edits. Reverting one kept 153 of 154 edits and passed replay.
 
-A *kasauti* is the touchstone used to test gold. Built for WeMakeDevs Winter Hacks (17–20 Dec 2026) on AWS.
+[Try the playground](https://3rckvefrfdnfbuon65dh45c3ea0ubldj.lambda-url.ap-south-1.on.aws/) · [Run locally](#run-locally) · [Inspect AWS evidence](#aws-deployment-evidence) · [View benchmarks](#benchmarks) · [Status](#status)
 
-**Try it live (real engine on AWS Lambda, SIMULATED traffic):** https://3rckvefrfdnfbuon65dh45c3ea0ubldj.lambda-url.ap-south-1.on.aws/  
-Playground API: `https://3rckvefrfdnfbuon65dh45c3ea0ubldj.lambda-url.ap-south-1.on.aws/api/playground/presets`. Rate limited; signs with a separate playground key that the real gate never trusts.
+The rate-limited playground runs the engine on AWS Lambda with simulated traffic. Its separate signing key is never trusted by the deployment gate. [Browse API presets](https://3rckvefrfdnfbuon65dh45c3ea0ubldj.lambda-url.ap-south-1.on.aws/api/playground/presets).
 
-## The problem in one example (SIMULATED)
+A *kasauti* is a touchstone used to test gold. Built for WeMakeDevs Winter Hacks, 17–20 December 2026.
 
-A generator (standing in for an AI agent) pushes Chillar Pay's daily `risk-features` refresh: **154 edits**, all plausible. JSON Schema passes. No exception. Every response is HTTP 200.
+## Run locally
 
-Two of the edits interact: `velocity_limit_per_hour: 6 → 0` (the code reads 0 as "no limit") and `fallback: step_up → inherit` (the merchant default is APPROVE). Together they **approve risky payments from brand-new devices**. Each edit alone is harmless or already authorized.
+From the repository root, use [Bun](https://bun.sh) (pinned to 1.4.5), Node.js and Python 3.10+ with virtual environment support. This demo needs no AWS credentials.
 
-```
-$ bun run kasauti demo N1
-== N1 silent approval: risk-features v42 -> v43 (SIMULATED traffic): BLOCKED
-  [BLOCKED] contract no-new-risky-approvals violated on 37 of 2000 recorded requests
-  [BLOCKED] $.decision DECLINE -> APPROVE: 37 of 2000 replayed. critical-field change that is not permitted
-== Corrective repair
-  cause: 2 interacting edit(s): device_rules.new_device.fallback, device_rules.new_device.velocity_limit_per_hour
-  repair 1: revert ...fallback -> kept 153 of 154, re-verified: PASS
-  repair 2: revert ...velocity_limit_per_hour -> kept 153 of 154, re-verified: REVIEW_REQUIRED
-  guarantee: minimum among repairs consistent with the failures found
+```bash
+bun install
+bun run setup
+bun run kasauti demo N1
 ```
 
-Then the repaired version is signed with KMS, deployed through the broker, and **AppConfig refuses anything that wasn't verified**: a one-byte tamper, a staging attestation used for prod, an `AllAtOnce` rollout the attestation didn't cover, or a direct `StartDeployment` that skips the broker.
+**Expect `BLOCKED`.** The proposed refresh passes JSON Schema validation. But setting `velocity_limit_per_hour` from `6` to `0` removes the limit, and changing `fallback` from `step_up` to `inherit` selects the merchant default of `APPROVE`. Together they allow risky payments from new devices.
 
-## Proven on real AWS (ap-south-1)
+| Configuration | Replay verdict | What happened |
+|---|---|---|
+| All 154 edits | `BLOCKED` | 37 requests violated `no-new-risky-approvals`. |
+| Revert only `fallback` | `PASS` | The other 153 edits passed verification. |
+| Revert only `velocity_limit_per_hour` | `REVIEW_REQUIRED` | 185 decisions changed from step-up to approve. This intended change needs independent authorization. |
 
-The same story, end to end, against real AppConfig, Step Functions, KMS and Lambda ([evidence](docs/aws-evidence/)):
-
-1. Baseline v13: verified in Step Functions → signed by KMS → deployed through the broker → accepted by the Stage 2 extension → **COMPLETE**.
-2. The generator's 154-edit v43: **BLOCKED** against the live baseline; repair keeps **153 of 154**.
-3. The repaired version: **PASS** → signed → broker → Stage 2 → **COMPLETE**.
-4. A tampered version deployed directly by an admin: **refused** by Stage 2 (`No attestation for sha256:...` in CloudWatch; AppConfig shows `Unhandled error` and fails closed).
-5. The attested version with `AllAtOnce`: **refused** by the broker.
-6. A developer role trying the same direct deploy: **AccessDenied** by IAM before AppConfig is even reached.
-7. The reconciler checks every 5 minutes that the gate is still attached (`GATE_PRESENT`) and alerts if it is removed.
-8. Runtime scope guard: the cleanup job can't write the inventory (`AccessDenied`). When the Cloudflare-shaped empty plan reaches it anyway, **0 of 149** cancellations go through. The verified plan cancels exactly its 9 remaining targets; a re-enabled target is skipped, a new match is refused, a second run stops at the shared budget, and a revoked grant is refused ([evidence](docs/aws-evidence/scope-guard-20261217.md)).
-
-Details: [docs/aws-evidence/iam-gate-and-stage2-20261217.md](docs/aws-evidence/iam-gate-and-stage2-20261217.md).
-
-## Stress tested (MEASURED on SIMULATED traffic)
-
-Ground truth comes from an independent business-rule oracle on different, larger traffic, not from Kasauti's own contracts. Misses and false blocks are listed in each report.
-
-| Suite | Result |
-|---|---|
-| [13,000-scenario parallel run](docs/stress10k.md): 10,000 random config changes, 1,000 garbage-JSON configs, 2,000 randomized gate attacks (rerun after the 3 bugs its first run found were fixed) | 5,190 of 5,195 harmful stopped, **5 missed** (each 1 payment in 1,500); 907 of 4,805 harmless wrongly blocked (deliberate policy, broken down in the report); gate **2,000/2,000, 0 wrong ALLOW**; **0 engine crashes** |
-| [1,000 generated scenarios](docs/fuzz1000.md) (seed 4242, made after every fix, never used for tuning) | 531 of 532 harmful stopped (506 blocked, 25 to review), **1 missed**; 75 of 468 harmless wrongly blocked; **0 engine crashes** |
-| [90 hand-written scenarios](docs/stress.md): behaviour, malformed configs, engine edge cases | 47/47 harmful blocked, 0 crashes, 15/15 engine cases as specified (development set: these drove the fixes) |
-| 106 attacks on the gate (`python -m bench.stress_gate`): forged/tampered signatures, statement binding, intent replay and races, storage, AWS errors | 106/106: 0 wrong ALLOW, 0 crashes |
-| Earlier 1,000 (seed 2026), before neighbourhood probing | 15 missed: [kept as found](docs/fuzz1000-seed2026-before-probing.md) |
-
-The stress suites found 13 engine and 30 gate failure paths (crashes, wrong allows, misses), all fixed with regression tests. The main cost is false blocks (16%), mostly from deliberate policy: any undeclared price change needs an intent, and tightening more than 5% of a request class needs an authorization.
+Both repairs change just one field. Kasauti checks each candidate again. The minimum repair applies only to failures the checks found.
 
 ## How it works
 
-```
- change ─▶ Stage 1 VERIFY (Step Functions)
-             replay recorded requests under the old and new config, under every live code version
-             compare decisions, fees, writes and side effects against human-owned contracts
-             sequences · fault plans · mixed versions · generated counterexamples · scope · references
-             BLOCKED ─▶ corrective repair (conflicts + minimum-weight hitting set, each option fully re-verified)
-             PASS ─▶ ATTEST: in-toto statement in a DSSE envelope, signed by KMS (ECDSA P-256)
- deploy ─▶ BROKER (IAM denies StartDeployment to every other role): attestation, strategy, lock, action states
-        ─▶ Stage 2 ENFORCE: AppConfig PRE_START_DEPLOYMENT extension re-checks the attestation and the broker intent
- incident ─▶ INVESTIGATE: replay matrix ─▶ verdict ─▶ replay-proven rollback target ─▶ recovery verified with enough traffic
+Stage 1 replays the same requests under the old and proposed configurations for each live code version. It checks decisions, fees, writes and side effects against human-owned contracts. The local N1 demo ends with repair verification. The AWS deployment path continues through signing and enforcement.
+
+```mermaid
+flowchart TD
+    A[Proposed change] --> V{Stage 1 replay}
+    V -->|BLOCKED| R[Propose repair]
+    R --> V
+    V -->|REVIEW_REQUIRED| H[Await independent authorization]
+    H -->|Authorized| V
+    V -->|PASS| S[Sign evidence with KMS]
+    S --> B{Broker checks}
+    B -->|Accepted| G{Stage 2 AppConfig check}
+    B -->|Rejected| X[Stop deployment]
+    G -->|Rejected| X
+    G -->|Accepted| D[Start rollout]
 ```
 
-## Status (honest; nothing is "Implemented" without a test or AWS evidence)
+The broker checks the signed evidence, rollout strategy and deployment lock. Before rollout, the AppConfig `PRE_START_DEPLOYMENT` extension checks the attestation and broker intent again.
 
-| Area | Status |
+## AWS deployment evidence
+
+In the [recorded AWS runs](docs/aws-evidence/) in `ap-south-1`, the 154-edit change was blocked. The [repaired version](docs/aws-evidence/run-20261217-135848.json) passed verification, received a KMS signature and completed deployment. The payment traffic was simulated.
+
+| Test | Observed result |
 |---|---|
-| Behaviour replay, contracts, invariants, verdicts | Implemented, tested locally |
-| Corrective repair (N1 keeps 153 of 154; N13 keeps 59 of 60, checked by brute force) | Implemented, tested locally |
-| Attestations (in-toto/DSSE, KMS signer, offline verifier) | Implemented; signed with KMS in AWS |
-| Stage 1 Verify as a Step Functions workflow | Implemented; runs in AWS (ap-south-1) |
-| Stage 2 AppConfig extension | Implemented; refuses unverified deployments in AWS, fails closed |
-| Deployment broker (strategy binding, intents, lock, reconciliation) | Implemented; refuses `AllAtOnce` in AWS; reconciliation tested locally |
-| Scope analysis (dedupe, bulk, wildcard/selector, cascades) and runtime scope guard (S6, N9, N16) | Implemented; the scope guard runs in AWS with KMS-signed scope grants, a transactional budget and conditional writes ([evidence](docs/aws-evidence/scope-guard-20261217.md)). The independent-approver flow for scope is local only |
-| Cross-config contracts, incompatibility facts, change-set planner (N6, N7) | Implemented, tested locally |
-| Weighted blast radius (N17) | Implemented, tested locally |
-| Sequences (N18), fault plans (N19), mixed versions (N20), decay (N21), references (N23) | Implemented, tested locally |
-| Generated counterexamples (N14), policy API with independent authorization (N22) | Implemented, tested locally |
-| Rule tiers T0-T3 and lifecycle (promotion criteria, T1 override, audited weakening, provisional lapse), attestation gate pinned to the policy digest (`kasauti demo N22`) | Implemented, tested locally; policy compiler conflict checks not yet |
-| Static T0/T1 checks for risk-features and bot-features (S1 BLOCKED before replay) | Implemented, tested locally; only risk-features has an AppConfig validator in AWS |
-| Investigate and rollback (S4, S5, S9, S11, N25) | Implemented, tested locally |
-| Outage reproductions, SIMULATED toy scale (S1, S2, S3, S7, S8, N3, N4, N5, N10, N11), replay under every live code version, budget comparator | Implemented, tested locally |
-| Replay sandbox (VPC with DNS off and no egress, fork per request) | Implemented; runs in AWS, 18/18 replays identical to local ([evidence](docs/validation/sandbox-families.md)) |
-| Capture layer (wrapper, recorder, clock/uuid/random tape, pseudonymizer, boto3 calls taped via botocore event hooks) | Implemented and tested locally; replayed AWS calls never reach the network. Raw urllib3 traffic is not taped, and captures are of SIMULATED traffic |
-| Gate integrity: IAM deny for non-broker roles, `GATE_REMOVED` alert every 5 min | Implemented; MEASURED in AWS |
-| Real-incident reproductions I01-I18 ([docs/incidents.md](docs/incidents.md)) | 15 caught (2 partly), 3 documented misses |
-| Stress suites: 13,000 parallel, 1,000 generated, 90 hand-written, 106 gate attacks | See "Stress tested" above |
-| Evidence dashboard | Static dashboard over real local runs |
-| Plain-English verdict summary (Claude on Amazon Bedrock), advisory only | Implemented; runs in the AWS Step Functions path after Verify. It reads only the record, rejects any summary with a number not in the record, and fails soft. It is not used for the verdict, repair or signing. Model access is not yet enabled on the team account, so the step currently returns `unavailable` and the verdict is unchanged |
-| Contract-rule drafting (Claude on Bedrock, `kasauti draft-rules N1 [--blind]`) | Implemented, tested locally with a fake model client. Each draft must hold on every replay under known-good versions and is scored on known-bad ones. Passing drafts are PROPOSED T3 rules and a contract snippet. A drafted rule cannot be enforced directly: it blocks only after a person adds it to the contract. No run against the real model yet (model access pending) |
-| AWS Config rules, Lambda code signing, break-glass flow, policy compiler conflict checks | Designed, not implemented |
-| Everything else in the design doc | Designed, not implemented |
+| [Developer attempts a direct deployment](docs/aws-evidence/iam-gate-and-stage2-20261217.md) | IAM denied `StartDeployment`. |
+| [Admin submits tampered bytes](docs/aws-evidence/iam-gate-and-stage2-20261217.md) | Stage 2 refused the version because its digest had no attestation. |
+| [Request an uncovered rollout strategy](docs/aws-evidence/run-20261217-135848.json) | The broker refused `AllAtOnce`. |
+| [Run cleanup with an empty plan](docs/aws-evidence/scope-guard-20261217.md) | The runtime guard allowed 0 of 149 cancellations. The verified plan cancelled its 9 remaining targets. |
 
-Every claim and its evidence: [docs/claims.md](docs/claims.md).
+See the [initial AWS probes](docs/aws-evidence/iam-and-extension-probes-20261217.md) for the isolated extension and IAM experiments.
 
-## Benchmark (development set, SIMULATED traffic)
+## Benchmarks
 
-From [docs/bench.md](docs/bench.md) (`python -m bench.harness`, seed 0; 10 seeds, ablations and component baselines in the file). 140 mutations of the risk-features config; ground truth replays a separate 3,000-request set.
+On the [development benchmark](docs/bench.md), each gate saw 200 simulated requests. A separate 3,000-request replay classified 42 changes as harmful and 98 as harmless. Kasauti blocked all 42 harmful changes and **also blocked 8 harmless changes**.
+
+<details>
+<summary>Compare all seven approaches on seed 0</summary>
+
+The first three result columns come from replay. The last column estimates wrong decisions during a simulated rollout. For alarm-based rollback, a block means the alarm fired after rollout began.
 
 | Gate | Harmful changes blocked | 95% CI | Harmless changes blocked | SIMULATED wrong decisions served |
 |---|---|---|---|---|
@@ -116,72 +81,126 @@ From [docs/bench.md](docs/bench.md) (`python -m bench.harness`, seed 0; 10 seeds
 | Alarm-based rollback (20%/min, 2% error alarm) | 10/42 | 12-39% | 0/98 | 1312 |
 | **Kasauti** | **42/42** | **92-100%** | **8/98** | **0** |
 
-Over 10 seeds Kasauti blocks 434/434 harmful mutations (pooled 95% CI 99.2-100%). The alarm never fires on HTTP-200 wrong decisions, so it stops only crashes.
+Across [10 seeds](docs/bench.md), Kasauti blocked 434 of 434 harmful changes and 66 of 966 harmless changes. The error-rate alarm missed incorrect decisions returned with HTTP 200.
 
-All 8 "harmless" changes Kasauti blocked are mutations we built as harmful that the demo contract's invariants don't cover; zero blocks on changes built as benign. Held-out results will be reported separately and first.
+In the [N17 sampling experiment](docs/bench.md), the raw fraction of changed requests overestimated the impact by 10.86 percentage points on average. Weighting reduced the mean bias to −0.07 percentage points. The weighted 95% interval covered the true rate in 9 of 10 seeds.
 
-**Blast radius honesty (N17, 10 seeds):** the naive "changed / replayed" fraction from a targeted corpus is off by **+10.9 percentage points** on average; the weighted estimate from the estimation sample is off by **−0.07 pp**, and its 95% interval contained the true rate in 9 of 10 seeds.
+</details>
 
-## Try it
+### Stress tests
 
-Needs [bun](https://bun.sh) 1.4+ and Python 3.10+. From a fresh clone:
+These results measure simulated traffic against an independent business-rule oracle. A review pauses deployment for a decision.
 
-```bash
-bun install           # JS deps for every workspace
-bun run setup         # Python venv in packages/engine/.venv + engine install (once)
-bun run check         # ruff, pytest, tsc, vitest, cfn-lint (Turborepo, cached)
-bun run dev           # dashboard at http://localhost:5173
-bun run build         # dashboard build + Lambda bundle
-bun run data          # regenerate the dashboard's N1/N2/S6 records from real engine runs
-```
+| Suite | Harmful blocked | Sent to review (harmful) | Harmful missed | Harmless blocked |
+|---|---:|---:|---:|---:|
+| [10,000 random changes](docs/stress10k.md) | 5,033 | 157 | **5** | 907 of 4,805 |
+| [1,000 generated changes](docs/fuzz1000.md) | 506 | 25 | **1** | 75 of 468 |
 
-Run the engine demos with `bun run kasauti <args>`:
+The [13,000-scenario run](docs/stress10k.md) also included 1,000 malformed inputs and 2,000 deployment checks. It recorded zero crashes and zero incorrect deployment approvals **after three fixes and a rerun on the same seed**. The 1,000-change suite used a fresh seed after those fixes.
 
-```bash
-bun run kasauti demo N1       # the flagship: block + corrective repair
-bun run kasauti demo GATE     # attestation, broker and Stage 2 refusals
-bun run kasauti demo S6       # "Authorized <= 5. Effect 1,100 of 4,306. BLOCKED."
-bun run kasauti demo N14      # a generated counterexample blocks a new admin role
-bun run kasauti demo N18      # a duplicate payment only a sequence can see
-bun run kasauti demo N19      # retry amplification under a fault plan
-bun run kasauti demo N17      # biased sampling vs weighted estimate
-bun run kasauti demo INCIDENT # investigation, replay-proven rollback, second push blocked
-bun run kasauti draft-rules N1 --blind --model <bedrock-model-id>  # needs AWS credentials and Bedrock model access
-```
+More evidence includes [90 hand-written scenarios](docs/stress.md), [106 gate tests](docs/claims.md) and [15 earlier misses](docs/fuzz1000-seed2026-before-probing.md).
 
-Other scenarios: `N2 N6 N7 N9 N13 N20 N21 N23 N25 S4 S5 S9 S10 S11` (`S10` is the 400-mutation gate fuzz, about 80 s). Real outage mechanisms at toy scale (SIMULATED, source postmortem named in each module under `packages/engine/demo/chillar_pay/outages/`): `S1 S2 S3 S7 S8 N3 N4 N5 N10 N11`. Incident catalogue (SIMULATED, 18 public config-change postmortems, including 3 documented misses): `I01`-`I18`, table in [`docs/incidents.md`](docs/incidents.md).
+## Explore more demos
 
-**On AWS:** [`packages/infra/README.md`](packages/infra/README.md) deploys the stack (AppConfig, Step Functions, KMS, the broker and the Stage 2 extension) with `KASAUTI_ARTIFACTS_BUCKET=<bucket> bun run deploy`. From `packages/engine`, `AWS_PROFILE=<profile> .venv/Scripts/python -m demo.aws_flow` (`.venv/bin/python` on macOS/Linux) runs the flagship against real AWS and writes evidence to `docs/aws-evidence/`.
+Run `bun run kasauti demo <ID>` from the repository root.
 
-## AWS services, by job
+| Goal | Demo ID |
+|---|---|
+| Inspect attestation, broker and Stage 2 refusals | `GATE` |
+| Compare authorized scope with actual effects | `S6` |
+| Generate a counterexample for a new admin role | `N14` |
+| Compare biased sampling with a weighted estimate | `N17` |
+| Reproduce a duplicate payment or retry amplification | `N18`, `N19` |
+| Investigate an incident and verify a rollback | `INCIDENT` |
+
+<details>
+<summary>More scenarios and incident reproductions</summary>
+
+- Additional scenarios include `N2 N6 N7 N9 N13 N20 N21 N22 N23 N25 S4 S5 S9 S10 S11`. The `S10` demo runs 400 gate mutations.
+- [Simulated outage mechanisms](packages/engine/demo/chillar_pay/outages/) include `S1 S2 S3 S7 S8 N3 N4 N5 N10 N11`. Each module names its source postmortem.
+- [Incident reproductions](docs/incidents.md) cover `I01` through `I18`, including three documented misses.
+
+</details>
+
+## Deploy on AWS
+
+Follow the [infrastructure guide](packages/infra/README.md) for AWS credentials, permissions and the artifacts bucket. Deployment creates AWS resources and can incur charges. After deploying, run `node scripts/py.mjs -m demo.aws_flow` from `packages/engine` with the appropriate AWS profile. This runs the deployment scenario against AWS and writes records to `docs/aws-evidence/`.
+
+<details>
+<summary>AWS services and responsibilities</summary>
 
 | Service | Job |
 |---|---|
 | AWS AppConfig | Hosted config versions, deployment strategies, and the `PRE_START_DEPLOYMENT` extension that is Stage 2 |
 | AWS Step Functions | Stage 1 Verify: verify → repair or attest |
 | AWS Lambda | Verify, repair, attest, broker (Function URL, IAM auth), Stage 2 extension |
-| AWS KMS | ECDSA P-256 key that signs attestations; only the signer role may sign |
+| AWS KMS | ECDSA P-256 key that signs attestations. Only the signer role may sign |
 | Amazon DynamoDB | Attestation index, deployment intents, locks, runs |
 | Amazon S3 | Evidence bucket and deployment artifacts |
-| AWS IAM | Only the broker may deploy, and only with allowed strategies; deny policy for every other role |
+| AWS IAM | Restricts the broker to allowed strategies and denies direct deployment by the developer role |
 
-## What it is not
+</details>
 
-Not an AI on-call agent, and no LLM makes a decision. Claude on Bedrock is used in two advisory places: summarising a verdict, and drafting candidate contract rules that replay checks and a person adopts. Not a safety guarantee: a verdict is evidence about the requests, contracts and tests that were run. Repairs are "minimum among repairs consistent with the failures found", not proven optimal. All payment traffic and money in the demo is SIMULATED.
+## Status
 
-## Layout and contributing
+A passing verdict covers the requests, contracts and tests exercised. Unseen behavior can still fail. All payment traffic and money in the demos are simulated.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). The full design is in the design doc (v0.4).
+Claude on Amazon Bedrock can summarize verdicts and draft candidate rules. A person must adopt a rule before it can affect enforcement. The model has no role in verdicts, repairs or signing.
 
+With AWS credentials and Bedrock model access, try `bun run kasauti draft-rules N1 --blind --model <bedrock-model-id>`. The recorded tests used a fake model client.
+
+<details>
+<summary>Implementation status, local tests and AWS coverage</summary>
+
+| Area | Status |
+|---|---|
+| Behaviour replay, contracts, invariants, verdicts | Implemented, tested locally |
+| Corrective repair (N1 keeps 153 of 154, N13 keeps 59 of 60, checked by brute force) | Implemented, tested locally |
+| Attestations (in-toto/DSSE, KMS signer, offline verifier) | Implemented. Signed with KMS in AWS |
+| Stage 1 Verify as a Step Functions workflow | Implemented. Runs in AWS (ap-south-1) |
+| Stage 2 AppConfig extension | Implemented. Refuses unverified deployments in AWS, fails closed |
+| Deployment broker (strategy binding, intents, lock, reconciliation) | Implemented. Refuses `AllAtOnce` in AWS. Reconciliation tested locally |
+| Scope analysis (dedupe, bulk, wildcard/selector, cascades) and runtime scope guard (S6, N9, N16) | Implemented. The scope guard runs in AWS with KMS-signed scope grants, a transactional budget and conditional writes ([evidence](docs/aws-evidence/scope-guard-20261217.md)). The independent-approver flow for scope is local only |
+| Cross-config contracts, incompatibility facts, change-set planner (N6, N7) | Implemented, tested locally |
+| Weighted blast radius (N17) | Implemented, tested locally |
+| Sequences (N18), fault plans (N19), mixed versions (N20), decay (N21), references (N23) | Implemented, tested locally |
+| Generated counterexamples (N14), policy API with independent authorization (N22) | Implemented, tested locally |
+| Rule tiers T0-T3 and lifecycle (promotion criteria, T1 override, audited weakening, provisional lapse), attestation gate pinned to the policy digest (`kasauti demo N22`) | Implemented, tested locally. Policy compiler conflict checks are pending |
+| Static T0/T1 checks for risk-features and bot-features (S1 BLOCKED before replay) | Implemented, tested locally. Only risk-features has an AppConfig validator in AWS |
+| Investigate and rollback (S4, S5, S9, S11, N25) | Implemented, tested locally |
+| Outage reproductions, SIMULATED toy scale (S1, S2, S3, S7, S8, N3, N4, N5, N10, N11), replay under every live code version, budget comparator | Implemented, tested locally |
+| Replay sandbox (VPC with DNS off and no egress, fork per request) | Implemented. Runs in AWS, 18/18 replays identical to local ([evidence](docs/validation/sandbox-families.md)) |
+| Capture layer (wrapper, recorder, clock/uuid/random tape, pseudonymizer, boto3 calls taped via botocore event hooks) | Implemented and tested locally. Replayed AWS calls never reach the network. Raw urllib3 traffic is not taped, and captures are of SIMULATED traffic |
+| Gate integrity: IAM deny for non-broker roles, `GATE_REMOVED` alert every 5 min | Implemented. MEASURED in AWS |
+| Real-incident reproductions I01-I18 ([docs/incidents.md](docs/incidents.md)) | 15 caught (2 partly), 3 documented misses |
+| Stress suites: 13,000 parallel, 1,000 generated, 90 hand-written, 106 gate attacks | [Stress results](#stress-tests) |
+| Evidence dashboard | Static dashboard over real local runs |
+| Plain-English verdict summary (Claude on Amazon Bedrock), advisory only | Implemented. Runs in the AWS Step Functions path after Verify. It reads only the record, rejects any summary with a number not in the record, and fails soft. It is not used for the verdict, repair or signing. Model access is not yet enabled on the team account, so the step currently returns `unavailable` and the verdict is unchanged |
+| Contract-rule drafting (Claude on Bedrock, `kasauti draft-rules N1 [--blind]`) | Implemented, tested locally with a fake model client. Each draft must hold on every replay under known-good versions and is scored on known-bad ones. Passing drafts are PROPOSED T3 rules and a contract snippet. A drafted rule cannot be enforced directly: it blocks only after a person adds it to the contract. No run against the real model yet (model access pending) |
+| AWS Config rules, Lambda code signing, break-glass flow, policy compiler conflict checks | Designed, not implemented |
+
+</details>
+
+See the [claims and evidence index](docs/claims.md) for measurement labels and supporting records.
+
+## Development
+
+After [setup](#run-locally), start either app from the repository root. The ports below assume they are available.
+
+| App | Command | Local address |
+|---|---|---|
+| [Next.js site, docs and dashboard](apps/kasauti/) | `bun run --cwd apps/kasauti dev --hostname 127.0.0.1` | http://127.0.0.1:3000 |
+| [Vite evidence dashboard](apps/web/) | `bun run --cwd apps/web dev` | http://localhost:5173 |
+
+```bash
+bun run dev     # Start both apps
+bun run data    # Regenerate dashboard evidence from engine runs
+bun run check   # Run workspace lint and tests
+bun run build   # Build the apps and Lambda bundle
 ```
-apps/web/              evidence dashboard (Vite + React); public/ holds the playground, verifier and data
-packages/engine/       Python engine: kasauti/ (compare, diff, repair, verify, attest, enforce, broker, ...),
-                       demo/ (Chillar Pay, scenarios, AWS flow), bench/, tests/, tools/
-packages/infra/        CloudFormation template, Lambda bundle build, deploy script
-docs/                  claims, benchmark, AWS evidence
-turbo.json             task graph: setup, dev, data, lint, test, build, deploy
-```
+
+See the [engine](packages/engine/README.md), [demo guide](packages/engine/demo/README.md), [infrastructure](packages/infra/README.md), [Turbo tasks](turbo.json) and [contributing guide](CONTRIBUTING.md).
 
 ## AI tools used
 
-Claude Code (Anthropic) and OpenAI Codex were used for planning, coding and review. The full list is in the submission writeup.
+The team used Claude Code (Anthropic) and OpenAI Codex for planning, coding and review. See the [submission writeup](docs/submission.md).

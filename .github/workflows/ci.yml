@@ -32,4 +32,5 @@ jobs:
       # the same commands as locally: ruff + pytest, tsc + vitest, cfn-lint
       - run: bun run check
       # the dashboard must build: the public-site Lambda ships apps/kasauti/out
-      - run: bunx turbo run build --filter=@kasauti/web
+      - run: bunx turbo run build --filter=@kasauti/web --filter=@kasauti/site
+      - run: bun test apps/kasauti/scripts/tools.test.js
