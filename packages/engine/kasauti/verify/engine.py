@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from kasauti.compare.contract import MISSING, Contract, get_path
+from kasauti.verify.evidence import edit_evidence
 from kasauti.verify.local_replay import Behaviour, Handler, run_one, snapshot
 from kasauti.verify.reads import changed_existing, read_paths
 
@@ -252,6 +253,7 @@ def verify(inp: VerifyInput, *, baseline_replays: Sequence[Behaviour] | None = N
                                    "a human should confirm whether such requests occur"})
         if found["findings"]:
             verdict = "REVIEW_REQUIRED"
+    reads = None
     if verdict == "PASS" and n:
         # A setting nobody reads replays as "no difference". That is not evidence it is safe:
         # hand it to a person instead of passing it.
@@ -271,6 +273,7 @@ def verify(inp: VerifyInput, *, baseline_replays: Sequence[Behaviour] | None = N
 
     res = Result(verdict, reasons, notes, uncertainty, sorted(failing), sorted(changed_ids), n)
     res.record = _record(inp, res, class_size)
+    res.record.update(edit_evidence(inp, reads))
     return res
 
 

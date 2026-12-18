@@ -126,7 +126,8 @@ def verify_handler(event: dict[str, Any], context: Any = None) -> dict[str, Any]
     record = {**result, "corpus": "SIMULATED demo traffic", "input": {k: event[k] for k in
               ("app", "env", "profile", "profile_name", "version")}}
     run_id = _deps().put_run(record)
-    return {**event, "run_id": run_id, "verdict": result["verdict"], "baseline_version": base_v,
+    event = {k: v for k, v in event.items() if k not in ("review", "review_error", "explanation", "final_verdict")}
+    return {**event, "engine_verdict": result["verdict"], "run_id": run_id, "verdict": result["verdict"], "baseline_version": base_v,
             "static_blocked": static_blocked, "coverage": result.get("coverage"),
             "content_sha256": hashlib.sha256(cand).hexdigest(),
             "reasons": [{k: r.get(k) for k in ("kind", "id", "field", "from", "to", "count", "requests", "effect")}
@@ -141,17 +142,21 @@ def repair_handler(event: dict[str, Any], context: Any = None) -> dict[str, Any]
 
 
 def attest_handler(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
+    if event["verdict"] != "PASS" or event.get("engine_verdict", event["verdict"]) != "PASS":
+        raise ValueError("Automatic attestation requires a PASS")
     deps, ac = _deps(), _appconfig()
     cand = ac.get_content(event["app"], event["profile"], event["version"])
     strategy = event["strategy"]
     pd = policy_digest(event["profile_name"])
     deps.ensure_state(event["app"], event["env"], event["profile"], event["env_name"], pd)
+    evidence = {"run": event.get("run_id"), "engine_verdict": event.get("engine_verdict", event["verdict"]),
+                "final_verdict": event["verdict"]}
     st = build_statement(
         app=event["app"], profile=event["profile"], version=event["version"], content=cand,
         environment={"id": event["env"], "name": event["env_name"]}, purpose=event.get("purpose", "deploy"),
         baseline={"version": event.get("baseline_version")}, policy={"id": event["profile_name"], "digest": pd},
         verdict=event["verdict"], deployment={"strategyId": strategy, "strategyDigest": strategy_digest(ac.get_strategy(strategy))},
-        requester=event.get("requester"), evidence={"run": event.get("run_id")},
+        requester=event.get("requester"), evidence=evidence,
         verifier={"key": os.environ["KASAUTI_SIGNER_KEY"]}, ttl=timedelta(hours=24))
     env = sign_statement(st, KmsSigner(os.environ["KASAUTI_SIGNER_KEY"]))
     sha = hashlib.sha256(cand).hexdigest()

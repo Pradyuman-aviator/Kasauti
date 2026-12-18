@@ -23,8 +23,28 @@ import os
 import re
 from typing import Any
 
-from kasauti.explain.llm import MODEL_ENV, _api_errors, make_client
 from kasauti.rules.draftcheck import DraftBench, contract_patch, draft_rule
+
+MODEL_ENV = "KASAUTI_EXPLAIN_MODEL"
+ENDPOINT_ENV = "KASAUTI_EXPLAIN_ENDPOINT"
+
+
+def make_client() -> Any:  # pragma: no cover - AWS
+    region = os.environ.get("AWS_REGION", "ap-south-1")
+    if os.environ.get(ENDPOINT_ENV, "mantle") == "runtime":
+        from anthropic import AnthropicBedrock
+        return AnthropicBedrock(aws_region=region, max_retries=0, timeout=45.0)
+    from anthropic import AnthropicBedrockMantle
+    return AnthropicBedrockMantle(aws_region=region, max_retries=0, timeout=45.0)
+
+
+def _api_errors() -> tuple[type[BaseException], ...]:
+    try:
+        import anthropic
+    except ImportError:  # the SDK is only in the Lambda layer and the aws extra
+        return ()
+    return (anthropic.APIStatusError, anthropic.APIConnectionError)
+
 
 MAX_DRAFTS = 8
 MAX_SAMPLES = 30

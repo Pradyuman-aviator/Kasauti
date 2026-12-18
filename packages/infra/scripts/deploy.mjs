@@ -21,13 +21,15 @@ if (!existsSync(join(INFRA, "build", "lambda"))) {
   console.error("packages/infra/build/lambda is missing: run `bun run build` first.");
   process.exit(1);
 }
-const aws = env.AWS_CLI || "aws";
+const localCli = join(INFRA, ".venv", "bin", "aws");
+const aws = env.AWS_CLI || (existsSync(localCli) ? localCli : "aws");
 const region = env.AWS_REGION || env.AWS_DEFAULT_REGION || "ap-south-1";
 const stack = env.KASAUTI_STACK || "kasauti";
 const params = (env.KASAUTI_PARAMS || "").split(/\s+/).filter(Boolean);
 
 function aws_(args) {
-  console.log(`$ aws ${args.join(" ")}`);
+  // Parameter overrides can include PlaygroundSecret. Keep values out of Turbo logs.
+  console.log(`$ aws ${args[0]} ${args[1]} --region ${region}`);
   const r = spawnSync(aws, [...args, "--region", region], { cwd: INFRA, stdio: "inherit" });
   if (r.error || r.status !== 0) {
     console.error(r.error ? `cannot run ${aws}: ${r.error.message} (set AWS_CLI)` : `aws exited ${r.status}`);

@@ -31,9 +31,9 @@ SAM template for the AWS side of Kasauti (design doc §6). Owner: Pradyuman.
 
 ## Prerequisites (one time)
 
-1. An IAM user or SSO role with admin rights in the team account. **Not root.**
+1. A team IAM or SSO role authorized for the stack, artifact bucket and Bedrock model.
 2. `aws configure`: region **`ap-south-1`**.
-3. `aws sts get-caller-identity` must work.
+3. `aws sts get-caller-identity` must work. The deployment script checks `AWS_CLI`, then `packages/infra/.venv/bin/aws`, then `aws` on PATH.
 4. An S3 bucket for deployment artifacts: `aws s3 mb s3://kasauti-artifacts-<your-suffix>`.
 
 ## Build and deploy (no SAM CLI or Docker needed)
@@ -48,7 +48,7 @@ aws cloudformation describe-stacks --stack-name kasauti --query "Stacks[0].Outpu
 ```
 
 `bun run deploy` lints the template, builds the dashboard and the Lambda bundle
-(`build.py` copies the engine and `apps/web/dist` into `build/`), then runs
+(`build.py` copies the engine and `apps/kasauti/out` into `build/`), then runs
 `aws cloudformation package` and `deploy`. Optional variables: `AWS_REGION`
 (default `ap-south-1`), `KASAUTI_STACK` (default `kasauti`), `KASAUTI_PARAMS`
 (space-separated `Key=Value` overrides) and `AWS_CLI` (path to the AWS CLI).
@@ -91,3 +91,29 @@ KASAUTI_ARTIFACTS_BUCKET=kasauti-artifacts-<your-suffix> KASAUTI_PARAMS="Playgro
 ```
 
 The playground signs with its own KMS key, which the real Stage 2 never trusts. It has per-session rate limits, a daily cap and a kill switch (`KASAUTI_PLAYGROUND_DISABLED=1`).
+
+## Optional second review
+
+### Live rollout checklist
+
+Local builds and fake-client tests do not establish account access. From the repository root, use an authenticated team profile to check the target before any inference or deployment. For a WSL terminal with the project-local AWS CLI, use [AWS console sign-in](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sign-in.html) if permitted by the team.
+
+```sh
+export PATH="$PWD/packages/infra/.venv/bin:$PATH"
+export AWS_PROFILE=kasauti AWS_REGION=ap-south-1
+aws login --remote --profile "$AWS_PROFILE" --region "$AWS_REGION"
+aws sts get-caller-identity
+aws cloudformation describe-stacks --stack-name kasauti --query 'Stacks[].StackStatus'
+```
+
+Confirm the artifact bucket and model with the account owner. Check [Bedrock model access](https://docs.aws.amazon.com/bedrock/latest/userguide/model-access.html) if inference is denied. Test the chosen model on a simulated record with the [CLI walkthrough](../../README.md#try-a-second-review). For deployment, pass `ReviewModel=mistral.ministral-3-3b-instruct ExplainModel=mistral.ministral-3-3b-instruct` in `KASAUTI_PARAMS` alongside any existing overrides. Verify both functions in the deployed workflow before reporting live results.
+
+### Routing and audit
+
+The Stage 1 workflow runs Verify → Review → CheckReview → Explain → Decide. Set the SAM parameter `ReviewModel` to a supported Ministral ID on Bedrock Mantle to enable inference. The default empty value skips inference. Clear it to roll back independently of `ExplainModel`. The local CLI uses `KASAUTI_REVIEW_MODEL` and `AWS_REGION`. Stage 1 uses the regional Bedrock Mantle chat completions endpoint and has no Claude fallback.
+
+Only PASS with a validated escalation routes to NeedsReview instead of automatic attestation. A timeout, rejected answer or missing access leaves the engine verdict in effect, including a PASS. Explain failures cannot undo an escalation. The Review role can read run records and invoke inference. It cannot sign, deploy or write records.
+
+Inspect the execution output and DynamoDB partition `RUN#<run_id>`. META retains the original record and optional explanation. REVIEW contains the applied verdict pair and review JSON when the audit write succeeds. If Explain fails before that write, use workflow history. Newly signed statements include both verdicts in evidence. An escalated execution does not issue a signature.
+
+Test with structured output enabled on the regional endpoint. Confirm a PASS reaches Attest, a validated escalation reaches NeedsReview without signing, and a model outage preserves the engine route. Check latency and token usage. Live tests with simulated traffic do not measure accuracy.

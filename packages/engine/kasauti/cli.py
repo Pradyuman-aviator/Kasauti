@@ -35,7 +35,47 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--blind", action="store_true", help="hide the contract's own invariants from the model")
     r.add_argument("--requests", type=int, default=600)
     r.add_argument("--json", action="store_true")
+    review_cmd = sub.add_parser("review", help="Review a local verification JSON file with Bedrock")
+    review_cmd.add_argument("run")
+    review_cmd.add_argument("--model", help="Bedrock model ID (default: $KASAUTI_REVIEW_MODEL)")
+    review_cmd.add_argument("--explain", action="store_true", help="Also request a summary using the same model")
+    review_cmd.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
+
+    if args.cmd == "review":
+        from pathlib import Path
+
+        from kasauti.review.llm import apply_review, review
+        from kasauti.verify.engine import ORDER
+
+        try:
+            data = json.loads(Path(args.run).read_text(encoding="utf-8"))
+            record = data.get("verify", data)
+            if record.get("verdict") not in ORDER:
+                ap.error("Expected a verification record with an engine verdict")
+            result = review(record, model=args.model)
+        except (OSError, ValueError, TypeError, AttributeError) as exc:
+            ap.error(f"Invalid verification file: {exc}")
+        engine = record["verdict"]
+        final = apply_review(engine, result)
+        output = {"run_id": record.get("run_id"), "engine_verdict": engine, "final_verdict": final, "review": result}
+        if args.explain and result["model"]:
+            from kasauti.explain.llm import explain
+
+            output["explanation"] = explain({**record, "engine_verdict": engine, "verdict": final,
+                                             "review": result}, model=result["model"])
+        if args.json:
+            print(json.dumps(output, indent=2))
+        else:
+            print(f"{result['label']} ({result['status']}) | {engine} -> {final}")
+            print(result.get("decision") or result.get("reason"))
+            for step in result.get("steps", []):
+                print(step["topic"], step["text"], ", ".join(step["cites"]))
+            for concern in result.get("concerns", []):
+                print(concern["field"], concern["why"])
+            if "explanation" in output:
+                print(json.dumps(output["explanation"], indent=2))
+        return 0 if result["status"] == "ok" else 2
 
     if args.cmd == "draft-rules":
         from demo.scenarios_local import VERIFY_SCENARIOS

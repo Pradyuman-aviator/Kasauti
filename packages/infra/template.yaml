@@ -28,16 +28,16 @@ Parameters:
     AllowedPattern: "^([1-9][0-9]*)?$"
     Description: Previously published scoring Lambda version to receive half of live alias traffic
 
+  ReviewModel:
+    Type: String
+    Default: ""
+    AllowedValues: ['', mistral.ministral-3-3b-instruct, mistral.ministral-3-8b-instruct]
+    Description: Optional Ministral model for a second review. Empty skips inference.
   ExplainModel:
     Type: String
-    Default: anthropic.claude-opus-5-5
-    Description: Claude model for advisory verdict summaries (empty disables them). Needs Bedrock model access.
-  ExplainEndpoint:
-    Type: String
-    AllowedValues: [mantle, runtime]
-    Default: mantle
-    Description: bedrock-mantle (Messages API) or bedrock-runtime; use a global.anthropic.* model ID with runtime
-
+    Default: mistral.ministral-3-3b-instruct
+    AllowedValues: ['', mistral.ministral-3-3b-instruct, mistral.ministral-3-8b-instruct]
+    Description: Ministral model for advisory verdict summaries (empty disables them). Needs Bedrock model access.
   PlaygroundSecret:
     Type: String
     NoEcho: true
@@ -344,6 +344,17 @@ Resources:
       Handler: kasauti.aws.handlers.verify_handler
       Role: !GetAtt VerifyRole.Arn
 
+  ReviewFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: build/lambda
+      Handler: kasauti.review.llm.review_handler
+      Timeout: 55
+      Role: !GetAtt ReviewRole.Arn
+      Environment:
+        Variables:
+          KASAUTI_REVIEW_MODEL: !Ref ReviewModel
+
   ExplainFunction:
     Type: AWS::Serverless::Function
     Properties:
@@ -354,7 +365,6 @@ Resources:
       Environment:
         Variables:
           KASAUTI_EXPLAIN_MODEL: !Ref ExplainModel
-          KASAUTI_EXPLAIN_ENDPOINT: !Ref ExplainEndpoint
 
   RepairFunction:
     Type: AWS::Serverless::Function
@@ -406,6 +416,7 @@ Resources:
         - LambdaInvokePolicy: {FunctionName: !Ref VerifyFunction}
         - LambdaInvokePolicy: {FunctionName: !Ref RepairFunction}
         - LambdaInvokePolicy: {FunctionName: !Ref AttestFunction}
+        - LambdaInvokePolicy: {FunctionName: !Ref ReviewFunction}
         - LambdaInvokePolicy: {FunctionName: !Ref ExplainFunction}
       Definition:
         Comment: Kasauti Stage 1 - verify, then repair or attest
@@ -416,6 +427,28 @@ Resources:
             Resource: arn:aws:states:::lambda:invoke
             Parameters: {FunctionName: !GetAtt VerifyFunction.Arn, Payload.$: "$"}
             OutputPath: $.Payload
+            Next: Review
+          Review:
+            Type: Task
+            Resource: !GetAtt ReviewFunction.Arn
+            ResultPath: $.review
+            TimeoutSeconds: 60
+            Catch:
+              - {ErrorEquals: ["States.ALL"], ResultPath: $.review_error, Next: Explain}
+            Next: CheckReview
+          CheckReview:
+            Type: Choice
+            Choices:
+              - And:
+                  - {Variable: $.verdict, StringEquals: PASS}
+                  - {Variable: $.review.status, StringEquals: ok}
+                  - {Variable: $.review.decision, StringEquals: escalate}
+                Next: Escalate
+            Default: Explain
+          Escalate:
+            Type: Pass
+            Result: REVIEW_REQUIRED
+            ResultPath: $.verdict
             Next: Explain
           # Advisory only: a plain-English summary for the reviewer. It never changes the verdict,
           # and any failure (no model access, timeout, refusal) continues straight to Decide.
@@ -480,6 +513,31 @@ Resources:
                 Action: [appconfig:StartDeployment, appconfig:StopDeployment, kms:Sign]
                 Resource: "*"
 
+  ReviewRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument: *lambdaTrust
+      ManagedPolicyArns: [arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole]
+      Policies:
+        - PolicyName: review
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: ReadRunRecordsOnly
+                Effect: Allow
+                Action: [dynamodb:GetItem]
+                Resource: !GetAtt Table.Arn
+                Condition:
+                  ForAllValues:StringLike: {dynamodb:LeadingKeys: ["RUN#*"]}
+              - Sid: InferenceOnBedrockMantle
+                Effect: Allow
+                Action: bedrock-mantle:CreateInference
+                Resource: "*"
+              - Sid: NoDeployNoSign
+                Effect: Deny
+                Action: [appconfig:StartDeployment, kms:Sign]
+                Resource: "*"
+
   ExplainRole:
     Type: AWS::IAM::Role
     Properties:
@@ -496,16 +554,10 @@ Resources:
                 Resource: !GetAtt Table.Arn
                 Condition:
                   ForAllValues:StringLike: {dynamodb:LeadingKeys: ["RUN#*"]}
-              - Sid: ClaudeOnBedrockMantle
+              - Sid: InferenceOnBedrockMantle
                 Effect: Allow
                 Action: bedrock-mantle:CreateInference
                 Resource: "*"
-              - Sid: ClaudeOnBedrockRuntime
-                Effect: Allow
-                Action: bedrock:InvokeModel
-                Resource:
-                  - arn:aws:bedrock:*::foundation-model/anthropic.*
-                  - !Sub "arn:aws:bedrock:*:${AWS::AccountId}:inference-profile/*anthropic*"
               - Sid: NoDeployNoSign
                 Effect: Deny
                 Action: [appconfig:StartDeployment, kms:Sign]

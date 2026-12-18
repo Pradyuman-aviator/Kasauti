@@ -111,6 +111,11 @@ class AwsDeps(AwsEnforceDeps):
 
     def put_run(self, run: dict[str, Any]) -> str:
         run_id = run.get("run_id") or f"run_{uuid.uuid4().hex[:12]}"
+        encoded = json.dumps(run, default=str)
+        if len(encoded) > 350_000:
+            # Keep a parseable, explicitly partial record instead of slicing through JSON.
+            from kasauti.explain.llm import projection
+            encoded = json.dumps({**projection(run), "run_id": run_id, "partial": True})
         self.table.put_item(Item={"pk": f"RUN#{run_id}", "sk": "META", "verdict": run.get("verdict"),
-                                  "record": json.dumps(run, default=str)[:350_000]})
+                                  "record": encoded})
         return run_id
