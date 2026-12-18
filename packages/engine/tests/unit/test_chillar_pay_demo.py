@@ -153,3 +153,86 @@ def test_score_payment_guard_order_and_velocity_boundary(kyc, velocity, version,
     config = data.risk_features_v42() if version == 42 else data.risk_features_v43()
 
     assert score_payment.decide(event, config)["reason"] == expected
+
+
+def _acceptance_clients():
+    stack = Mock(spec=["describe_stacks"])
+    outputs = {"ScoringFunctionName": "score", "ScoringPublishedVersion": "2",
+               "ApplicationId": "app", "RiskFeaturesProfileId": "risk"}
+    stack.describe_stacks.return_value = {"Stacks": [{"Outputs": [
+        {"OutputKey": k, "OutputValue": v} for k, v in outputs.items()
+    ]}]}
+    config = Mock(spec=["get_hosted_configuration_version"])
+    config.get_hosted_configuration_version.return_value = {
+        "VersionNumber": 17, "Content": io.BytesIO(json.dumps(data.risk_features_v43()).encode()),
+    }
+    scoring = Mock(spec=["invoke", "get_alias"])
+    scoring.get_alias.return_value = {"FunctionVersion": "2", "RoutingConfig": {"AdditionalVersionWeights": {"1": 0.5}}}
+    return {"stack_client": stack, "appconfig_client": config, "lambda_client": scoring}
+
+
+CHECK = ["check-aws", "--stack", "demo", "--hosted-version", "17", "--count", "2"]
+
+
+@pytest.mark.parametrize("versions,expected", [(("1", "2"), "PASS"), (("1", "1"), "FAIL"), (("2", "3"), "FAIL")])
+def test_acceptance_runs_simulated_scoring_through_live_alias(versions, expected, capsys):
+    from kasauti.configaccess import config_override
+
+    clients = _acceptance_clients()
+    observed = iter(versions)
+
+    def invoke(**kwargs):
+        assert kwargs["FunctionName"] == "score" and kwargs["Qualifier"] == "live"
+        with config_override({"risk-features": {"data": data.risk_features_v42()}}):
+            result = score_payment.handler(json.loads(kwargs["Payload"]))
+        return {"Payload": io.BytesIO(json.dumps(result).encode()), "ExecutedVersion": next(observed)}
+
+    clients["lambda_client"].invoke.side_effect = invoke
+    if expected == "FAIL":
+        with pytest.raises(SystemExit) as error:
+            main(CHECK, **clients)
+        assert error.value.code == 1
+    else:
+        assert main(CHECK, **clients) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["result"] == expected
+    assert report["changed_paths"] == {"value": 154, "kind": "MEASURED"}
+    assert report["traffic"] == "SIMULATED"
+    assert report["hosted_version"]["value"] == 17
+    assert set(report["executed_versions"]) == set(versions)
+    clients["appconfig_client"].get_hosted_configuration_version.assert_called_once_with(
+        ApplicationId="app", ConfigurationProfileId="risk", VersionNumber=17,
+    )
+
+
+def test_acceptance_rejects_wrong_candidate_before_traffic():
+    clients = _acceptance_clients()
+    content = io.BytesIO(json.dumps(data.risk_features_v42()).encode())
+    clients["appconfig_client"].get_hosted_configuration_version.return_value["Content"] = content
+    with pytest.raises(RuntimeError, match="does not match"):
+        main(CHECK, **clients)
+    assert content.closed
+    clients["lambda_client"].invoke.assert_not_called()
+
+
+def test_acceptance_rejects_non_scoring_response():
+    clients = _acceptance_clients()
+    clients["lambda_client"].invoke.return_value = {"Payload": io.BytesIO(b'{"statusCode":200}'), "ExecutedVersion": "2"}
+    with pytest.raises(RuntimeError, match="Missing scoring decision"):
+        main(CHECK, **clients)
+
+
+@pytest.mark.parametrize("problem", ["missing-outputs", "wrong-alias", "too-few-events"])
+def test_acceptance_checks_prerequisites_before_traffic(problem):
+    clients = _acceptance_clients()
+    args = CHECK
+    if problem == "missing-outputs":
+        clients["stack_client"].describe_stacks.return_value = {"Stacks": [{}]}
+    elif problem == "wrong-alias":
+        clients["lambda_client"].get_alias.return_value["FunctionVersion"] = "3"
+    else:
+        args = [*CHECK[:-1], "1"]
+    with pytest.raises(SystemExit) as error:
+        main(args, **clients)
+    assert error.value.code == 2
+    clients["lambda_client"].invoke.assert_not_called()

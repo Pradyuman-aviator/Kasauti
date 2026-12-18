@@ -37,3 +37,30 @@ To create it, supply `ScoringAgentLayerArn` for the deployment region and a
 `ScoringRevision` and pass the recorded version as `PreviousScoringVersion`.
 The stack keeps the previous version and splits `live` traffic evenly between
 the two. Use `ScoringFunctionName` as the CLI `--function` value.
+
+## Issue #4 acceptance on AWS
+
+Use the staging stack described above. Supply the **hosted version number**
+returned by `publish-v43` or an existing generator upload. AppConfig assigns
+that number independently of the simulated v43 label. Leave staging on the
+baseline. The check reads the uploaded candidate separately and invokes the
+staging scorer with simulated payments. It never deploys or writes configuration.
+
+From `packages/engine` with a configured AWS profile and region, run:
+
+```sh
+node scripts/py.mjs -m demo.chillar_pay check-aws \
+  --stack "$KASAUTI_STACK" --hosted-version "$HOSTED_VERSION" \
+  --count 20 --seed 42 > chillar-pay-routing.json
+```
+
+Required permissions are `cloudformation:DescribeStacks`,
+`appconfig:GetHostedConfigurationVersion`, `lambda:GetAlias` and
+`lambda:InvokeFunction` on the relevant resources. Invocations can incur charges.
+
+Only attach the JSON to the issue after a successful exit and a `PASS` result.
+The report includes the hosted content hash, measured edit count versus the
+simulated baseline, configured versions, and observed counts by version.
+Every response must contain a scoring decision. Both versions must execute.
+A small sample can miss a low-weight version. Inspect the alias and rerun with
+a larger count if needed. The report excludes raw payment events.
