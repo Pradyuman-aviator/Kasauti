@@ -1,2 +1,3 @@
-export const metadata = { title: "Benchmarks" }
+import { pageMetadata } from "@/lib/seo"
+export const metadata = pageMetadata("benchmarks")
 export { default } from "@/dashboard/pages/benchmarks"

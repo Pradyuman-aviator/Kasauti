@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useSelection } from "@/components/iso/use-selection"
 import { IsoBox as Box } from "./iso-box"
 import { iso, pts } from "./iso-math"
 
@@ -46,14 +46,14 @@ function DrawerFront({ z, active = false }: { z: number; active?: boolean }) {
 }
 
 export function MissingFile() {
-  const [open, setOpen] = useState(true)
+  const { value: open, select, instant } = useSelection(true)
   const travel = 80 * Math.cos(Math.PI / 6)
   return (
     <button
       type="button"
       aria-expanded={open}
       aria-label="File drawer 404"
-      onClick={() => setOpen(!open)}
+      onClick={(event) => select(!open, event)}
       className="group w-full max-w-[22rem] cursor-pointer rounded-2xl bg-transparent p-4 text-xs text-[var(--ks-quiet)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--ks-accent)]"
     >
       <span className="flex justify-between font-mono">
@@ -61,6 +61,8 @@ export function MissingFile() {
         <span>File index</span>
       </span>
       <svg
+        data-instrument=""
+        data-instant={instant || undefined}
         aria-hidden="true"
         viewBox="200 -63 365 340"
         className="mx-auto max-h-[38svh] w-full"
@@ -140,7 +142,7 @@ export function MissingFile() {
         </clipPath>
         <g clipPath="url(#drawer-opening)">
           <g
-            className="transition-transform duration-500 ease-out motion-reduce:transition-none"
+            className="rig-drawer"
             style={{
               transform: open
                 ? `translate(${-travel}px,40px)`

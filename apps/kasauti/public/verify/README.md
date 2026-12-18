@@ -1,33 +1,8 @@
-# Verify-it-yourself attestation page
+# Attestation verifier
 
-A zero-dependency static WebCrypto verifier for Kasauti DSSE attestations. Everything runs locally in your browser—no build step, no framework, no external CDN, and no network call for pasted attestations.
+Run `bun run --cwd apps/kasauti dev` from the repository root and open [Attestation verifier](http://localhost:3000/verify/). Verification runs in the browser. The sample buttons request the fixtures from this directory.
 
-## Running locally
-
-From `web/`:
-
-```sh
-python -m http.server
-```
-
-Then open [http://localhost:8000/verify/](http://localhost:8000/verify/).
-You can also open `web/verify/index.html` directly over `file://`; when opened from disk, **Load sample** and **Load tampered sample** read `sample/samples.js`.
-
-## Regenerating the sample files
-
-From the repository root:
-
-```sh
-python tools/export_sample_attestation.py
-```
-
-This writes:
-
-- `web/verify/sample/envelope.json` — DSSE envelope signed with ECDSA P-256 (`LocalSigner`, `build_statement`, `sign_statement`) for `appconfig://chillar-pay/risk-features/43`, env `prod`, strategy `lin20-5m`, purpose `repair`, verdict `PASS`.
-- `web/verify/sample/public_key.pem` — corresponding SPKI PEM public key.
-- `web/verify/sample/tampered_envelope.json` — copy of `envelope.json` with one byte of the decoded payload changed (`PASS` → `PASs`).
-- `web/verify/sample/content.json` — exact config bytes whose SHA-256 matches `subject[0].digest.sha256`.
-- `web/verify/sample/samples.js` — offline bundle for `file://` usage.
+For disconnected use, select **Download offline verifier** and open the downloaded HTML file. The dev and build scripts bundle the same React form, WebCrypto helpers and sample bytes into that single file. Restart the dev command after changing fixtures to rebuild the download.
 
 ## What the browser checks
 
@@ -42,7 +17,7 @@ This writes:
 Use `extract_openssl.py` to write `pae.bin` and `sig.der` from any DSSE envelope, then verify directly with OpenSSL:
 
 ```sh
-cd apps/web/public/verify
+cd apps/kasauti/public/verify
 python extract_openssl.py sample/envelope.json
 openssl dgst -sha256 -verify sample/public_key.pem -signature sig.der pae.bin
 ```

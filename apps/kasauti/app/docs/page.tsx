@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/seo"
 import { SiteHeader } from "@/components/landing/interactions"
 import { Action } from "@/components/shared/navigation"
 import { CopyButton } from "@/components/shared/copy-button"
@@ -10,7 +11,7 @@ import n1 from "@/public/data/n1.json"
 import { Contents } from "./contents"
 import "./guide.css"
 
-export const metadata = { title: "Developer guide" }
+export const metadata = pageMetadata("docs")
 const command = "bun run kasauti demo N1"
 const { verify, repair } = n1
 const topics = [
@@ -49,7 +50,7 @@ function Topic({
 
 export default function Docs() {
   return (
-    <div className="landing home-page">
+    <div className="landing home-page docs-page">
       <a className="skip-public" href="#guide">
         Skip to guide
       </a>
@@ -128,9 +129,9 @@ export default function Docs() {
           </Topic>
           <Topic index={2}>
             <p>
-              Only reverting both interacting edits passes. Each single-edit repair requires independent review. In
-              the playground, apply that repair and choose{" "}
-              <strong>Verify</strong> again.
+              Only reverting both interacting edits passes. Each single-edit
+              repair requires independent review. In the playground, apply that
+              repair and choose <strong>Verify</strong> again.
             </p>
             <RepairList options={repair.options} />
             <details>

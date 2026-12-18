@@ -4,8 +4,8 @@ export const routes = {
   benchmarks: "/benchmarks/",
   aws: "/aws-evidence/",
   docs: "/docs/",
-  playground: "/playground/index.html",
-  verifier: "/verify/index.html",
+  playground: "/playground/",
+  verifier: "/verify/",
 } as const
 export const demo = routes.playground + "?preset=N1"
 export const evidenceFor = (scenario: string) =>

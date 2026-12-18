@@ -18,27 +18,29 @@ import pytest
 from kasauti.paths import WEB_APP
 
 ROOT = Path(__file__).resolve().parents[2]
-PAGE = WEB_APP / "public" / "playground"
-FILES = ("index.html", "playground.js", "playground.css", "config.js", "README.md")
+PAGE = WEB_APP / "app" / "(dashboard)" / "playground"
+FEATURE = WEB_APP / "dashboard" / "features" / "playground"
+CONFIG = WEB_APP / "public" / "playground" / "config.js"
 
 
 def test_static_files_exist():
-    for name in FILES:
-        assert (PAGE / name).is_file(), name
+    assert CONFIG.is_file()
+    assert not (CONFIG.parent / "index.html").exists()
+    assert (WEB_APP / "dashboard" / "features" / "tools.css").is_file()
 
 
-@pytest.mark.parametrize("name", ["index.html", "playground.js", "config.js"])
+@pytest.mark.parametrize("name", [PAGE / "page.tsx", FEATURE / "playground.tsx", FEATURE / "api.ts", CONFIG])
 def test_no_html_injection_or_eval(name):
-    src = (PAGE / name).read_text(encoding="utf-8")
+    src = name.read_text(encoding="utf-8")
     for pattern in (r"innerHTML", r"outerHTML", r"insertAdjacentHTML", r"document\.write",
                     r"\beval\s*\(", r"new\s+Function\s*\(", r"setTimeout\(\s*['\"]"):
         assert not re.search(pattern, src), f"{name} uses {pattern}"
 
 
 def test_no_external_assets():
-    html = (PAGE / "index.html").read_text(encoding="utf-8")
+    html = (PAGE / "page.tsx").read_text(encoding="utf-8")
     assert not re.search(r"(src|href)=\"(https?:)?//", html), "the page must not load CDNs or web fonts"
-    assert "SIMULATED payment traffic" in html
+    assert "simulated traffic" in html
 
 
 def _free_port() -> int:
@@ -79,12 +81,12 @@ def dev_server():
 
 
 def test_dev_server_serves_page_and_presets(dev_server):
-    status, body, ctype = _get(dev_server + "/playground/index.html")
-    assert status == 200 and ctype.startswith("text/html") and b"playground.js" in body
-    status, body, _ = _get(dev_server + "/playground/")          # directory index, the URL in the README
-    assert status == 200 and b"<title>" in body
-    status, body, _ = _get(dev_server + "/playground/playground.js")
-    assert status == 200 and b"/api/playground" in body
+    if (WEB_APP / "out" / "index.html").exists():
+        for path in ("/playground/index.html", "/playground/"):
+            status, body, ctype = _get(dev_server + path)
+            assert status == 200 and ctype.startswith("text/html") and b"Configuration replay playground" in body
+    status, body, _ = _get(dev_server + "/playground/config.js")
+    assert status == 200 and b"KASAUTI_API" in body
     status, body, ctype = _get(dev_server + "/api/playground/presets")
     assert status == 200 and ctype.startswith("application/json")
     data = json.loads(body)

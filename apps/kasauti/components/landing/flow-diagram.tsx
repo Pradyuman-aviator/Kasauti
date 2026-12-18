@@ -1,6 +1,13 @@
 "use client"
 
-import { useState } from "react"
+import type { CSSProperties } from "react"
+import { useSelection } from "@/components/iso/use-selection"
+import {
+  repairFields,
+  repairLabel,
+  rigPose,
+  type Stage,
+} from "@/components/iso/rig-motion"
 import { Button } from "@/dashboard-ui/button"
 import { RigBase } from "@/components/iso/rig-base"
 import { RigReplayCarriage } from "@/components/iso/rig-replay-carriage"
@@ -8,55 +15,87 @@ import { RigRepairGate } from "@/components/iso/rig-repair-gate"
 import { RigVerifySeal } from "@/components/iso/rig-verify-seal"
 import n1 from "@/public/data/n1.json"
 
-const stages = ["Replay", "Repair", "Verify"]
-const repair = n1.repair.options[0]
+const stages = ["Replay", "Repair", "Verify"] as const
+const repair = n1.repair.options.find(
+  (option) =>
+    option.verdict === "PASS" &&
+    repairFields(option.revert).length === option.revert.length
+)
+const passingFields = repairFields(repair?.revert)
 const impact = n1.verify.reasons.find((r) => r.id === "no-new-risky-approvals")
-const summary = [
-  `${impact?.requests} risky approvals · ${n1.verify.verdict}`,
-  `${repair.kept} of ${repair.of} edits kept`,
-  `Re-verification · ${repair.verdict}`,
-]
+const summary = {
+  Replay: `${impact?.requests} risky approvals · ${n1.verify.verdict}`,
+  Repair: repair
+    ? `Revert ${repairLabel(repair.revert)} · ${repair.kept} of ${repair.of} edits kept`
+    : "No passing repair",
+  Verify: repair ? `Re-verification · ${repair.verdict}` : "No passing recheck",
+}
 
-export function VerificationRig({ stage }: { stage: number }) {
+function VerificationRig({
+  stage,
+  previous,
+  instant,
+}: {
+  stage: Stage
+  previous: Stage
+  instant: boolean
+}) {
+  const pose = rigPose(previous, stage, passingFields)
+  const timing = {
+    "--rail-duration": `${pose.railDuration}ms`,
+    "--rail-delay": `${pose.railDelay}ms`,
+    "--needle-duration": "160ms",
+    "--needle-delay": `${pose.railDelay + 60}ms`,
+    "--press-delay": `${pose.pressDelay}ms`,
+    "--pin-delay": `${pose.pinDelay}ms`,
+    "--pin-duration": "135ms",
+  } as CSSProperties
   return (
     <svg
       data-instrument=""
+      data-instant={instant || undefined}
+      style={timing}
       viewBox="225 65 540 360"
       className="mx-auto w-full max-w-[36rem]"
       aria-hidden
     >
       <RigBase />
       <RigReplayCarriage
-        active={stage === 0}
-        sweep={[0.1, 0.55, 0.96][stage]}
-        deflection={stage === 0 ? 0.95 : 0.12}
+        active={stage === "Replay"}
+        sweep={pose.sweep}
+        deflection={pose.deflection}
       />
-      <RigRepairGate active={stage === 1} lift={stage === 0 ? 0 : 1} />
-      <RigVerifySeal active={stage === 2} press={stage === 2 ? 1 : 0} />
+      <RigRepairGate selected={pose.pins} />
+      <RigVerifySeal pressed={pose.press} />
     </svg>
   )
 }
 
 export function FlowDiagram() {
-  const [stage, setStage] = useState(0)
+  const {
+    value: stage,
+    previous,
+    instant,
+    select,
+  } = useSelection<Stage>("Replay")
   return (
     <figure
       aria-label="Recorded N1 payment replay"
       className="mx-auto w-full max-w-xl"
     >
-      <VerificationRig stage={stage} />
+      <VerificationRig stage={stage} previous={previous} instant={instant} />
       <figcaption className="flex flex-col items-center gap-4">
         <div
           role="group"
           aria-label="Verification stage"
           className="flex items-center gap-1"
         >
-          {stages.map((label, i) => (
+          {stages.map((label) => (
             <Button
               key={label}
-              variant={stage === i ? "default" : "ghost"}
-              aria-pressed={stage === i}
-              onClick={() => setStage(i)}
+              variant={stage === label ? "default" : "ghost"}
+              aria-pressed={stage === label}
+              onClick={(event) => select(label, event)}
             >
               {label}
             </Button>
@@ -64,16 +103,17 @@ export function FlowDiagram() {
         </div>
         <span
           aria-live="polite"
-          className="inline-flex items-center gap-2 font-mono text-xs tabular-nums"
+          className="inline-flex min-h-8 items-center justify-center gap-2 text-center font-mono text-xs tabular-nums"
         >
           <span
             className="size-2 rounded-full"
             style={{
-              background: [
-                "var(--ks-blocked)",
-                "var(--ks-accent)",
-                "var(--ks-pass)",
-              ][stage],
+              background:
+                stage === "Replay" || !repair
+                  ? "var(--ks-blocked)"
+                  : stage === "Repair"
+                    ? "var(--ks-accent)"
+                    : "var(--ks-pass)",
             }}
           />
           {summary[stage]}

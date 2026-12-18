@@ -17,7 +17,7 @@ export function RigReplayCarriage({
   const dialCenter = iso(cx + 20, 86, 62)
   return (
     <g
-      className="transition-transform duration-700 ease-out motion-reduce:transition-none"
+      className="rig-carriage"
       style={{ transform: `translate(${travel.x}px,${travel.y}px)` }}
       aria-label="Dual-channel replay carriage and differential gauge"
     >
@@ -79,7 +79,7 @@ export function RigReplayCarriage({
         y1={dialCenter.y}
         x2={dialCenter.x}
         y2={dialCenter.y - 11}
-        className="transition-transform duration-500 motion-reduce:transition-none"
+        className="rig-needle"
         style={{
           transformOrigin: `${dialCenter.x}px ${dialCenter.y}px`,
           transform: `rotate(${(deflection - 0.5) * 156}deg)`,

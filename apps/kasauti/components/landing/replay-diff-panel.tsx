@@ -1,16 +1,18 @@
 "use client"
-import { useState } from "react"
+import { useSelection } from "@/components/iso/use-selection"
 import { Button } from "@/dashboard-ui/button"
+import { repairFields, repairLabel } from "@/components/iso/rig-motion"
 import n1 from "@/public/data/n1.json"
 import { InstrumentPanel } from "./instrument"
 
 export function ReplayDiffPanel() {
-  const [selected, setSelected] = useState<number | null>(null)
+  const { value: selected, select, instant } = useSelection<number | null>(null)
   const option = selected === null ? null : n1.repair.options[selected]
   return (
     <InstrumentPanel
+      instant={instant}
       kind="repair"
-      active={!!option}
+      selected={repairFields(option?.revert)}
       status={
         <>
           {option
@@ -24,16 +26,15 @@ export function ReplayDiffPanel() {
           key={option}
           variant={selected === i ? "default" : "outline"}
           aria-pressed={selected === i}
-          onClick={() => setSelected(i)}
+          onClick={(event) => select(i, event)}
         >
-          Revert{" "}
-          {revert.length > 1 ? "both edits" : revert[0].endsWith(".fallback") ? "fallback" : "velocity limit"}
+          Revert {repairLabel(revert)}
         </Button>
       ))}
       <Button
         variant="ghost"
         disabled={!option}
-        onClick={() => setSelected(null)}
+        onClick={(event) => select(null, event)}
       >
         Reset
       </Button>

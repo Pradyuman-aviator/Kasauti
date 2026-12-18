@@ -1,7 +1,9 @@
+.docs-page .home-width {
+  width: calc(100% - 2 * clamp(1rem, 3vw, 2rem));
+}
 .guide {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  max-width: 45rem;
   gap: 1.5rem;
   padding-block: 1.5rem 5rem;
   scroll-margin-top: 5rem;
@@ -54,6 +56,7 @@
   color: var(--link-ink);
 }
 .guide article :is(header, section, details) > p:not(.home-label) {
+  max-width: 80ch;
   color: var(--quiet);
   line-height: 1.7;
   text-wrap: pretty;
@@ -82,9 +85,8 @@
 }
 @media (min-width: 64rem) {
   .guide {
-    max-width: 64rem;
     grid-template-columns: 14rem minmax(0, 1fr);
-    gap: clamp(3rem, 7vw, 6rem);
+    gap: clamp(2rem, 4vw, 4rem);
     padding-top: 3rem;
     align-items: start;
   }

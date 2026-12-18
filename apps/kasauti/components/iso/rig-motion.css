@@ -1,0 +1,42 @@
+/* All timing belongs to the destination pose. CSS retargets from the
+   current transform when a new selection interrupts a transition. */
+@media (prefers-reduced-motion: no-preference) {
+  svg[data-instrument]:not([data-instant]) {
+    --settle: cubic-bezier(0.22, 1, 0.36, 1);
+
+    & .rig-carriage {
+      transition: transform var(--rail-duration, 210ms)
+        cubic-bezier(0.42, 0, 0.58, 1) var(--rail-delay, 0ms);
+    }
+    & .rig-needle {
+      transition: transform var(--needle-duration, 150ms) var(--settle)
+        var(--needle-delay, 45ms);
+    }
+    & .rig-pin {
+      transition: transform 120ms var(--settle) var(--pin-delay, 0ms);
+    }
+    & .rig-pin[data-raised] {
+      transition: transform var(--pin-duration, 145ms) var(--settle)
+        var(--pin-delay, 65ms);
+    }
+    & .rig-stamp {
+      transition: transform 90ms var(--settle);
+    }
+    & .rig-stamp[data-pressed] {
+      transition: transform 110ms cubic-bezier(0.42, 0, 0.85, 0.5)
+        var(--press-delay);
+    }
+    & .rig-contact[data-pressed] {
+      transition: opacity 110ms steps(1, end) var(--press-delay);
+    }
+    & .rig-latch {
+      transition: transform 125ms var(--settle);
+    }
+    & .rig-latch[data-open] {
+      transition-duration: 190ms;
+    }
+    & .rig-drawer {
+      transition: transform 200ms var(--settle);
+    }
+  }
+}

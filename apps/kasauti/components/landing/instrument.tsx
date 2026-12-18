@@ -3,42 +3,39 @@ import { RigRepairGate } from "@/components/iso/rig-repair-gate"
 import { RigReplayCarriage } from "@/components/iso/rig-replay-carriage"
 import { iso } from "@/components/iso/iso-math"
 
-type InstrumentKind = "compare" | "repair" | "gate"
+import type { RepairField } from "@/components/iso/rig-motion"
+
+type InstrumentProps = { instant: boolean } & (
+  | { kind: "compare" | "gate"; active: boolean }
+  | { kind: "repair"; selected: RepairField[] }
+)
 
 export function InstrumentPanel({
-  kind,
-  active,
   children,
   status,
-}: {
-  kind: InstrumentKind
-  active: boolean
+  ...props
+}: InstrumentProps & {
   children: React.ReactNode
   status: React.ReactNode
 }) {
   return (
     <figure className="flex flex-col items-center gap-4">
-      <Instrument kind={kind} active={active} />
+      <Instrument {...props} />
       <div className="flex flex-wrap justify-center gap-2">{children}</div>
-      <figcaption className="text-center font-mono text-xs">
+      <figcaption className="min-h-8 text-center font-mono text-xs">
         <span role="status">{status}</span>
       </figcaption>
     </figure>
   )
 }
 
-function Instrument({
-  kind,
-  active,
-}: {
-  kind: InstrumentKind
-  active: boolean
-}) {
+function Instrument(props: InstrumentProps) {
   return (
     <svg
+      data-instant={props.instant || undefined}
       data-instrument=""
       aria-hidden
-      viewBox="294 64 250 193"
+      viewBox="294 57 250 200"
       className="mx-auto h-44 w-full sm:h-52"
     >
       {[8, 122].map((x) =>
@@ -72,7 +69,7 @@ function Instrument({
           )
         })
       )}
-      {kind === "compare" ? (
+      {props.kind === "compare" ? (
         <>
           {[9, 95].map((y) => (
             <g key={y}>
@@ -93,23 +90,23 @@ function Instrument({
           ))}
           <g transform="translate(19.05 -16)">
             <RigReplayCarriage
-              active={active}
-              sweep={active ? 0.64 : 0.1}
-              deflection={active ? 0.96 : 0.08}
+              active={props.active}
+              sweep={props.active ? 0.64 : 0.1}
+              deflection={props.active ? 0.96 : 0.08}
             />
           </g>
         </>
-      ) : kind === "repair" ? (
+      ) : props.kind === "repair" ? (
         <>
           {[36, 88].map((x) => (
             <IsoBox key={x} x={x} y={12} z={22} w={14} d={13} h={4} />
           ))}
           <g transform="translate(-83.14 -77)">
-            <RigRepairGate active={active} lift={active ? 1 : 0} />
+            <RigRepairGate selected={props.selected} />
           </g>
         </>
       ) : (
-        <Latch open={active} />
+        <Latch open={props.active} />
       )}
     </svg>
   )
@@ -122,7 +119,8 @@ function Latch({ open }: { open: boolean }) {
         <IsoBox key={x} x={x} y={35} z={22} w={29} d={50} h={6} tone="hi" />
       ))}
       <g
-        className="transition-transform duration-500 motion-reduce:transition-none"
+        className="rig-latch"
+        data-open={open || undefined}
         style={{ transform: open ? "translate(-17.32px,-10px)" : "none" }}
       >
         <IsoBox x={34} y={52} z={28} w={75} d={16} h={13} tone="lit" />

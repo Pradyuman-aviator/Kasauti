@@ -4,8 +4,8 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "bun scripts/build-offline.mjs && next dev",
+    "build": "bun scripts/build-offline.mjs && next build",
     "lint": "tsc --noEmit",
     "format": "prettier --write \"**/*.{ts,tsx}\"",
     "typecheck": "tsc --noEmit"

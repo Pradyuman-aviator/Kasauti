@@ -1,9 +1,3 @@
-"use client"
-
-import dynamic from "next/dynamic"
-
-const Dashboard = dynamic(() => import("@/dashboard/evidence"), { ssr: false })
-
-export default function Page() {
-  return <Dashboard />
-}
+import { pageMetadata } from "@/lib/seo"
+export const metadata = pageMetadata("evidence")
+export { default } from "./client"
