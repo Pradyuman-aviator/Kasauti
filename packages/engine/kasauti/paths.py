@@ -1,10 +1,9 @@
 """Where things live, in the monorepo and in the Lambda bundle.
 
-Repo layout (docs/monorepo-plan.md):
+Repo layout:
 
     apps/kasauti/        the deployed site (Next.js static export to out/); public/ holds
                          playground, verify, data
-    apps/web/            earlier Vite dashboard, no longer deployed
     packages/engine/     this package, demo/, bench/, tests/, tools/
     packages/infra/      CloudFormation template and the Lambda build
     docs/                claims, benchmark and AWS evidence

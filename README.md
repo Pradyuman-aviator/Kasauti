@@ -1,12 +1,55 @@
 # Kasauti (कसौटी)
 
-**Kasauti replays requests against a proposed configuration change and blocks AWS AppConfig deployments that violate a contract.** In the simulated Chillar Pay demo, every request returned HTTP 200. Yet 37 of 2,000 payment decisions changed from decline to approve. Kasauti traced the failures to two interacting edits. Reverting both kept 152 of 154 edits and passed replay.
+**Would yesterday’s payments get the same decision under tomorrow’s rules?**
 
-[Try the playground](https://3rckvefrfdnfbuon65dh45c3ea0ubldj.lambda-url.ap-south-1.on.aws/) · [Run locally](#run-locally) · [Inspect AWS evidence](#aws-deployment-evidence) · [View benchmarks](#benchmarks) · [Status](#status)
+Kasauti helps payment engineers test a configuration change before releasing it through AWS AppConfig. It shows which decisions would change, finds the edits responsible and checks the proposed repair. At deployment time, it checks that the team is releasing the version it tested.
 
-The rate-limited playground runs the engine on AWS Lambda with simulated traffic. Its separate signing key is never trusted by the deployment gate. [Browse API presets](https://3rckvefrfdnfbuon65dh45c3ea0ubldj.lambda-url.ap-south-1.on.aws/api/playground/presets).
+[**Watch the Kasauti pitch (v3, 2m 56s)**](docs/video/Kasauti-v3.mp4)
 
-A *kasauti* is a touchstone used to test gold. Built for WeMakeDevs Winter Hacks, 17–20 December 2026.
+[Try the payment demo](https://3rckvefrfdnfbuon65dh45c3ea0ubldj.lambda-url.ap-south-1.on.aws/playground/?preset=N1) · [Run locally](#run-locally) · [Trade-offs](#design-trade-offs) · [Architecture](#architecture) · [AWS evidence](#aws-deployment-evidence) · [Benchmarks](#benchmarks) · [Status](#status) · [Development](#development)
+
+## A release before a holiday sale
+
+Imagine you’re on call for Chillar Pay, a simulated payment service. A merchant is about to start a year-end sale. A routine refresh changes 154 risk settings. The JSON passes validation and every replayed request returns HTTP 200. Can you release it?
+
+**37 of 2,000 payments that the old rules declined would now be approved.** One setting disables a velocity limit. Another lets a new device inherit the merchant’s default approval. Together they violate the team’s rule against new risky approvals.
+
+| What the engineer sees | What they can do |
+|---|---|
+| **Block** · [Payment `p_42_00013`](apps/kasauti/public/data/n1.json) is one of the 37 affected requests. | Inspect the old and new decisions and the rule that failed. |
+| **Repair** · Reverting both edits keeps 152 changes and passes replay. | Keep the rest of the release. Keeping either disputed edit requires independent review. |
+| **Enforce** · A signed record identifies the approved configuration and rollout conditions. | Request deployment through the broker. AppConfig checks the evidence again before rollout. |
+
+These counts come from the [local N1 demo](#run-locally) on simulated payments. The holiday sale is an example use case. We have no merchant deployment or measured fraud savings to report.
+
+## Try the product
+
+1. Open the [N1 playground](https://3rckvefrfdnfbuon65dh45c3ea0ubldj.lambda-url.ap-south-1.on.aws/playground/?preset=N1) and select **Verify**. Look for `BLOCKED` and the rule `no-new-risky-approvals`.
+2. Under **Repair options**, choose **Apply this repair** on the option that keeps **152 of 154** edits. Select **Verify** again. Expect `PASS`.
+3. In **Deployment test**, keep the linear strategy and select **Sign & deploy**. The simulation accepts the repair. Now check **Tamper after signing** and repeat. Expect **Deployment refused** because the configuration changed after approval.
+
+The [playground service](packages/engine/kasauti/playground/service.py) limits replay to 600 simulated requests. In the public demo, **9 of 600** decisions changed from decline to approve. The CLI uses 2,000. The public playground runs on Lambda with a separate key and simulated AppConfig. See [recorded AWS deployments](#aws-deployment-evidence) for the actual enforcement tests.
+
+<details>
+<summary>See the live demo result and all three repair options</summary>
+
+![N1 playground showing nine new risky approvals, a passing 152-edit repair and two options needing review](docs/n1-playground.png)
+
+The 52 changes from step-up to approval need independent review. They are separate from the nine forbidden approvals that blocked this release.
+
+</details>
+
+## Why this problem needs more than a schema
+
+A valid setting can expose a bug in the code that reads it. In [Fastly’s June 2021 outage](https://www.fastly.com/blog/summary-of-june-8-outage), a customer configuration triggered a latent bug and 85% of the network returned errors. Our [incident reproductions](docs/incidents.md) use simplified models to test mechanisms like this. They cannot establish what Kasauti would have prevented at Fastly.
+
+[AWS AppConfig validators](https://docs.aws.amazon.com/appconfig/latest/userguide/appconfig-creating-configuration-and-profile-validators.html) support JSON Schema and custom Lambda logic. A team that already knows a dangerous combination can reject it directly. [CloudWatch alarms and rollback](https://docs.aws.amazon.com/appconfig/latest/userguide/monitoring-deployments.html) can limit damage during rollout. A business metric can detect a change that HTTP error rates miss.
+
+Kasauti adds a way to discover unexpected interactions **before rollout**. The team describes an outcome to protect, such as “a risky payment that was declined must stay declined.” Replay finds which requests violate it. Repair tests which edits to remove. The deployment check ties that result to the exact bytes shipped.
+
+On our [development benchmark](docs/bench.md), both historical invariants and Kasauti caught 42 of 42 harmful changes. Kasauti blocked **8 of 98** harmless changes, compared with **28 of 98** for historical invariants. The harder [held-out test](docs/heldout.md) exposed the limit. Of 15 harmful changes, 8 were blocked, 4 went to review and 3 passed.
+
+A *kasauti* is a touchstone used to test gold. Built for [WeMakeDevs Winter Hacks](https://www.wemakedevs.org/aws/winter), 17–20 December 2026.
 
 ## Run locally
 
@@ -29,36 +72,121 @@ bun run kasauti demo N1
 
 Each single-edit repair keeps 153 edits but needs independent review. Kasauti checks each candidate again. The minimum repair applies only to failures the checks found.
 
-## How it works
+## Design trade-offs
 
-Stage 1 replays the same requests under the old and proposed configurations for each live code version. It checks decisions, fees, writes and side effects against human-owned contracts. The local N1 demo ends with repair verification. The AWS deployment path continues through signing and enforcement.
+**When would we use it?** Start with a high-impact decision service where the team can replay representative requests, isolate writes and agree on outcomes that must hold. For a simple display setting with a known range, a validator is usually enough.
+
+| Choice | Why it fits the payment example | Cost or limit |
+|---|---|---|
+| Replay old and new configurations on identical requests | Exposes silent decision changes even when both responses look healthy. | Repeated runs add latency. Unseen devices, dependency behavior or rare sequences can escape detection. Keep rollout monitoring. |
+| Human-owned contracts with independent review | Distinguishes a forbidden approval from an intended policy change. | Teams must maintain rules and staff reviews. Too broad a rule can block routine work. |
+| Search for interacting edits and re-test repairs | Lets the engineer preserve 152 changes instead of discarding the refresh. | Search consumes extra runs. The minimum is relative to failures found, and a passing repair may still conflict with business intent. |
+| Signed evidence plus a broker and an AppConfig extension | Catches a different version or an uncovered rollout strategy at release time. | Adds AWS permissions, keys and operational dependencies. Missing evidence can delay even an urgent release. A break-glass flow remains planned. |
+| Keep model assistance optional | A reviewer can flag a concern before signing. The engine and contract provide the reproducible evidence. | Inference adds cost and latency. Invalid output is discarded. A model cannot approve a blocked candidate. |
+
+### What would adoption require?
+
+1. **Service owner** — supply a replayable handler, baseline, candidate, representative pseudonymized inputs and [contract rules](packages/engine/demo/chillar_pay/contracts/). Confirm that replay cannot make real payments or writes.
+2. **Release engineer** — run in observation mode first by comparing local verdicts with human decisions. Measure replay time, missed cases and false blocks on your own changes before enabling enforcement.
+3. **Platform team** — configure the [AWS stack](packages/infra/README.md), restrict direct deployments and test refusal paths. Retain canaries and business alarms for behavior the corpus missed.
+
+The demo provides a Python integration and an AWS AppConfig deployment path. Integrating another service requires its own handler, capture coverage and rules. Production throughput, operating cost and time saved remain unmeasured.
+
+## Architecture
+
+Kasauti answers two questions. **Stage 1** asks whether the candidate changes behavior in a way the contract permits. **Stage 2** asks whether the deployment about to start matches the signed decision and the broker’s request. The local N1 demo exercises Stage 1. Run `bun run kasauti demo GATE` to explore deployment refusals locally.
+
+### How it works
+
+A *baseline* is the configuration used for comparison. A *candidate* is the proposed replacement. A [contract](packages/engine/demo/chillar_pay/contracts/) names the behavior to preserve and the changes that require authorization.
 
 ```mermaid
 flowchart TD
-    A[Proposed change] --> V{Stage 1 replay}
-    V -->|BLOCKED| R[Propose repair]
-    R --> V
-    V -->|REVIEW_REQUIRED| H[Await independent authorization]
-    H -->|Authorized| V
-    V -->|PASS| S[Sign evidence with KMS]
-    S --> B{Broker checks}
-    B -->|Accepted| G{Stage 2 AppConfig check}
-    B -->|Rejected| X[Stop deployment]
-    G -->|Rejected| X
-    G -->|Accepted| D[Start rollout]
+    A[Candidate and baseline] --> B{Static checks}
+    B -->|Violation| X[BLOCKED]
+    B -->|Continue| C[Replay both versions on the same inputs]
+    T[Recorded requests] --> C
+    C --> D{Evaluate behavior}
+    K[Contract and authorizations] --> D
+    D -->|Violation| X
+    D -->|Approval needed| R[REVIEW_REQUIRED]
+    D -->|Insufficient evidence| I[INCONCLUSIVE]
+    D -->|Accepted| P[PASS]
+    X -->|Repairable replay failure| F[Propose revised candidate]
+    F --> B
 ```
 
-The broker checks the signed evidence, rollout strategy and deployment lock. Before rollout, the AppConfig `PRE_START_DEPLOYMENT` extension checks the attestation and broker intent again.
+1. **Capture inputs.** The [recorder](packages/engine/kasauti/capture/) can save pseudonymized requests, dependency responses and sources of nondeterminism such as time and randomness. The payment demos use simulated traffic.
+2. **Replay and compare.** For each live code version, the [verifier](packages/engine/kasauti/verify/engine.py) runs the baseline twice to detect noise. It runs the candidate once and repeats changed results twice for confirmation. The [comparator](packages/engine/kasauti/compare/) checks decisions, fees, writes and side effects. The optional AWS [replay runner](packages/engine/kasauti/aws/replay.py) uses an isolated worker with no network egress for synthetic batches when `EnableReplaySandbox=true`.
+3. **Explain the verdict.** In N1, the response status stayed at 200 while a new-device payment went from `DECLINE` to `APPROVE`. The contract forbids that transition for risky payments. The 185 intended `STEP_UP` to `APPROVE` changes raise a separate authorization question.
+4. **Test a repair.** The [repair search](packages/engine/kasauti/repair/) tries subsets of edits and verifies the resulting configurations. Removing either faulty edit prevents the risky interaction, but each single-edit repair still needs review. Removing both gives the passing candidate in the [quickstart](#run-locally).
+
+### From verdict to AWS rollout
+
+```mermaid
+flowchart TD
+    V[Verify] --> R[Optional second review]
+    R -->|Validated escalation of PASS| H[Require independent review]
+    R -->|Otherwise| E[Advisory explanation]
+    H --> E
+    E --> D{Final verdict}
+    D -->|BLOCKED| F[Stop and suggest repair if eligible]
+    D -->|REVIEW_REQUIRED| N[Stop for independent review]
+    D -->|INCONCLUSIVE| I[Fail closed]
+    D -->|PASS| S[Sign attestation with KMS]
+    S -->|Separate deployment request| B{Broker checks}
+    B -->|Accepted| G{AppConfig pre-start check}
+    B -->|Rejected| X[Stop rollout]
+    G -->|Rejected| X
+    G -->|Accepted| L[Start rollout]
+```
+
+The [Step Functions workflow](packages/infra/template.yaml) calls [Lambda handlers](packages/engine/kasauti/aws/handlers.py). Second review defaults to off. A validated concern can escalate a pass. Review or explanation errors leave the existing verdict in force. Only `PASS` reaches automatic signing. A workflow that finishes successfully with `BLOCKED` or `REVIEW_REQUIRED` produces no automatic authorization.
+
+| Handoff | What the next component checks |
+|---|---|
+| Verifier → [signer](packages/engine/kasauti/attest/) | The [statement](packages/engine/kasauti/attest/statement.py) binds the exact configuration digest to its environment, baseline, policy, deployment constraints and expiry. KMS signs the envelope. S3 holds evidence and DynamoDB indexes attestations. |
+| Deployment request → [broker](packages/engine/kasauti/broker/broker.py) | The broker checks signed evidence, rollout strategy and deployment lock. It records intent in DynamoDB before requesting deployment. IAM denies direct deployment by the developer role. |
+| AppConfig → [Stage 2 extension](packages/engine/kasauti/enforce/extension.py) | At `PRE_START_DEPLOYMENT`, the extension checks the actual version against the attestation and broker intent. Expired evidence or a different content digest stops rollout. See the [recorded refusals](#aws-deployment-evidence). |
+| Rollout → [reconciliation](packages/engine/kasauti/reconcile/) | Scheduled checks compare intended, validated, deployed and served versions. They flag mismatches and check whether the gate is still installed. CloudTrail, EventBridge and SNS support tamper alerts. |
+
+### Site, API and evidence
+
+The [Next.js app](apps/kasauti/) exports static pages. The [bundle builder](packages/infra/build.py) copies `apps/kasauti/out/` into the public Lambda as `web/`, alongside the Python engine and demos. It packages Python dependencies in a separate layer. The Lambda Function URL serves both static assets and the [playground API](packages/engine/kasauti/playground/).
+
+| Route | Where the result comes from |
+|---|---|
+| `/`, `/docs/`, `/dashboard/` | Landing page, developer guide and overview in the [app routes](apps/kasauti/app/). |
+| `/evidence/` | The [exporter](packages/engine/demo/export_dashboard.py) writes N1, N2 and S6 records to [public/data](apps/kasauti/public/data/). Select **View JSON** to inspect a run. |
+| `/benchmarks/`, `/aws-evidence/` | [Dashboard pages](apps/kasauti/dashboard/pages/) summarize recorded results. Check the [evidence index](docs/claims.md) for provenance. |
+| `/playground/` | Interactive requests use the rate-limited API and a separate signing key. A playground result cannot authorize production deployment. |
+| `/verify/` | The [browser verifier](apps/kasauti/public/verify/README.md) checks the signed envelope, expiry and optional configuration bytes. Download the self-contained HTML for offline use. |
+
+<details>
+<summary>Engine module guide and additional scenarios</summary>
+
+Paths below are relative to [packages/engine/kasauti](packages/engine/kasauti/). These tools support different scenarios. A single N1 run exercises only a subset.
+
+| Area | Modules and responsibilities |
+|---|---|
+| Inputs | [cli.py](packages/engine/kasauti/cli.py) selects commands. `io.py` and `paths.py` locate and load artifacts. `configaccess.py` tracks configuration reads. |
+| Coverage | `corpus/` selects requests, `generate/` probes for counterexamples, `sequences/` exercises multi-step behavior and `faults/` introduces failures. Try N14 for an unexpected permission or N18 for a duplicate payment. |
+| Policy | `rules/` and `policyapi/` express checks. `review/` evaluates second opinions and `explain/` produces summaries. Human adoption is required for drafted rules. See [model limits](#status). |
+| Diagnosis | `diff/` identifies edits, `graph/` models dependencies and `refs/` describes compatibility. `blast/` estimates affected traffic from samples. N17 shows how sampling bias changes the estimate. |
+| Operations | `rollout/` covers mixed versions and stale caches. `decay/` checks dormant settings after code changes. `investigate/` helps trace incidents and evaluate rollback candidates. Try INCIDENT. |
+| Cleanup | In S6, `scope/` evaluates the proposed target set against the authorized budget. `scopeguard/` checks targets at execution time. An empty selector can match the whole inventory. The [recorded guard run](docs/aws-evidence/scope-guard-20261217.md) shows how many actions were allowed. |
+
+</details>
 
 ## AWS deployment evidence
 
-In the [recorded AWS runs](docs/aws-evidence/) in `ap-south-1`, the 154-edit change was blocked. The [repaired version](docs/aws-evidence/run-20261217-135848.json) passed verification, received a KMS signature and completed deployment. The payment traffic was simulated. The December 16–17 AWS run used an earlier policy that accepted 153 edits. The current 152-edit repair has not been rerun on AWS.
+In the [December 17 AWS run](docs/aws-evidence/run-20261217-125626.json) in `ap-south-1`, Step Functions returned `BLOCKED` for version 17. Under the policy then in effect, a repair keeping **153 of 154** edits passed. Version 18 received an attestation and deployment 2 reached `COMPLETE`. The traffic was simulated. The current **152-edit** repair passes local and playground verification. It has not been rerun through this AWS deployment workflow.
 
 | Test | Observed result |
 |---|---|
 | [Developer attempts a direct deployment](docs/aws-evidence/iam-gate-and-stage2-20261217.md) | IAM denied `StartDeployment`. |
 | [Admin submits tampered bytes](docs/aws-evidence/iam-gate-and-stage2-20261217.md) | Stage 2 refused the version because its digest had no attestation. |
-| [Request an uncovered rollout strategy](docs/aws-evidence/run-20261217-135848.json) | The broker refused `AllAtOnce`. |
+| [Request an uncovered rollout strategy](docs/aws-evidence/run-20261217-122836.json) | The broker rejected `AllAtOnce` for version 11 because the attestation covered a different strategy. |
 | [Run cleanup with an empty plan](docs/aws-evidence/scope-guard-20261217.md) | The runtime guard allowed 0 of 149 cancellations. The verified plan cancelled its 9 remaining targets. |
 
 See the [initial AWS probes](docs/aws-evidence/iam-and-extension-probes-20261217.md) for the isolated extension and IAM experiments.
@@ -88,7 +216,7 @@ In the [N17 sampling experiment](docs/bench.md), the raw fraction of changed req
 
 </details>
 
-The [held-out evaluation](docs/heldout.md) used 30 cases labeled by Gemini after the rules were frozen. Of 15 harmful changes, 8 were blocked, 4 went to review and 3 passed. Three of 15 harmless changes were blocked. The [follow-up](docs/heldout-followup.md) changed the engine to refer unseen changes for review, so its results are separate.
+The [held-out evaluation](docs/heldout.md) used 30 cases drafted with Gemini after the rules were frozen. Of 15 harmful changes, 8 were blocked, 4 went to review and 3 passed. Three of 15 harmless changes were blocked. The [follow-up](docs/heldout-followup.md) changed the engine to refer unseen changes for review, so its results are separate.
 
 ### Stress tests
 
@@ -135,7 +263,7 @@ Follow the [infrastructure guide](packages/infra/README.md) for AWS credentials,
 | Service | Job |
 |---|---|
 | AWS AppConfig | Hosted config versions, deployment strategies, and the `PRE_START_DEPLOYMENT` extension that is Stage 2 |
-| AWS Step Functions | Stage 1 Verify: verify → repair or attest |
+| AWS Step Functions | Stage 1 verification, review, explanation and branching by verdict |
 | AWS Lambda | Verify, repair, attest, broker (Function URL, IAM auth), Stage 2 extension |
 | AWS KMS | ECDSA P-256 key that signs attestations. Only the signer role may sign |
 | Amazon DynamoDB | Attestation index, deployment intents, locks, runs |
@@ -153,8 +281,6 @@ Stage 1 uses Ministral 3B through Amazon Bedrock Mantle for second reviews and e
 With AWS credentials and Bedrock model access, try `bun run kasauti draft-rules N1 --blind --model <bedrock-model-id>`. The recorded tests used a fake model client.
 
 ### Try a second review
-
-See the [remaining work plan](docs/remaining-work-plan.md) for grounding fixes, automatic publication and rollout checks.
 
 Open **Dashboard → Inspect AWS review** to see a recorded staging run. Select **Explore an escalation example** to see the separate simulated PASS escalation. Both views use static data. To review a real local run, use the following commands from `packages/engine` with the AWS extra installed and an accessible Bedrock model in `KASAUTI_REVIEW_MODEL`. The optional `--explain` flag adds a second model call. Both calls can incur charges.
 
@@ -203,22 +329,21 @@ See the [claims and evidence index](docs/claims.md) for measurement labels and s
 
 ## Development
 
-After [setup](#run-locally), start either app from the repository root. The ports below assume they are available.
-
-| App | Command | Local address |
-|---|---|---|
-| [Next.js site, docs and dashboard](apps/kasauti/) | `bun run --cwd apps/kasauti dev --hostname 127.0.0.1` | http://127.0.0.1:3000 |
-| [Vite evidence dashboard](apps/web/) | `bun run --cwd apps/web dev` | http://localhost:5173 |
+After [setup](#run-locally), run these commands from the repository root.
 
 ```bash
-bun run dev     # Start both apps
-bun run data    # Regenerate dashboard evidence from engine runs
+bun run dev     # Next.js site at http://localhost:3000 by default
+bun run data    # Regenerate N1, N2 and S6 records with new run IDs
 bun run check   # Run workspace lint and tests
-bun run build   # Build the apps and Lambda bundle
+bun run build   # Export the site and package the Lambda bundle and layer
 ```
+
+Open [the dashboard](http://localhost:3000/dashboard/) for recorded results. For interactive API requests, follow the [same-origin preview instructions](apps/kasauti/README.md). The build downloads Python wheels. Deploying to AWS is a separate step.
+
+[CI](.github/workflows/ci.yml) installs the frozen lockfile, sets up Python, builds the site and runs workspace checks. Run `bun run --cwd apps/kasauti test` for the dashboard fixtures, reviews and browser tools alone. Review generated data changes before committing them.
 
 See the [engine](packages/engine/README.md), [demo guide](packages/engine/demo/README.md), [infrastructure](packages/infra/README.md), [Turbo tasks](turbo.json) and [contributing guide](CONTRIBUTING.md).
 
 ## AI tools used
 
-The team used Claude Code (Anthropic) and OpenAI Codex for planning, coding and review. See the [submission writeup](docs/submission.md).
+The team used Claude Code, OpenAI Codex and Google Gemini for development and review.
