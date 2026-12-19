@@ -177,4 +177,4 @@ See the [contributing guide](CONTRIBUTING.md) for workspace checks and the [site
 
 A *kasauti* is a touchstone used to test gold. Built for [WeMakeDevs Winter Hacks](https://www.wemakedevs.org/aws/winter), 17–20 December 2026.
 
-The team used Claude Code, OpenAI Codex and Google Gemini for development and review.
+The team used OpenAI Codex and Claude Code for development and review.
