@@ -1,4 +1,4 @@
-# docs/
+# Kasauti documentation
 
 - [claims.md](claims.md): every claim with its label (MEASURED / ESTIMATED / SIMULATED) and evidence
 - [bench.md](bench.md) / bench.json: benchmark on the development set
@@ -7,4 +7,4 @@
 - [validation/](validation/): sandbox isolation evidence
 - [Kasauti pitch (v3)](video/Kasauti-v3.mp4)
 
-The README's status table is the status page.
+See the [engineering guide](engineering.md) for architecture, deployment and [implementation status](engineering.md#status).

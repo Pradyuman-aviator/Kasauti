@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 144" width="720" height="144" role="img" aria-label="Play Kasauti pitch, 2 minutes 56 seconds">
+  <rect width="720" height="144" rx="18" fill="#191919"/>
+  <circle cx="75" cy="72" r="42" fill="#ffbf38"/>
+  <path d="M65 54v36l29-18z" fill="#171717"/>
+  <g font-family="Arial,Helvetica,sans-serif">
+    <text x="146" y="61" fill="#ffbf38" font-size="21" font-weight="bold" letter-spacing="3">KASAUTI  /  V3</text>
+    <text x="144" y="103" fill="white" font-size="38" font-weight="bold">Watch the pitch</text>
+    <text x="602" y="84" fill="white" font-size="32">2:56</text>
+  </g>
+  <path d="M480 72h30l10-23 12 46 12-23h31" fill="none" stroke="#ffbf38" stroke-width="4" stroke-linejoin="round"/>
+</svg>
