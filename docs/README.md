@@ -5,6 +5,6 @@
 - heldout.md / heldout.json: held-out results, written by `python -m bench.heldout_run` after the rules freeze
 - [aws-evidence/](aws-evidence/): runs against real AWS (account ID masked)
 - [validation/](validation/): sandbox isolation evidence
-- [Kasauti pitch (v3)](video/Kasauti-v3.mp4)
+- [Kasauti pitch (2:58)](video/kasauti-final.mp4)
 
 See the [engineering guide](engineering.md) for architecture, deployment and [implementation status](engineering.md#status).

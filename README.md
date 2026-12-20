@@ -14,7 +14,7 @@ Kasauti replays requests under both configurations, finds the edits behind a ris
 
 [**Try the payment demo**](https://3rckvefrfdnfbuon65dh45c3ea0ubldj.lambda-url.ap-south-1.on.aws/playground/?preset=N1) · [Run locally](#run-locally) · [Architecture](#architecture) · [AWS evidence](#aws-deployment-evidence) · [Benchmarks](#benchmarks)
 
-[![Watch the Kasauti pitch, version 3, 2 minutes 56 seconds](docs/pitch.svg)](docs/video/Kasauti-v3.mp4)
+[![Watch the Kasauti pitch, 2 minutes 58 seconds](docs/pitch.svg)](docs/video/kasauti-final.mp4)
 
 ## The payment that slipped through
 
